@@ -10,7 +10,7 @@
       "date": "2027-01-09",
       "closes": null,
       "summary": "Meet the university and explore study or training options. Check the organiser's page for eligibility, booking and any cost.",
-      "checkedAt": "2026-11-16T13:48:17.319Z"
+      "checkedAt": "2026-11-23T16:09:40.171Z"
     },
     {
       "id": "buckingham:660672-1802109600-1802113200@www.buckingham.ac.uk",
@@ -22,7 +22,7 @@
       "date": "2027-02-08",
       "closes": null,
       "summary": "Meet the university and explore study or training options. Check the organiser's page for eligibility, booking and any cost.",
-      "checkedAt": "2026-11-16T13:48:17.319Z"
+      "checkedAt": "2026-11-23T16:09:40.171Z"
     }
   ],
   "sources": [
@@ -30,7 +30,7 @@
       "name": "University of Buckingham events",
       "url": "https://www.buckingham.ac.uk/events/",
       "status": "live",
-      "checkedAt": "2026-11-16T13:48:17.319Z"
+      "checkedAt": "2026-11-23T16:09:40.171Z"
     }
   ]
 }
