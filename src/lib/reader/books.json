@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "a-christmas-carol",
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "year": 1843,
+    "colour": "#b3263b",
+    "chapters": 5,
+    "sections": 63,
+    "words": 28402
+  },
+  {
+    "slug": "jekyll-and-hyde",
+    "title": "Strange Case of Dr Jekyll and Mr Hyde",
+    "author": "Robert Louis Stevenson",
+    "year": 1886,
+    "colour": "#2f3d4f",
+    "chapters": 10,
+    "sections": 60,
+    "words": 25531
+  },
+  {
+    "slug": "the-sign-of-the-four",
+    "title": "The Sign of the Four",
+    "author": "Arthur Conan Doyle",
+    "year": 1890,
+    "colour": "#7a4b1e",
+    "chapters": 12,
+    "sections": 101,
+    "words": 42973
+  },
+  {
+    "slug": "frankenstein",
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "year": 1818,
+    "colour": "#3d5a3a",
+    "chapters": 28,
+    "sections": 175,
+    "words": 74919
+  }
+]

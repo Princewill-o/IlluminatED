@@ -12,6 +12,7 @@ import { TOPICS } from "@/lib/data/topics";
 import { CAREER_ROUTES } from "@/lib/education/state";
 import { isLearningDestination } from "@/lib/learning/products";
 import { getSchoolAccess } from "@/lib/school/access";
+import { PUPIL_DOMAIN } from "@/lib/school/pupils";
 import { siteOrigin as canonicalOrigin } from "@/lib/site";
 import { getSupabase, getViewer } from "@/lib/social/server";
 
@@ -94,6 +95,8 @@ async function afterSignIn(userId: string, next: string): Promise<never> {
   );
 }
 
+
+
 const validEmail = (e: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
 
@@ -105,7 +108,13 @@ export async function signInWithPassword(
   if (!sb) return { error: NOT_CONNECTED };
   const identifier = String(fd.get("email") ?? "").trim();
   // Reviewer alias uses normal Supabase password authentication.
-  const email = identifier.toLowerCase() === "yctest" ? "yctest@example.com" : identifier;
+  // School-created student logins use a username; their account email is internal.
+  const email =
+    identifier.toLowerCase() === "yctest"
+      ? "yctest@example.com"
+      : /^[a-z0-9._-]{3,40}$/i.test(identifier) && !identifier.includes("@")
+        ? `${identifier.toLowerCase()}@${PUPIL_DOMAIN}`
+        : identifier;
   const password = String(fd.get("password") ?? "");
   if (!validEmail(email)) return { error: "Enter a valid email address." };
   if (!password) return { error: "Enter your password." };

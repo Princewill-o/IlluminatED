@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 import { Status, Submit } from "./forms-common";
+import { GoogleButton } from "./google-button";
 
 import { fieldCls, labelCls } from "@/components/kit";
 import {
@@ -83,7 +84,7 @@ function EmailField({ allowUsername = false }: { allowUsername?: boolean }) {
   return (
     <div>
       <label htmlFor="email" className={labelCls}>
-        {allowUsername ? "Email address or demo username" : "Email address"}
+        {allowUsername ? "Email address or school username" : "Email address"}
       </label>
       <input
         id="email"
@@ -174,6 +175,14 @@ export function SignInForm({
   const [mode, setMode] = useState<Mode>(initialMode);
   return (
     <fieldset disabled={disabled} className="min-w-0">
+      {(mode === "sign-in" || mode === "sign-up") && (
+        <>
+          <GoogleButton next={next} label={mode === "sign-up" ? "Sign up with Google" : "Continue with Google"} />
+          <div className="text-muted-foreground my-5 flex items-center gap-3 text-xs uppercase tracking-widest" aria-hidden>
+            <span className="bg-border h-px flex-1" /> or <span className="bg-border h-px flex-1" />
+          </div>
+        </>
+      )}
       {(mode === "sign-in" || mode === "sign-up") && (
         <div
           role="tablist"
