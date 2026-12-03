@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
   // Features retired so IlluminatED stays a revision game.
   async redirects() {
     return [
+      { source: "/sign-up", destination: "/sign-in?mode=sign-up", permanent: false },
       ...["/tutors", "/jobs", "/data", "/library", "/reading", "/resources"].flatMap((p) => [
         { source: p, destination: "/learn", permanent: false },
         { source: `${p}/:path*`, destination: "/learn", permanent: false },

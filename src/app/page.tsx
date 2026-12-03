@@ -51,7 +51,10 @@ export default function Home() {
         <h1 id="hero-title" className={`${display} mt-8 max-w-4xl text-5xl leading-[1.04] text-balance sm:text-7xl`}>Big ideas.<br /><span className="learning-hero-gradient">Brighter futures.</span></h1>
         <p className={`mt-6 max-w-2xl text-lg leading-8 ${soft}`}>Explore a playable city. Crack a tricky question. Find your voice. Choose IllumWorld, IllumMaths, IllumScience or IllumEnglish and make your next step count.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-4"><Link href="#products" className={`${button} landing-shine relative overflow-hidden bg-[#5b56c8] text-white`}>Find your product <ArrowRight className="size-4" aria-hidden /></Link><Link href="#for-schools" className={`${button} bg-white text-[#1d1a4a]`}>For schools <Building2 className="size-4" aria-hidden /></Link></div>
-        <p className={`mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold ${soft}`}><span>One account</span><span aria-hidden>·</span><span>Learn your way</span><span aria-hidden>·</span><Link href="/school" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><Users className="size-4" aria-hidden />Join your class</Link></p>
+        <p className={`mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold ${soft}`}>
+          <Link href="/curriculum" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><BookOpen className="size-4" aria-hidden />Try a lesson without signing in</Link>
+          <Link href="/school" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><Users className="size-4" aria-hidden />Join your class</Link>
+        </p>
       </div>
 
       <div className="relative mx-auto mt-10 h-[270px] max-w-7xl sm:h-[420px] lg:h-[500px]" aria-label="Inside IllumWorld">
