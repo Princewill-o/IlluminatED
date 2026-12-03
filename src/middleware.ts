@@ -55,6 +55,7 @@ const METADATA_IMAGE =
 const GAME_CHALLENGE = /^\/games\/challenge\/[A-Za-z0-9]{6}\/?$/;
 
 const isPublic = (path: string) =>
+  (process.env.NODE_ENV !== "production" && (path.startsWith("/dev/") || path.startsWith("/reader/"))) ||
   path.startsWith("/learning-resources/") ||
   (Boolean(productForPath(path)) && !path.startsWith("/world/my-work")) ||
   path === "/curriculum" || path.startsWith("/curriculum/") ||
