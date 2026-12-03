@@ -50,7 +50,7 @@ export default function Home() {
         <p className="rounded-full border-[3px] border-[#1d1a4a] bg-[#ffd23f] px-4 py-2 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] sm:text-sm">FOUR PRODUCTS. ONE PLACE TO GROW.</p>
         <h1 id="hero-title" className={`${display} mt-8 max-w-4xl text-5xl leading-[1.04] text-balance sm:text-7xl`}>Big ideas.<br /><span className="learning-hero-gradient">Brighter futures.</span></h1>
         <p className={`mt-6 max-w-2xl text-lg leading-8 ${soft}`}>Explore a playable city. Crack a tricky question. Find your voice. Choose IllumWorld, IllumMaths, IllumScience or IllumEnglish and make your next step count.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-4"><Link href="#products" className={`${button} landing-shine relative overflow-hidden bg-[#5b56c8] text-white`}>Find your product <ArrowRight className="size-4" aria-hidden /></Link><Link href="/world/pilot" className={`${button} bg-white text-[#1d1a4a]`}>For schools <Building2 className="size-4" aria-hidden /></Link></div>
+        <div className="mt-8 flex flex-wrap justify-center gap-4"><Link href="#products" className={`${button} landing-shine relative overflow-hidden bg-[#5b56c8] text-white`}>Find your product <ArrowRight className="size-4" aria-hidden /></Link><Link href="#for-schools" className={`${button} bg-white text-[#1d1a4a]`}>For schools <Building2 className="size-4" aria-hidden /></Link></div>
         <p className={`mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold ${soft}`}><span>One account</span><span aria-hidden>·</span><span>Learn your way</span><span aria-hidden>·</span><Link href="/school" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><Users className="size-4" aria-hidden />Join your class</Link></p>
       </div>
 
@@ -74,6 +74,36 @@ export default function Home() {
           {p.id === "world" && <Link href="/world/contracts" className="inline-flex min-h-12 items-center gap-2 font-bold underline underline-offset-4">Explore workplace simulations <ArrowRight className="size-4" aria-hidden /></Link>}
         </div>
       </article>)}</div>
+    </section>
+
+    <section id="for-schools" className="relative mx-auto max-w-7xl scroll-mt-28 px-5 py-12 sm:px-8" aria-labelledby="schools-title">
+      <div className={`${frame} grid gap-8 p-6 sm:p-10 lg:grid-cols-2 lg:items-center`}>
+        <div>
+          <h2 id="schools-title" className={`${display} text-4xl sm:text-5xl`}>Bring IlluminatED to your school.</h2>
+          <p className={`mt-4 max-w-lg leading-7 ${soft}`}>
+            See how Years 7–11 can practise maths, science and English, and how a class can try a workplace decision in IllumWorld.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link href="/book?for=school" className={`${button} bg-[#5b56c8] text-white`}>
+              Request a school demo <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            <Link href="/world/pilot" className="inline-flex min-h-12 items-center font-bold underline underline-offset-4">
+              See an IllumWorld pilot lesson
+            </Link>
+          </div>
+        </div>
+        <ul className="space-y-4 rounded-2xl bg-white/55 p-5 dark:bg-white/5 sm:p-7">
+          {[
+            "Weekly maths, science and English homework for participating schools.",
+            "Teacher reports to see who has completed the work and where pupils need support.",
+            "Fictional workplace scenarios pupils can discuss with their class.",
+          ].map((item) => (
+            <li key={item} className="flex items-start gap-3 text-sm leading-6">
+              <Check className="mt-1 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{item}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
 
     <section id="how-it-works" className="relative mx-auto max-w-7xl scroll-mt-28 px-5 py-12 sm:px-8 sm:py-20" aria-labelledby="lesson-title"><div className={`${frame} grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:p-12`}>
