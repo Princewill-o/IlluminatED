@@ -78,6 +78,7 @@ export const PLANS: Plan[] = [
     monthly: "From £500",
     note: "School pilot £500 a year. Annual licences from £1,500.",
     includes: [
+      "Assign workplace simulations and see who completed them",
       "Teacher workspace: classes, assignments and feedback",
       "Student access to every IllumWorld district",
       "Learner seats and onboarding for your classes",
@@ -87,6 +88,6 @@ export const PLANS: Plan[] = [
 ];
 
 /** Planned for paid plans. Shown as "coming next", never as included. */
-export const PLAN_ROADMAP = ["Assigning workplace simulations to classes", "Careers-leader reports to export"];
+export const PLAN_ROADMAP = ["A careers-leader dashboard with skills tracking", "Careers-leader reports to export"];
 
 export const planById = (id: PlanId) => PLANS.find((p) => p.id === id)!;

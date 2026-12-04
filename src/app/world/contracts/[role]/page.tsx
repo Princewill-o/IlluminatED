@@ -8,6 +8,20 @@ import {
   roleContract,
   roleContractHref,
 } from "@/lib/illum-world/role-contracts";
+import { getSupabase } from "@/lib/social/server";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Records that a pupil opened their class assignment. Returns its title, or null. */
+async function startAssignment(id: string | undefined, role: string) {
+  if (!id || !UUID.test(id)) return null;
+  const sb = await getSupabase();
+  if (!sb) return null;
+  const { data: assignment } = await sb.from("learning_assignments").select("id,title,due_at,product,resource_slug").eq("id", id).maybeSingle();
+  if (!assignment || assignment.product !== "world" || assignment.resource_slug !== role) return null;
+  await sb.rpc("learning_assignment_start", { p_assignment: id });
+  return assignment as { id: string; title: string; due_at: string | null };
+}
 
 export function generateStaticParams() {
   return ROLE_CONTRACTS.map((course) => ({ role: course.id }));
@@ -15,19 +29,34 @@ export function generateStaticParams() {
 
 export default async function ContractOverview({
   params,
+  searchParams,
 }: {
   params: Promise<{ role: string }>;
+  searchParams: Promise<{ assignment?: string }>;
 }) {
   const course = roleContract((await params).role);
   if (!course) notFound();
+  const { assignment: assignmentId } = await searchParams;
+  const assignment = await startAssignment(assignmentId, course.id);
   return (
     <main className="mx-auto max-w-3xl px-5 py-14 text-[#1d1a4a] dark:text-white">
       <Link
         href="/world/contracts"
         className="font-bold underline underline-offset-4"
       >
-        ← Role contracts
+        ← Virtual work experience
       </Link>
+      {assignmentId && (assignment ? (
+        <p role="status" className="mt-6 rounded-2xl border-2 border-[#1d1a4a] bg-[#fff3c4] p-4 text-sm text-[#1d1a4a]">
+          <strong>Class assignment: {assignment.title}</strong>
+          {assignment.due_at && <> · due {new Date(assignment.due_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}</>}
+          <br />Pass all three shifts and save your certificate while signed in. Your teacher will see it as completed.
+        </p>
+      ) : (
+        <p role="status" className="mt-6 rounded-2xl border p-4 text-sm">
+          To count this towards a class assignment, <Link href={`/sign-in?next=${encodeURIComponent(`/world/contracts/${course.id}?assignment=${assignmentId}`)}`} className="font-bold underline">sign in</Link> with the account you used to join your class.
+        </p>
+      ))}
       <p className="mt-7 text-sm font-bold">
         {course.workplace} · In-game workplace simulation
       </p>

@@ -23,7 +23,8 @@ const STAGES = [
 
 const NOW = [
   "Free student access to every IllumWorld district",
-  "Classes, assignments and teacher feedback in the school dashboard",
+  "Assign any simulation to a class and see who started and completed it",
+  "Read each pupil’s handover note from the simulations they finish",
   "Downloadable completion certificates for each simulation",
   "A guided pilot lesson you can run with a class",
   "Data protection and safeguarding pack before you sign",
@@ -62,7 +63,7 @@ export default function SchoolsPage() {
       </div>
       <div className="rounded-3xl border bg-muted/50 p-6 sm:p-8">
         <h2 className="text-2xl font-black">Coming next</h2>
-        <ul className="mt-5 space-y-3 text-sm text-muted-foreground">{["Assigning workplace simulations to classes", "A careers-leader dashboard with participation and skills", "Reports in CSV and PDF for your careers programme"].map(i => <li key={i} className="flex gap-2"><ArrowRight className="mt-0.5 size-4 shrink-0" aria-hidden />{i}</li>)}</ul>
+        <ul className="mt-5 space-y-3 text-sm text-muted-foreground">{["A careers-leader dashboard with participation and skills across classes", "Reports in CSV and PDF for your careers programme"].map(i => <li key={i} className="flex gap-2"><ArrowRight className="mt-0.5 size-4 shrink-0" aria-hidden />{i}</li>)}</ul>
         <p className="mt-5 text-xs leading-6 text-muted-foreground">IllumWorld supports your careers programme. It does not on its own meet every statutory or institutional work experience requirement.</p>
       </div>
     </section>
