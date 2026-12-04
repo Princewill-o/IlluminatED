@@ -27,8 +27,8 @@ const O = "00000000-0000-0000-0000-00000000000c"; // outsider
 const C = "11111111-1111-1111-1111-111111111111";
 const ANSWERS = `'{"clean":[1,2,0],"compare":[2,0,1],"brief":[0,1,2]}'::jsonb`;
 const WORK = `'{"decisions":{"R1":"accept","R2":"hold","R3":"escalate","R4":"accept"},"total":"11","owner":"Sam Lee","handover":"R2 is on hold until the supplier confirms the missing identifier; R3 is escalated to the manager because it repeats a reference."}'::jsonb`;
-const as = (uid, body) => `set role authenticated; set request.jwt.claim.sub='${uid}'; ${body}; reset role;`;
-const expectError = (uid, call, message) => as(uid, `do $$ begin perform ${call}; raise exception 'expected failure'; exception when others then if sqlerrm <> '${message}' then raise; end if; end $$`);
+const asUser = (uid, body) => `set role authenticated; set request.jwt.claim.sub='${uid}'; ${body}; reset role;`;
+const expectError = (uid, call, message) => asUser(uid, `do $$ begin perform ${call}; raise exception 'expected failure'; exception when others then if sqlerrm <> '${message}' then raise; end if; end $$`);
 
 let started = false;
 try {
@@ -60,36 +60,36 @@ try {
     insert into public.class_members values ('${C}','${S}');`);
 
   // Teacher assigns an in-depth simulation and a sector scenario; unknown slugs are refused.
-  sql(as(T, `select public.learning_assignment_create('${C}','world','data-analyst','Data analyst task')`));
-  sql(as(T, `select public.learning_assignment_create('${C}','world','career-legal-solicitor','Solicitor')`));
+  sql(asUser(T, `select public.learning_assignment_create('${C}','world','data-analyst','Data analyst task')`));
+  sql(asUser(T, `select public.learning_assignment_create('${C}','world','career-legal-solicitor','Solicitor')`));
   sql(expectError(T, `public.learning_assignment_create('${C}','world','not-a-role','Bad')`, "invalid_resource"));
   sql(expectError(O, `public.learning_assignment_create('${C}','world','data-analyst','Not my class')`, "not_allowed"));
   const assignment = sql(`select id from public.learning_assignments where resource_slug='data-analyst'`);
 
   // An outsider cannot see or start it, and their own completion never touches the class.
-  if (sql(as(O, "select count(*) from public.learning_assignments")).split("\n").pop() !== "0") throw new Error("Outsider can read class assignments");
+  if (sql(asUser(O, "select count(*) from public.learning_assignments")).split("\n").pop() !== "0") throw new Error("Outsider can read class assignments");
   sql(expectError(O, `public.learning_assignment_start('${assignment}')`, "assignment_mismatch"));
-  sql(as(O, `select public.complete_world_course('data-analyst',${ANSWERS},${WORK})`));
+  sql(asUser(O, `select public.complete_world_course('data-analyst',${ANSWERS},${WORK})`));
   if (sql(`select count(*) from public.learning_assignment_progress where user_id='${O}'`) !== "0") throw new Error("Outsider progress recorded");
 
   // The pupil opens, fails a check, then completes; the handover reaches the teacher.
-  sql(as(S, `select public.learning_assignment_start('${assignment}')`));
+  sql(asUser(S, `select public.learning_assignment_start('${assignment}')`));
   if (sql(`select status from public.learning_assignment_progress where user_id='${S}'`) !== "started") throw new Error("Start not recorded");
   sql(expectError(S, `public.complete_world_course('data-analyst','{"clean":[0,0,0],"compare":[2,0,1],"brief":[0,1,2]}'::jsonb,${WORK})`, "Complete all course checks"));
   if (sql(`select status from public.learning_assignment_progress where user_id='${S}'`) !== "started") throw new Error("Wrong answers completed the assignment");
-  sql(as(S, `select public.complete_world_course('data-analyst',${ANSWERS},${WORK})`));
+  sql(asUser(S, `select public.complete_world_course('data-analyst',${ANSWERS},${WORK})`));
   if (sql(`select status||':'||(written_response like 'R2 is on hold%') from public.learning_assignment_progress where user_id='${S}' and assignment_id='${assignment}'`) !== "completed:true") throw new Error("Completion or handover not synced");
 
   // A simulation finished before it was assigned counts when the pupil opens it.
-  sql(as(T, `select public.learning_assignment_create('${C}','world','data-analyst','Data analyst again')`));
+  sql(asUser(T, `select public.learning_assignment_create('${C}','world','data-analyst','Data analyst again')`));
   const again = sql(`select id from public.learning_assignments where title='Data analyst again'`);
-  sql(as(S, `select public.learning_assignment_start('${again}')`));
+  sql(asUser(S, `select public.learning_assignment_start('${again}')`));
   if (sql(`select status from public.learning_assignment_progress where assignment_id='${again}'`) !== "completed") throw new Error("Earlier completion not counted");
 
   // Teachers read progress through RLS, cannot override automatic completion, and the sync helper is private.
-  if (sql(as(T, "select count(*) from public.learning_assignment_progress where status='completed'")).split("\n").pop() !== "2") throw new Error("Teacher cannot read class progress");
+  if (sql(asUser(T, "select count(*) from public.learning_assignment_progress where status='completed'")).split("\n").pop() !== "2") throw new Error("Teacher cannot read class progress");
   sql(expectError(T, `public.learning_review_subject('${assignment}','${S}','changes_requested','Please redo the handover')`, "not_allowed"));
-  sql(as(S, `do $$ begin perform private.learning_world_sync('data-analyst'); raise exception 'expected failure'; exception when insufficient_privilege then null; end $$`));
+  sql(asUser(S, `do $$ begin perform private.learning_world_sync('data-analyst'); raise exception 'expected failure'; exception when insufficient_privilege then null; end $$`));
 
   console.log("World assignment checks passed: assigning, visibility, start, verified completion, earlier completion, teacher view and private sync.");
 } finally {
