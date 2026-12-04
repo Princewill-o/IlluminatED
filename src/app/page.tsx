@@ -47,10 +47,11 @@ export default function Home() {
   const districts = DISTRICTS.map(d => ({ ...d, simulations: districtContracts(d).length, roles: districtRoles(d).length }));
   const featured = FEATURED.map(roleContract).filter(c => c !== null);
   const districtOf = (id: string) => DISTRICTS.find(d => districtContracts(d).some(c => c.id === id))?.name.replace(" District", "");
+  const inDepth = ROLE_CONTRACTS.filter(c => !c.workplaceId.startsWith("training-")).length;
   const stats = [
-    { value: ROLE_CONTRACTS.length, label: "workplace simulations" },
+    { value: inDepth, label: "in-depth company simulations" },
+    { value: ROLE_CONTRACTS.length - inDepth, label: "introductory role scenarios" },
     { value: DISTRICTS.length, label: "industry districts" },
-    { value: 3, label: "short shifts per simulation" },
   ];
 
   return <div className="learning-home landing-sky relative isolate -mt-24 overflow-hidden pt-24 text-[var(--sky-ink)]">
@@ -96,7 +97,7 @@ export default function Home() {
           <span aria-hidden className="h-2 w-12 rounded-full" style={{ backgroundColor: d.colour }} />
           <h3 className="mt-4 text-xl font-black">{d.name}</h3>
           <p className={`mt-2 flex-1 text-sm leading-6 ${soft}`}>{d.blurb}</p>
-          <p className="mt-5 flex items-center justify-between text-sm font-bold"><span>{d.simulations} simulations · {d.roles} roles</span><ArrowRight className="size-4 transition group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden /></p>
+          <p className="mt-5 flex items-center justify-between text-sm font-bold"><span>{d.simulations} scenarios · {d.roles} roles</span><ArrowRight className="size-4 transition group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden /></p>
         </Link></li>)}
         <li><Link href="/careers" className={`${frame} group flex h-full flex-col border-dashed p-6 transition hover:-translate-y-1 motion-reduce:transform-none`}>
           <Map className="size-6" aria-hidden />
@@ -116,7 +117,7 @@ export default function Home() {
         <span className="mt-1 font-black">{c.title}</span>
         <span className={`mt-2 flex items-center gap-1.5 text-xs ${soft}`}><Clock3 className="size-3.5" aria-hidden /> {contractMinutes(c)} min · {c.skills.slice(0, 2).join(", ")}</span>
       </Link></li>)}</ul>
-      <Link href="/world/contracts" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">See all {ROLE_CONTRACTS.length} simulations <ArrowRight className="size-4" aria-hidden /></Link></div>
+      <Link href="/world/contracts" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">See all {ROLE_CONTRACTS.length} scenarios <ArrowRight className="size-4" aria-hidden /></Link></div>
     </div></section>
 
     <section className="relative mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-2" aria-labelledby="ways-title">
@@ -126,15 +127,15 @@ export default function Home() {
     </section>
 
     <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2" aria-labelledby="record-title">
-      <div><p className="inline-flex items-center gap-2 text-sm font-black text-[var(--sky-accent)]"><Award className="size-5" aria-hidden /> SOMETHING TO SHOW FOR IT</p><h2 id="record-title" className={`${display} mt-4 text-4xl sm:text-5xl`}>Finish the simulation.<br />Keep the proof.</h2><p className={`mt-5 leading-7 ${soft}`}>Every simulation lists its shifts, time and completion requirements up front. Pass the checks to earn an IlluminatED completion certificate you can download and add to your CV.</p><ul className="mt-6 space-y-3">{["Choose a role that interests you.","Practise through three focused shifts.","Download a record of the simulation you completed."].map(item=><li key={item} className="flex gap-3 text-sm leading-6"><Check className="mt-1 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{item}</li>)}</ul><Link href="/world/contracts#certificates" className="mt-7 inline-flex min-h-11 items-center font-bold underline underline-offset-4">How certificates work</Link><p className={`mt-4 text-xs leading-6 ${soft}`}>Simulations are educational and written independently by IlluminatED. A completion certificate is not real employment, is not endorsed by any company named in a simulation, and is not a regulated qualification.</p></div>
+      <div><p className="inline-flex items-center gap-2 text-sm font-black text-[var(--sky-accent)]"><Award className="size-5" aria-hidden /> SOMETHING TO SHOW FOR IT</p><h2 id="record-title" className={`${display} mt-4 text-4xl sm:text-5xl`}>Finish the simulation.<br />Keep the proof.</h2><p className={`mt-5 leading-7 ${soft}`}>Every simulation lists its shifts, time and completion requirements up front. Pass the checks to earn an IlluminatED completion certificate you can download and add to your CV.</p><ul className="mt-6 space-y-3">{["Choose a role that interests you.","Practise through three focused shifts.","Download a record of the simulation you completed."].map(item=><li key={item} className="flex gap-3 text-sm leading-6"><Check className="mt-1 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{item}</li>)}</ul><Link href="/world/contracts#certificates" className="mt-7 inline-flex min-h-11 items-center font-bold underline underline-offset-4">How certificates work</Link><p className={`mt-4 text-xs leading-6 ${soft}`}>Simulations are educational. A completion certificate records the activity you finished; it is not employment with any company and is not a regulated qualification.</p></div>
       <figure className={`${frame} -rotate-1 p-3 sm:p-5`}><Image src="/landing/world-current-workplace.jpg" alt="An IllumWorld character approaching a workplace helpdesk" width={750} height={410} sizes="(min-width:1024px) 50vw, 95vw" className="aspect-[4/3] w-full rounded-xl object-cover" /><figcaption className={`mt-4 px-2 text-center text-xs leading-5 ${soft}`}>Your character. A virtual workplace. A practical way to try a career.</figcaption></figure>
     </section>
 
     <section id="organisations" className="relative mx-auto max-w-7xl scroll-mt-28 px-5 py-16 sm:px-8" aria-labelledby="orgs-title">
       <div className="mx-auto max-w-2xl text-center"><p className="text-sm font-black text-[var(--sky-accent)]">FOR ORGANISATIONS</p><h2 id="orgs-title" className={`${display} mt-3 text-4xl sm:text-5xl`}>Bridge education and employment.</h2></div>
       <div className="mt-12 grid gap-8 md:grid-cols-2">
-        <div className={`${frame} flex flex-col p-7 sm:p-9`}><School className="size-8 text-[var(--sky-accent)]" aria-hidden /><h3 className={`${display} mt-5 text-3xl`}>Schools, colleges & universities</h3><p className={`mt-4 leading-7 ${soft}`}>Give students a hands-on way to explore careers, then see who took part and what they completed. Start with a short pilot before you commit to a licence.</p>
-          <ul className="mt-5 flex-1 space-y-2 text-sm">{["Classes, assignments and teacher feedback in one dashboard","Completion records for every simulation","Data protection and safeguarding pack before you sign"].map(i=><li key={i} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{i}</li>)}</ul>
+        <div className={`${frame} flex flex-col p-7 sm:p-9`}><School className="size-8 text-[var(--sky-accent)]" aria-hidden /><h3 className={`${display} mt-5 text-3xl`}>Schools, colleges & universities</h3><p className={`mt-4 leading-7 ${soft}`}>Give students a hands-on way to explore careers, with classes and teacher feedback in one dashboard. Start with a pilot before you commit to an annual licence.</p>
+          <ul className="mt-5 flex-1 space-y-2 text-sm">{["Classes, assignments and teacher feedback in one dashboard","Completion certificates for every simulation","Data protection and safeguarding pack before you sign"].map(i=><li key={i} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{i}</li>)}</ul>
           <div className="mt-7 flex flex-wrap gap-4"><Link href="/book" className={`${button} bg-[#5b56c8] text-white`}>Request a demo <ArrowRight className="size-4" aria-hidden /></Link><Link href="/pricing" className="inline-flex min-h-12 items-center font-bold underline underline-offset-4">Pilot pricing</Link></div></div>
         <div className={`${frame} flex flex-col p-7 sm:p-9`}><Building2 className="size-8 text-[var(--sky-accent)]" aria-hidden /><h3 className={`${display} mt-5 text-3xl`}>Employers</h3><p className={`mt-4 leading-7 ${soft}`}>Introduce young people to your industry from your own virtual office in IllumWorld. Share advice, hold office hours and point students to your real opportunities.</p>
           <ul className="mt-5 flex-1 space-y-2 text-sm">{["Verified with your work email","Your own virtual office and office hours","Safeguarding built in for contact with students"].map(i=><li key={i} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[var(--sky-accent)]" aria-hidden />{i}</li>)}</ul>

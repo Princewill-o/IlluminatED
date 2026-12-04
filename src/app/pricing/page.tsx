@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ArrowRight, Check } from "lucide-react";
 import type { Metadata } from "next";
 
 import { SubscriptionPlans } from "@/components/pricing/subscription-plans";
@@ -9,10 +10,30 @@ import { subscriptionCheckoutReady } from "@/lib/stripe";
 
 export const metadata: Metadata = {
   title: "Plans and pricing",
-  description: "Revision is free. Plus (£5.99 a month) adds Ask Tiggy whenever you're stuck; Plus+ Experience adds career simulations; schools start with a paid pilot.",
+  description: "IllumWorld is free for students. Schools from £500 a year, colleges and universities by licence, and employer packages from a free verified listing.",
   alternates: { canonical: "/pricing" },
 };
 export const dynamic = "force-dynamic";
+
+const INSTITUTIONS = [
+  { name: "School Pilot", price: "£500", detail: "Try IllumWorld with a group before committing" },
+  { name: "Small School", price: "£1,500", detail: "Annual licence for a smaller secondary school" },
+  { name: "Full School", price: "£3,000", detail: "Annual licence for a whole secondary school" },
+  { name: "Large School", price: "£5,000", detail: "Annual licence for a large secondary school" },
+  { name: "College", price: "£5,000–£10,000", detail: "FE and sixth-form colleges, priced by size" },
+  { name: "University", price: "£7,500–£15,000", detail: "Careers and employability teams, priced by size" },
+  { name: "Multi-Academy Trust", price: "Custom", detail: "Licences across every school in your trust" },
+];
+
+const EMPLOYERS = [
+  { name: "Employer Listing", price: "Free", features: ["Basic verified company profile"] },
+  { name: "Employer Partner", price: "£3,000", features: ["Enhanced company profile", "Opportunity listings", "Engagement analytics"] },
+  { name: "Virtual Experience", price: "£7,500", features: ["Everything in Partner", "A branded workplace simulation", "Engagement tools"] },
+  { name: "Virtual Headquarters", price: "£15,000", features: ["Everything in Virtual Experience", "A branded workplace in IllumWorld", "Multiple simulations"] },
+  { name: "Enterprise", price: "Custom", features: ["Bespoke programmes", "Integrations", "Dedicated support"] },
+];
+
+const card = "rounded-3xl border bg-card p-6 sm:p-8";
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ error?: string; cancelled?: string }> }) {
   const [account, params] = await Promise.all([getAccount(), searchParams]);
@@ -20,16 +41,50 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const trialAvailable = Boolean(account && !billing?.trial_used && !billing?.subscription_id);
   const hasPlan = Boolean(billing && ["active", "trialing", "past_due", "unpaid", "paused"].includes(billing.status));
   return <main className="container max-w-7xl py-12 sm:py-16">
-    <div className="mx-auto max-w-3xl text-center"><p className="text-xs font-black uppercase tracking-[.22em] text-primary">Plans and pricing</p><h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Revising is free. Here&apos;s what you pay for.</h1><p className="mt-5 text-lg leading-8 text-muted-foreground">Every course, quiz, flashcard and the 3D city are free. Plus gives you Ask Tiggy whenever you&apos;re stuck and extras in the game. Plus+ Experience adds practice at the world of work.</p><p className="mt-3 text-sm leading-6 text-muted-foreground">Paid through Stripe. Cancel any time from Billing. Under-18s need a parent or guardian&apos;s permission.</p></div>
-    {hasPlan && <p className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-950">You’re on IlluminatED {billing?.tier === "plus_experience" ? "Plus+ Experience" : "Plus"} ({billing?.status.replaceAll("_", " ")}).<Link href="/billing" className="underline">Manage billing and invoices</Link></p>}
-    <section id="plans" className="mt-10" aria-label="Learner subscription plans"><SubscriptionPlans prices={{
-      plusMonth: subscriptionCheckoutReady("plus", "month"), plusYear: subscriptionCheckoutReady("plus", "year"),
-      experienceMonth: subscriptionCheckoutReady("plus_experience", "month"), experienceYear: subscriptionCheckoutReady("plus_experience", "year"),
-    }} trialAvailable={trialAvailable} needsGuardian={account?.details?.ageBand !== "18+"} error={params.error} cancelled={Boolean(params.cancelled)}/></section>
-    <section className="mt-12 grid gap-5 border-t pt-10 md:grid-cols-2" aria-label="School and employer partnerships">
-      <article className="rounded-3xl border bg-card p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-widest text-primary">Education partners</p><h2 className="mt-3 text-2xl font-black">IlluminatED for Schools</h2><p className="mt-3 leading-7 text-muted-foreground">Teacher dashboards, curriculum-linked quests, homework workflows, class progress and onboarding. Start with a one-term paid pilot; seats, safeguarding, support and term are agreed in writing.</p><Link href="/schools#pilot" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-bold text-primary-foreground">Discuss a school pilot</Link></article>
-      <article className="rounded-3xl border bg-card p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-widest text-violet-700">Employer partners</p><h2 className="mt-3 text-2xl font-black">Meet future talent in the Career District</h2><p className="mt-3 leading-7 text-muted-foreground">A branded virtual space, clearly labelled simulated challenges, moderated networking events and engagement reporting. Proposed starting points are £250/month for an employer presence and £500–£2,000 for a sponsored event; these are pilot estimates, not live checkout prices or guaranteed outcomes.</p><Link href="/employers" className="mt-5 inline-flex min-h-11 items-center rounded-full border px-5 font-bold">Explore employer partnerships</Link></article>
+    <div className="mx-auto max-w-3xl text-center">
+      <p className="text-xs font-black uppercase tracking-[.22em] text-primary">Plans and pricing</p>
+      <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Free for students. Simple for organisations.</h1>
+      <p className="mt-5 text-lg leading-8 text-muted-foreground">Every student can explore IllumWorld’s districts and complete workplace simulations for free. Schools, colleges, universities and employers pay for licences and partnerships.</p>
+      <nav aria-label="Pricing sections" className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-bold">
+        {[["#students", "Students"], ["#institutions", "Schools, colleges & universities"], ["#employers", "Employers"]].map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border px-4 hover:bg-muted">{label}</a>)}
+      </nav>
+    </div>
+
+    <section id="institutions" className="mt-14 scroll-mt-28" aria-labelledby="inst-title">
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-widest text-primary">Education</p><h2 id="inst-title" className="mt-2 text-3xl font-black">Schools, colleges & universities</h2><p className="mt-2 max-w-2xl text-muted-foreground">Annual licences. Start with a pilot, then choose the licence that fits.</p></div><Link href="/book" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 font-bold text-primary-foreground">Request a demo <ArrowRight className="size-4" aria-hidden /></Link></div>
+      <div className="mt-6 overflow-hidden rounded-3xl border">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Annual prices for education licences</caption>
+          <thead className="bg-muted"><tr><th scope="col" className="p-4 font-black">Package</th><th scope="col" className="p-4 font-black">Annual price</th><th scope="col" className="hidden p-4 font-black sm:table-cell">Best for</th></tr></thead>
+          <tbody>{INSTITUTIONS.map(i => <tr key={i.name} className="border-t"><th scope="row" className="p-4 font-bold">{i.name}</th><td className="p-4 text-base font-black">{i.price}</td><td className="hidden p-4 text-muted-foreground sm:table-cell">{i.detail}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs leading-6 text-muted-foreground">Starting prices. Seats, scope, safeguarding and term are agreed in writing before you pay.</p>
     </section>
-    <p className="mx-auto mt-9 max-w-4xl text-center text-sm leading-7 text-muted-foreground">Real employer-hosted placements are separate from subscriptions. They require a confirmed employer partnership, appropriate eligibility and safeguarding checks. IlluminatED does not sell the right to apply, promise a job or present a simulation as real work experience. Learn about <Link href="/about" className="underline">IlluminatED</Link>, read the <Link href="/terms#premium" className="underline">subscription terms</Link>, or <Link href="/contact?topic=billing" className="underline">contact billing support</Link>.</p>
+
+    <section id="employers" className="mt-16 scroll-mt-28" aria-labelledby="emp-title">
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-widest text-violet-700 dark:text-violet-300">Employers</p><h2 id="emp-title" className="mt-2 text-3xl font-black">Meet future talent in IllumWorld</h2><p className="mt-2 max-w-2xl text-muted-foreground">Annual packages, from a free verified listing to your own headquarters in the world.</p></div><Link href="/book?for=employer" className="inline-flex min-h-11 items-center gap-2 rounded-full border px-5 font-bold">Talk to us <ArrowRight className="size-4" aria-hidden /></Link></div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {EMPLOYERS.map(e => <article key={e.name} className="flex flex-col rounded-3xl border bg-card p-5">
+          <h3 className="font-black">{e.name}</h3>
+          <p className="mt-3 text-3xl font-black">{e.price}{/^£/.test(e.price) && <span className="text-sm font-semibold text-muted-foreground"> / year</span>}</p>
+          <ul className="mt-4 flex-1 space-y-2 text-sm">{e.features.map(f => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{f}</li>)}</ul>
+        </article>)}
+      </div>
+      <p className="mt-3 text-xs leading-6 text-muted-foreground">Bespoke simulation development is priced separately. Packages are confirmed in writing after a demo. Employers only see identifiable candidate details when a student has opted in.</p>
+    </section>
+
+    <section id="students" className="mt-16 scroll-mt-28 border-t pt-12" aria-labelledby="stu-title">
+      <p className="text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-300">Students</p>
+      <h2 id="stu-title" className="mt-2 text-3xl font-black">Free to explore. Optional extras if you want them.</h2>
+      <p className="mt-2 max-w-2xl text-muted-foreground">Paid through Stripe. Cancel any time from Billing. Under-18s need a parent or guardian’s permission.</p>
+      {hasPlan && <p className="mt-6 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-950">You’re on IlluminatED {billing?.tier === "plus_experience" ? "Plus+ Experience" : "Plus"} ({billing?.status.replaceAll("_", " ")}).<Link href="/billing" className="underline">Manage billing and invoices</Link></p>}
+      <div className="mt-8"><SubscriptionPlans prices={{
+        plusMonth: subscriptionCheckoutReady("plus", "month"), plusYear: subscriptionCheckoutReady("plus", "year"),
+        experienceMonth: subscriptionCheckoutReady("plus_experience", "month"), experienceYear: subscriptionCheckoutReady("plus_experience", "year"),
+      }} trialAvailable={trialAvailable} needsGuardian={account?.details?.ageBand !== "18+"} error={params.error} cancelled={Boolean(params.cancelled)} /></div>
+    </section>
+
+    <div className={`${card} mx-auto mt-12 max-w-4xl text-center text-sm leading-7 text-muted-foreground`}>Essential career opportunities are never behind a paid plan, and students are never charged to apply. A subscription does not guarantee a job, placement or real work experience. Read the <Link href="/terms#premium" className="underline">subscription terms</Link> or <Link href="/contact?topic=billing" className="underline">contact billing support</Link>.</div>
   </main>;
 }

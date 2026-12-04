@@ -42,10 +42,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
           a worked example and a knowledge check in each shift.
         </p>
         <p className="mt-3 text-sm">
-          These simulations are written independently by IlluminatED. Where a
-          real company is named, it gives real-world context only: the
-          simulation is not made with, sponsored or endorsed by that company,
-          and completing it is not work experience with them.
+          Simulations are educational. Completing one is not employment or
+          work experience with the company named.
         </p>
       </header>
       <nav aria-label="Districts" className="mb-6 flex flex-wrap gap-2">
@@ -57,8 +55,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
         <label className="font-bold">Workplace or sector<select name="sector" defaultValue={sector} className="mt-1 block min-h-11 rounded-lg border bg-white p-2 text-[#1d1a4a]"><option value="">All sectors</option>{[...new Set(ROLE_CONTRACTS.map(item => item.workplace))].map(name => <option key={name}>{name}</option>)}</select></label>
         <button className="min-h-11 rounded-lg bg-[#5141b5] px-5 font-bold text-white">Find scenarios</button>
       </form>
-      <p className="mb-5">{matches.length} introductory scenarios · Page {page} of {pages}</p>
-      <p className="mb-6 text-sm">Sector studios use a shared evidence-review lesson format with different role briefs and case figures. Company-context courses contain their own scenarios. None are employer-designed yet.</p>
+      <p className="mb-5">{matches.length} scenarios · Page {page} of {pages}</p>
+      <p className="mb-6 text-sm">Sector studios use a shared evidence-review lesson format with different role briefs and case figures. Company simulations contain their own in-depth scenarios.</p>
       <div className="grid gap-5 md:grid-cols-3">
         {matches.slice((page - 1) * 18, page * 18).map((course) => (
           <article
