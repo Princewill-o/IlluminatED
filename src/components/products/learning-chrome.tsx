@@ -33,6 +33,7 @@ const SCHOOLS: Navbar1Group = { label: "Schools", items: [
   { title: "For schools & universities", href: "/schools", description: "Career education, pilots and support" },
   { title: "Request a demo", href: "/book", description: "See IllumWorld with your team" },
   { title: "School dashboard", href: "/school", description: "Classes, assignments and feedback" },
+  { title: "Careers dashboard", href: "/school/careers", description: "Participation, skills and exportable reports" },
   { title: "Pilot lesson", href: "/world/pilot", description: "Plan a guided session inside the world" },
 ] };
 const EMPLOYERS: Navbar1Group = { label: "Employers", items: [

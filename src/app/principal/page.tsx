@@ -102,6 +102,7 @@ export default async function PrincipalPage() {
               <ul className="mt-3 space-y-1 text-sm">{o.invites.slice(0, 30).map((i) => <li key={i.email} className="flex justify-between gap-2"><span className="truncate">{i.email}</span><span className="text-muted-foreground">{i.role}</span></li>)}</ul>
             </section>
           )}
+          <Link href="/school/careers?scope=school" className="block rounded-2xl bg-primary p-5 font-bold text-primary-foreground">Careers dashboard for your school →</Link>
           <Link href="/teacher" className="block rounded-2xl bg-secondary p-5 font-bold">Your own classes →</Link>
         </aside>
       </div>
