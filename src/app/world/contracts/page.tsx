@@ -2,23 +2,27 @@ import Link from "next/link";
 
 import { ArrowRight, Award, Clock3 } from "lucide-react";
 
+import { DISTRICTS, districtById, districtContracts } from "@/lib/illum-world/districts";
 import {
   ROLE_CONTRACTS,
   contractMinutes,
 } from "@/lib/illum-world/role-contracts";
 
-export const metadata = { title: "Role contracts | IllumWorld" };
+export const metadata = { title: "Virtual work experience | IllumWorld", description: "Try workplace simulations across IllumWorld\u2019s industry districts: three short shifts, practical tasks and a completion certificate." };
 
-export default async function ContractsPage({ searchParams }: { searchParams: Promise<{ q?: string; sector?: string; page?: string }> }) {
+export default async function ContractsPage({ searchParams }: { searchParams: Promise<{ q?: string; sector?: string; district?: string; page?: string }> }) {
   const query = await searchParams;
   const search = (query.q ?? "").trim().slice(0, 100);
   const sector = query.sector ?? "";
+  const district = districtById(query.district ?? "");
+  const inDistrict = district ? new Set(districtContracts(district).map(c => c.id)) : null;
   const matches = ROLE_CONTRACTS.filter(course =>
+    (!inDistrict || inDistrict.has(course.id)) &&
     (!sector || course.workplace === sector) &&
     `${course.title} ${course.workplace}`.toLowerCase().includes(search.toLowerCase()));
   const pages = Math.max(1, Math.ceil(matches.length / 18));
   const page = Math.min(pages, Math.max(1, Number.parseInt(query.page ?? "1") || 1));
-  const pageHref = (number: number) => "/world/contracts?" + new URLSearchParams({ q: search, sector, page: String(number) });
+  const pageHref = (number: number) => "/world/contracts?" + new URLSearchParams({ q: search, sector, ...(district ? { district: district.id } : {}), page: String(number) });
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-14 text-[#1d1a4a] sm:px-8 dark:text-white">
@@ -30,22 +34,31 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       </Link>
       <header className="mt-6 mb-9 max-w-3xl">
         <h1 className="text-5xl font-black tracking-tight sm:text-6xl">
-          Choose an in-game contract
+          {district ? district.name : "Virtual work experience"}
         </h1>
         <p className="mt-5 text-lg">
-          Try a workplace simulation at Microsoft, JPMorgan Chase, Amazon Web
-          Services and more inside IllumWorld. Each contract has three
-          self-paced shifts, with a brief, worked example and knowledge check
-          in each shift.
+          {district ? `${district.blurb}. ` : ""}Step into a workplace role inside
+          IllumWorld. Each simulation has three self-paced shifts, with a brief,
+          a worked example and a knowledge check in each shift.
+        </p>
+        <p className="mt-3 text-sm">
+          These simulations are written independently by IlluminatED. Where a
+          real company is named, it gives real-world context only: the
+          simulation is not made with, sponsored or endorsed by that company,
+          and completing it is not work experience with them.
         </p>
       </header>
-      <form className="mb-6 flex flex-wrap items-end gap-3">
+      <nav aria-label="Districts" className="mb-6 flex flex-wrap gap-2">
+        <Link href="/world/contracts" aria-current={!district ? "page" : undefined} className="inline-flex min-h-11 items-center rounded-full border-2 border-[#1d1a4a] px-4 text-sm font-bold aria-[current=page]:bg-[#1d1a4a] aria-[current=page]:text-white dark:border-violet-300">All districts</Link>
+        {DISTRICTS.map(d => <Link key={d.id} href={`/world/contracts?district=${d.id}`} aria-current={district?.id === d.id ? "page" : undefined} className="inline-flex min-h-11 items-center rounded-full border-2 border-[#1d1a4a] px-4 text-sm font-bold aria-[current=page]:bg-[#1d1a4a] aria-[current=page]:text-white dark:border-violet-300">{d.name.replace(" District", "")}</Link>)}
+      </nav>
+      <form className="mb-6 flex flex-wrap items-end gap-3">{district && <input type="hidden" name="district" value={district.id} />}
         <label className="font-bold">Search roles<input name="q" defaultValue={search} className="mt-1 block min-h-11 rounded-lg border bg-white p-2 text-[#1d1a4a]" /></label>
         <label className="font-bold">Workplace or sector<select name="sector" defaultValue={sector} className="mt-1 block min-h-11 rounded-lg border bg-white p-2 text-[#1d1a4a]"><option value="">All sectors</option>{[...new Set(ROLE_CONTRACTS.map(item => item.workplace))].map(name => <option key={name}>{name}</option>)}</select></label>
         <button className="min-h-11 rounded-lg bg-[#5141b5] px-5 font-bold text-white">Find scenarios</button>
       </form>
       <p className="mb-5">{matches.length} introductory scenarios · Page {page} of {pages}</p>
-      <p className="mb-6 text-sm">Sector studios use a shared evidence-review lesson format with different role briefs and case figures. Employer courses contain their own scenarios.</p>
+      <p className="mb-6 text-sm">Sector studios use a shared evidence-review lesson format with different role briefs and case figures. Company-context courses contain their own scenarios. None are employer-designed yet.</p>
       <div className="grid gap-5 md:grid-cols-3">
         {matches.slice((page - 1) * 18, page * 18).map((course) => (
           <article
