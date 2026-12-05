@@ -64,13 +64,18 @@ const nextConfig: NextConfig = {
   ...(process.env.VERCEL_ENV && !process.env.NEXT_PUBLIC_VERCEL_ENV
     ? { env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV } }
     : {}),
-  // Features retired so IlluminatED stays a revision game.
+  // Retired features. IllumWorld careers is the main product, so old revision
+  // tools send people to career pathways and the game pages to the world.
   async redirects() {
+    const retire = (paths: string[], destination: string) =>
+      paths.flatMap((p) => [
+        { source: p, destination, permanent: false },
+        { source: `${p}/:path*`, destination, permanent: false },
+      ]);
     return [
-      ...["/tutors", "/jobs", "/data", "/library", "/reading", "/resources"].flatMap((p) => [
-        { source: p, destination: "/learn", permanent: false },
-        { source: `${p}/:path*`, destination: "/learn", permanent: false },
-      ]),
+      ...retire(["/data", "/library", "/reading", "/resources"], "/learn"),
+      ...retire(["/quizzes", "/flashcards", "/revision", "/exam-mode", "/calculator", "/tutors", "/jobs"], "/pathways"),
+      ...retire(["/tiggy", "/agent", "/revision-games"], "/world"),
       { source: "/social", destination: "/games/world", permanent: false },
       { source: "/social/:path((?!guidelines).*)", destination: "/games/world", permanent: false },
     ];

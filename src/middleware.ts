@@ -43,7 +43,6 @@ const PUBLIC_PATHS = [
   "/schools",
   "/pricing",
   "/investors",
-  "/revision-games",
   "/ios/membership",
 ];
 

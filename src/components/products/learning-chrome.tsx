@@ -25,10 +25,9 @@ const WORLD: Navbar1Group = { label: "IllumWorld", items: [
 ] };
 const CAREERS: Navbar1Group = { label: "Careers", items: [
   { title: "Explore careers", href: "/careers", description: "Careers, apprenticeships and T Levels" },
-  { title: "Jobs & routes", href: "/jobs", description: "Work and university routes matched to your interests" },
   { title: "Employers", href: "/companies", description: "Browse companies and their workplaces" },
   { title: "Your next steps", href: "/next-steps", description: "Plan what comes after school or college" },
-  { title: "Ask Tiggy", href: "/tiggy", description: "Your AI guide for questions along the way" },
+  { title: "Career pathways", href: "/pathways", description: "8–10 week programmes with a certificate" },
 ] };
 const SCHOOLS: Navbar1Group = { label: "Schools", items: [
   { title: "For schools & universities", href: "/schools", description: "Career education, pilots and support" },
@@ -104,7 +103,7 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
 
 const FOOTER_GROUPS = [
   {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/pathways",title:"Career pathways"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/verify",title:"Verify a certificate"},{href:"/dashboard",title:"My dashboard"}]},
-  {label:"Careers",items:[{href:"/careers",title:"Explore careers"},{href:"/jobs",title:"Jobs & routes"},{href:"/companies",title:"Employers"},{href:"/next-steps",title:"Your next steps"},{href:"/tiggy",title:"Ask Tiggy"}]},
+  {label:"Careers",items:[{href:"/careers",title:"Explore careers"},{href:"/companies",title:"Employers"},{href:"/next-steps",title:"Your next steps"},{href:"/pathways",title:"Career pathways"}]},
   {label:"Organisations",items:[{href:"/schools",title:"Schools & universities"},{href:"/book",title:"Request a demo"},{href:"/school",title:"School dashboard"},{href:"/employers",title:"Employers"},{href:"/pricing",title:"Plans & pricing"}]},
   {label:"Get to know us",items:[{href:"/about",title:"About IlluminatED"},{href:"/creators",title:"Creators"},{href:"/faq",title:"FAQ"},{href:"/safeguarding",title:"Safeguarding"},{href:"/your-data",title:"Your data"},{href:"/accessibility",title:"Accessibility"}]},
 ];

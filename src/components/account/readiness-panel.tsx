@@ -74,13 +74,13 @@ export function ReadinessPanel({
                 {r.available > 0 && (
                   <>
                     <Link
-                      href={`/quizzes?course=${courseId}&mode=mixed`}
+                      href="/practice"
                       className="underline"
                     >
                       Practise weak areas
                     </Link>
                     <Link
-                      href={`/quizzes?course=${courseId}&mode=timed`}
+                      href="/practice"
                       className="underline"
                     >
                       Timed practice

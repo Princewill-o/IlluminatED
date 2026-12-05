@@ -29,18 +29,18 @@ const slides = [
   {
     eyebrow: "03 / Practise",
     title: "Train like it is exam day",
-    body: "Use quizzes and flashcards for quick practice. Try exam mode with a timer when you download a paper, then check your answers and watch your readiness grow.",
+    body: "Answer exam-style questions from the question bank, marked as you go, and watch your readiness grow topic by topic.",
     action: "graduate" as TiggyAction,
     colour: "from-violet-100 via-white to-fuchsia-100",
-    tags: ["Quizzes", "Flashcards", "Exam mode"],
+    tags: ["Question bank", "Marked answers", "Readiness"],
   },
   {
-    eyebrow: "04 / Get help",
-    title: "Ask Tiggy when you get stuck",
-    body: "Tiggy can explain a topic, give a hint or help you plan revision when AI is available. The free plan includes daily messages; Premium adds a larger allowance and more detailed help.",
+    eyebrow: "04 / Careers",
+    title: "Learn a job properly",
+    body: "Try a career in a 30-minute live simulation, then build the skills over 8–10 weeks in a career pathway, with real free courses, weekly projects and a certificate.",
     action: "wave" as TiggyAction,
     colour: "from-emerald-100 via-white to-teal-100",
-    tags: ["Study chat", "Hints", "Revision plans"],
+    tags: ["Career pathways", "Live simulations", "Certificates"],
   },
   {
     eyebrow: "05 / Your next step",
@@ -126,7 +126,7 @@ export function FirstRunTutorial({ name, subjects, careerRoute, next, saveError 
                 {index === 0 && <><div className="flex items-center gap-3"><ChartNoAxesCombined className="size-7 text-blue-700" /><div><p className="text-xs text-slate-500">Your study space</p><p className="font-black">Made for {name}</p></div></div><div className="mt-5 space-y-3">{(subjects.length ? subjects : ["Your subjects"]).map((subject, i) => <div key={subject} className="rounded-xl bg-blue-50 p-3"><div className="flex justify-between text-xs font-bold"><span>{subject}</span><span>{i === 0 ? "Start here" : "On your plan"}</span></div><div className="mt-2 h-2 rounded-full bg-blue-100"><div className="h-2 rounded-full bg-blue-500" style={{ width: `${35 + i * 15}%` }} /></div></div>)}</div></>}
                 {index === 1 && <><div className="flex items-center gap-3"><BookOpen className="size-7 text-orange-600" /><p className="font-black">Learn a topic</p></div><div className="mt-5 rounded-xl bg-amber-50 p-4"><p className="text-xs font-bold text-amber-800">Topic checklist</p><p className="mt-1 text-sm font-semibold">Notes · Examples · Key terms</p></div><div className="mt-3 flex items-center gap-3 rounded-xl border border-amber-100 p-4"><FileText className="size-5 text-amber-700" /><span className="text-sm font-semibold">Official past papers and mark schemes</span></div></>}
                 {index === 2 && <><div className="flex items-center gap-3"><Clock3 className="size-7 text-violet-700" /><p className="font-black">Practice round</p></div><div className="mt-5 rounded-xl bg-violet-50 p-4"><p className="text-xs font-bold text-violet-700">QUESTION 1 OF 10</p><p className="mt-2 text-sm font-bold">What would you revise next?</p><div className="mt-4 space-y-2"><p className="rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs">Try a quick quiz</p><p className="rounded-lg border border-violet-400 bg-violet-100 px-3 py-2 text-xs font-bold">Check the explanation ✓</p></div></div></>}
-                {index === 3 && <><div className="flex items-center gap-3"><MessageCircle className="size-7 text-emerald-700" /><p className="font-black">Ask Tiggy</p></div><div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm">“Can you explain this step by step?”</div><div className="ml-6 mt-3 rounded-2xl bg-blue-50 p-4 text-sm">“Of course! Let’s start with a hint…”</div><p className="mt-4 text-xs text-slate-500">AI can make mistakes. Check important answers with your teacher or specification.</p></>}
+                {index === 3 && <><div className="flex items-center gap-3"><MessageCircle className="size-7 text-emerald-700" /><p className="font-black">Career pathway</p></div><div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm"><b>Week 4 of 8</b> · Logs, alerts and triage</div><div className="ml-6 mt-3 rounded-2xl bg-blue-50 p-4 text-sm">Project submitted. Next module opens tomorrow.</div><p className="mt-4 text-xs text-slate-500">AI can make mistakes. Check important answers with your teacher or specification.</p></>}
                 {index === 4 && <><div className="flex items-center gap-3"><GraduationCap className="size-7 text-rose-700" /><p className="font-black">Your next steps</p></div><div className="mt-5 rounded-xl bg-rose-50 p-4"><p className="text-xs font-bold text-rose-700">YOUR INTEREST</p><p className="mt-1 text-sm font-black">{route}</p></div><div className="mt-3 flex items-center gap-3 rounded-xl border border-rose-100 p-4"><BriefcaseBusiness className="size-5 text-rose-700" /><span className="text-sm font-semibold">Explore courses, roles and opportunities</span></div></>}
               </div>
             </div>

@@ -121,12 +121,6 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <TourButton className="hover:bg-muted rounded-full border px-4 py-2 font-medium" />
             <Link
-              href="/calculator"
-              className="hover:bg-muted rounded-full border px-4 py-2 font-medium"
-            >
-              Grade calculator
-            </Link>
-            <Link
               href="/dashboard/settings"
               className="hover:bg-muted rounded-full border px-4 py-2 font-medium"
             >
@@ -196,7 +190,7 @@ export default async function DashboardPage() {
 
       <div className="container">
         <Link
-          href="/tiggy"
+          href="/pathways"
           className="group bg-card hover:border-primary/60 mb-6 flex items-center gap-4 rounded-2xl border p-4 sm:p-5"
         >
           <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full">
@@ -204,11 +198,10 @@ export default async function DashboardPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="group-hover:text-primary block font-semibold">
-              Ask Tiggy
+              Career pathways
             </span>
             <span className="text-muted-foreground block text-sm">
-              Stuck on something? Get a step-by-step explanation or a hint from
-              your AI study helper.
+              Learn a job properly over 8–10 weeks, with projects and a certificate.
             </span>
           </span>
           <ArrowRight
@@ -325,7 +318,7 @@ export default async function DashboardPage() {
                     Read topic
                   </Link>
                   <Link
-                    href={`/quizzes?topic=${stat.topic.id}`}
+                    href="/practice"
                     className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3.5 py-2 font-semibold"
                   >
                     Quiz it
@@ -339,10 +332,10 @@ export default async function DashboardPage() {
             Your practised topics have strong scores. Check the full
             specification for untested areas, and try a{" "}
             <Link
-              href="/quizzes?mode=mixed"
+              href="/practice"
               className="text-primary underline underline-offset-4"
             >
-              mixed retrieval round
+              mixed set of questions
             </Link>{" "}
             to keep it that way.
           </Empty>
@@ -357,10 +350,10 @@ export default async function DashboardPage() {
             </Link>{" "}
             or{" "}
             <Link
-              href="/tutors/request"
+              href="/practice"
               className="text-primary underline underline-offset-4"
             >
-              ask a tutor
+              the question bank
             </Link>
             .
           </Empty>
@@ -435,8 +428,8 @@ export default async function DashboardPage() {
             <h2 id="rounds-title" className="text-2xl tracking-tight">
               Recent quizzes
             </h2>
-            <Link href="/quizzes" className="text-primary text-sm font-medium">
-              Quiz centre
+            <Link href="/practice" className="text-primary text-sm font-medium">
+              Question bank
             </Link>
           </div>
           {data.rounds.length ? (

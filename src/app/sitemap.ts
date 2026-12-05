@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { PATHWAYS } from "@/lib/illum-world/pathways";
 import { ROLE_CONTRACTS } from "@/lib/illum-world/role-contracts";
 import { PUBLIC_WEB_URL as SITE } from "@/lib/site";
 
@@ -9,6 +10,9 @@ const PUBLIC_PAGES = [
   "/world",
   "/world/pilot",
   "/world/contracts",
+  "/pathways",
+  ...PATHWAYS.map(({ id }) => `/pathways/${id}`),
+  "/verify",
   ...ROLE_CONTRACTS.map(({ id }) => `/world/contracts/${id}`),
   "/maths",
   "/maths/percentages",
@@ -30,7 +34,6 @@ const PUBLIC_PAGES = [
   "/schools",
   "/pricing",
   "/investors",
-  "/revision-games",
   "/faq",
   "/accessibility",
   "/your-data",

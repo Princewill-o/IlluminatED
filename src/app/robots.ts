@@ -15,7 +15,6 @@ export default function robots(): MetadataRoute.Robots {
         "/school-access",
         "/getting-started",
         "/api/",
-        "/tutors",
         "/social/u",
         "/account",
         "/onboarding",

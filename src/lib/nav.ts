@@ -50,39 +50,9 @@ export const NAV: NavGroup[] = [
         description: "Join the Open World or a player world, and revise as you play",
       },
       {
-        title: "Ask Tiggy",
-        href: "/tiggy",
-        description: "Your AI study helper for explanations and hints",
-      },
-      {
-        title: "Quiz centre",
-        href: "/quizzes",
-        description: "Quick, topic, mixed and timed practice",
-      },
-      {
-        title: "Flashcards",
-        href: "/flashcards",
-        description: "Key terms and retrieval questions",
-      },
-      {
-        title: "Revision planner",
-        href: "/revision",
-        description: "Plan sessions and print study sheets",
-      },
-      {
         title: "Your dashboard",
         href: "/dashboard",
         description: "Progress by topic and what to revise next",
-      },
-      {
-        title: "Grade calculator",
-        href: "/calculator",
-        description: "What you need on your remaining papers",
-      },
-      {
-        title: "Get a tutor",
-        href: "/tutors",
-        description: "Homework, coursework guidance and exam prep",
       },
     ],
   },
@@ -90,34 +60,9 @@ export const NAV: NavGroup[] = [
     label: "Resources",
     items: [
       {
-        title: "Official resources",
-        href: "/resources",
-        description: "Specifications, past papers and outlines",
-      },
-      {
-        title: "Free learning library",
-        href: "/library",
-        description: "Hand-picked free sites to learn more",
-      },
-      {
         title: "Qualification search",
         href: "/qualifications",
         description: "Search the Ofqual register",
-      },
-      {
-        title: "Education data",
-        href: "/data",
-        description: "Published DfE statistics",
-      },
-      {
-        title: "Reading lookup",
-        href: "/reading",
-        description: "Background reading and books",
-      },
-      {
-        title: "Jobs and university",
-        href: "/jobs",
-        description: "Apprenticeships, job roles and university matches",
       },
       {
         title: "Your next steps",

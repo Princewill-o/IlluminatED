@@ -126,7 +126,7 @@ export function QuizOfTheDay() {
           : "Pick an answer to see the explanation. There's a new question each day."}
       </p>
       <Link
-        href={`/quizzes?course=${q.courseId}`}
+        href="/practice"
         className="text-primary text-sm font-medium underline underline-offset-4"
       >
         More {q.subject} questions

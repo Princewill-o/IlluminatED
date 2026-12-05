@@ -163,9 +163,8 @@ const FAQ: { group: string; items: { q: string; a: React.ReactNode }[] }[] = [
         q: "Can I still book a tutor?",
         a: (
           <>
-            We've retired one-to-one tutoring so IlluminatED can focus on revising
-            through play. <Link href="/tiggy">Tiggy</Link> can explain any topic
-            step by step, for free.
+            No. We&apos;ve retired one-to-one tutoring. Use the <Link href="/practice">question bank</Link> to practise, and{" "}
+            <Link href="/pathways">career pathways</Link> to build job skills over several weeks.
           </>
         ),
       },

@@ -78,10 +78,10 @@ export default function GcseHub() {
             </dl>
             <p className="mt-6 text-sm">
               <Link
-                href="/revision"
+                href="/practice"
                 className="text-primary font-medium underline underline-offset-4"
               >
-                Plan your revision
+                Practise exam-style questions
               </Link>
             </p>
           </div>

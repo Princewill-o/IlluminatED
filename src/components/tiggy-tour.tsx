@@ -89,24 +89,24 @@ const SLIDES: Slide[] = [
       {
         text: (
           <>
-            <b>Practise → Quiz centre and Flashcards.</b> Every quiz you finish
-            is saved and updates your charts.
+            <b>Practise → Question bank.</b> Every question you answer is saved
+            and updates your charts.
           </>
         ),
       },
       {
         text: (
           <>
-            <b>Grade calculator.</b> Put in your paper marks to see your grade
-            and what you need on the papers still to come.
+            <b>Career pathways.</b> Learn a job properly over 8–10 weeks, with
+            projects, a live simulation and a certificate.
           </>
         ),
       },
       {
         text: (
           <>
-            <b>Stuck?</b> Request a tutor for one-to-one help, or ask students
-            on IlluminatEDSocial.
+            <b>Stuck?</b> Ask your teacher, or ask other students on
+            IlluminatEDSocial.
           </>
         ),
       },

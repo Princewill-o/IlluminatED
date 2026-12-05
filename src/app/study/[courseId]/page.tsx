@@ -93,12 +93,9 @@ export default async function StudyTopicPage({
         <div className="mt-5 flex flex-wrap gap-5">
           <Link
             className="text-primary underline"
-            href={`/quizzes?course=${courseId}`}
+            href="/practice"
           >
-            Browse available practice quizzes
-          </Link>
-          <Link className="text-primary underline" href="/tiggy">
-            Ask Tiggy for an explanation
+            Practise exam-style questions
           </Link>
         </div>
       </Section>
