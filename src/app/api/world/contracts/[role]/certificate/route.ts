@@ -123,7 +123,8 @@ export async function GET(
       return NextResponse.json({ course: course.title, company: course.workplace, learner: record.learner, completed: record.completed_at, work: record.work ?? null }, { headers: { "Cache-Control": "private, no-store", "Content-Disposition": `attachment; filename="IllumWorld-${course.id}-work.json"` } });
     }
     const logo = await readFile(join(process.cwd(), "public/brand/wordmark-navy-pdf.png"));
-    const bytes = await makeRoleCertificate(course, record.answers, record.learner, logo, { id: `IW-${record.id}`, date: record.completed_at });
+    const live = (record.work as { mode?: string } | null)?.mode === "live";
+    const bytes = await makeRoleCertificate(course, record.answers, record.learner, logo, { id: `IW-${record.id}`, date: record.completed_at, live });
     return new Response(Buffer.from(bytes), { headers: { ...headers, "Content-Disposition": `attachment; filename="IllumWorld-${course.id}-completion.pdf"` } });
   }
   const logo = await readFile(
