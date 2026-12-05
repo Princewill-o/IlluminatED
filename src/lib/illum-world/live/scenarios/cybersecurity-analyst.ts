@@ -1,0 +1,163 @@
+import type { LiveScenario } from "../types";
+
+/** A security operations centre shift: correlate alerts, investigate phishing, contain, escalate, report. */
+export const cybersecurityAnalyst: LiveScenario = {
+  role: "cybersecurity-analyst",
+  version: 1,
+  setting: "Security operations centre (SOC) · simulated workplace",
+  premise: "You’re an analyst on the morning shift of a security operations centre. Several alerts are waiting. One of them is the start of a real attack.",
+  people: [
+    { id: "dan", name: "Dan Mitchell", role: "SOC lead · your manager", colour: "#365f8c" },
+    { id: "grace", name: "Grace Liu", role: "Finance officer", colour: "#c2416b" },
+  ],
+  stages: [
+    {
+      id: "queue",
+      title: "Work the alert queue",
+      clock: "09:05",
+      minutes: 6,
+      realWorld: "SOC analysts triage dozens to hundreds of alerts a shift. Most are harmless; the skill is spotting the few that are connected and real.",
+      messages: [
+        { from: "dan", text: "Morning. Five alerts from overnight and early this morning. Some look unrelated, but I’d bet a few are the same incident. Which ones belong together?" },
+      ],
+      artefacts: [
+        {
+          id: "cy-alerts",
+          kind: "table",
+          title: "Alert queue",
+          columns: ["ID", "Time", "Alert", "Account / device"],
+          rows: [
+            { id: "a1", cells: ["A1", "08:49", "Impossible travel: sign-in from a hosting provider overseas 9 minutes after a London sign-in", "sam.reid (Finance)"] },
+            { id: "a2", cells: ["A2", "08:58", "New inbox rule: forward emails containing “invoice” to an external address", "sam.reid (Finance)"] },
+            { id: "a3", cells: ["A3", "09:01", "User-reported phishing: “Mailbox storage notice” email with a sign-in link", "Reported by grace.liu (Finance)"] },
+            { id: "a4", cells: ["A4", "07:30", "Adware detected and quarantined automatically", "Reception kiosk"] },
+            { id: "a5", cells: ["A5", "08:10", "5 failed sign-ins during the scheduled 08:00–10:00 vulnerability scan", "svc-scanner (internal)"] },
+          ],
+        },
+      ],
+      tasks: [
+        {
+          id: "cy-linked",
+          kind: "select",
+          skill: "Investigating alerts",
+          prompt: "Select the alerts that are likely part of the same incident.",
+          source: { artefact: "cy-alerts" },
+          answer: ["a1", "a2", "a3"],
+          correct: { by: "dan", text: "Same story: a phishing email to Finance, a stolen password used from overseas, then a forwarding rule to steal invoices. A4 and A5 are explained. Let’s look at that email." },
+          retry: { by: "dan", text: "Look for the same team, the same account and a sequence that makes sense: email, then sign-in, then something done in the mailbox." },
+        },
+      ],
+    },
+    {
+      id: "email",
+      title: "Investigate the email",
+      clock: "09:20",
+      minutes: 7,
+      realWorld: "Analysing a suspicious email takes about 10 to 30 minutes, using its headers, links and attachments in a safe sandbox. You never click the link on a normal machine.",
+      messages: [{ from: "grace", text: "I didn’t click it, it just looked odd. A few people in Finance got it at 08:30. I hope I didn’t waste your time!" }, { from: "dan", text: "Never a waste. Reports like Grace’s are gold. Which parts of this email prove it’s phishing?" }],
+      artefacts: [
+        {
+          id: "cy-email",
+          kind: "document",
+          title: "Reported email · headers and body",
+          lines: [
+            "From: \"IT Service Desk\" <it-desk@rnicrosoft-support.example>",
+            "Reply-To: mailbox-help@freemail-reset.example",
+            "To: finance-team@northwind.example",
+            "Subject: Mailbox storage notice",
+            "Authentication-Results: spf=fail; dkim=none; dmarc=fail",
+            "Body: Your mailbox is nearly full. Sign in to keep your emails: https://login.rnicrosoft-support.example/keep",
+            "Signature: Northwind IT Service Desk · ext 4410",
+          ],
+        },
+      ],
+      tasks: [
+        {
+          id: "cy-indicators",
+          kind: "select",
+          skill: "Phishing awareness",
+          prompt: "Select every line that is evidence of phishing.",
+          source: { artefact: "cy-email" },
+          answer: ["1", "2", "5", "6"],
+          correct: { by: "dan", text: "Exactly: a look-alike sender domain (“rn” pretending to be “m”), a Reply-To on a different domain, failed SPF and DMARC checks, and a sign-in link on the look-alike domain. The subject and signature look normal because attackers copy them." },
+          retry: { by: "dan", text: "Check the sender’s and reply domains letter by letter, the authentication results and where the link really goes. Copied signatures prove nothing." },
+        },
+      ],
+    },
+    {
+      id: "contain",
+      title: "Contain the attack",
+      clock: "09:35",
+      minutes: 7,
+      realWorld: "Containment needs to happen fast, often within the hour. Analysts follow a playbook so nothing important is missed under pressure.",
+      messages: [{ from: "dan", text: "Sam’s account is compromised and invoices are being forwarded out. What do we do right now? Pick everything that belongs in the containment, nothing that doesn’t." }],
+      artefacts: [],
+      tasks: [
+        {
+          id: "cy-contain",
+          kind: "select",
+          skill: "Incident response",
+          prompt: "Select the containment actions to take now.",
+          source: {
+            items: [
+              { id: "sessions", label: "Revoke Sam’s active sessions and force a password reset" },
+              { id: "rule", label: "Remove the malicious forwarding rule from Sam’s mailbox" },
+              { id: "block", label: "Block the look-alike domain at the email gateway and web proxy" },
+              { id: "purge", label: "Find and remove the same email from every other inbox" },
+              { id: "reimage", label: "Wipe and reinstall every laptop in Finance" },
+              { id: "share-link", label: "Post the phishing link in the all-staff chat so people can see it" },
+              { id: "mfa-off", label: "Turn off multi-factor authentication for Sam to speed up the reset" },
+            ],
+          },
+          answer: ["block", "purge", "rule", "sessions"],
+          correct: { by: "dan", text: "Spot on. That cuts off the attacker, stops the data leak and protects everyone else. Wiping laptops isn’t justified by the evidence, and never spread a live malicious link." },
+          retry: { by: "dan", text: "Cut off the attacker, stop the data leaving, protect other users. Avoid anything that’s disproportionate, or that weakens security or spreads the threat." },
+        },
+        {
+          id: "cy-escalate",
+          kind: "choice",
+          skill: "Decision-making",
+          prompt: "The playbook says: a compromised account with mail forwarded outside the company is a Severity 2 incident. Notify the incident manager and the Data Protection Officer within one hour. What do you do?",
+          options: [
+            { id: "notify", label: "Notify the incident manager and the Data Protection Officer now, with what you know so far." },
+            { id: "wait", label: "Wait until you’re certain personal data left the company before telling anyone.", reply: { by: "dan", text: "The playbook says notify within the hour. Personal data breaches may have to be reported to the ICO within 72 hours, so the DPO needs to know early." } },
+            { id: "manager", label: "Just tell Sam’s line manager.", reply: { by: "dan", text: "Sam’s manager should know, but that doesn’t replace the people the playbook names." } },
+          ],
+          answer: "notify",
+          correct: { by: "dan", text: "Good. Early escalation with partial facts beats late escalation with perfect ones." },
+          retry: { by: "dan", text: "Follow the playbook. Who must hear, and by when?" },
+        },
+      ],
+    },
+    {
+      id: "report",
+      title: "Write the incident summary",
+      clock: "10:30",
+      minutes: 7,
+      realWorld: "Every incident ends in a written record that leaders, auditors and sometimes regulators read. Clear, factual timelines matter.",
+      messages: [{ from: "dan", text: "Write the first summary for the incident ticket. Facts only: what happened, what we did, who we told." }],
+      artefacts: [],
+      tasks: [
+        {
+          id: "cy-summary",
+          kind: "written",
+          skill: "Professional writing",
+          prompt: "Write the incident summary.",
+          minWords: 50,
+          checks: [
+            { label: "Says how it started (phishing)", pattern: "phish", hint: "Explain the phishing email that started it." },
+            { label: "Account secured", pattern: "(reset|revok)", hint: "Say Sam’s sessions were revoked and password reset." },
+            { label: "Forwarding rule removed", pattern: "forward", hint: "Mention the forwarding rule and that it was removed." },
+            { label: "Domain blocked or email purged", pattern: "(block|purg|remov)", hint: "Say what you did to protect other users." },
+            { label: "Escalation recorded", pattern: "(dpo|data protection|incident manager|escalat)", hint: "Record who you notified." },
+          ],
+          model: "08:30 a phishing email from a look-alike domain (rnicrosoft-support.example) reached the Finance team. Sam Reid’s credentials were used from an overseas hosting provider at 08:49, and a rule forwarding “invoice” emails externally was created at 08:58. Actions: revoked Sam’s sessions and reset the password, removed the forwarding rule, blocked the domain at the gateway and proxy, and purged the email from all inboxes. Escalated as Severity 2 to the incident manager and the Data Protection Officer at 09:50. Next: confirm which emails were forwarded.",
+          correct: { by: "dan", text: "Clear and factual. That’s going straight into the ticket. Great first incident." },
+          retry: { by: "dan", text: "Good start. Make sure someone reading it later knows every key fact and action." },
+        },
+      ],
+    },
+  ],
+  realJob: "Cybersecurity analysts monitor alerts, investigate suspicious activity, contain incidents and help prevent the next one. Many SOCs run shifts. Routes in include cyber security degrees and apprenticeships, IT support roles, and certifications such as CompTIA Security+.",
+  debrief: "You connected three alerts into one incident, proved an email was phishing from its headers, contained the attack proportionately, escalated on time and wrote a factual record.",
+};

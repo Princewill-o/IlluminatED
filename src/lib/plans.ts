@@ -20,20 +20,21 @@ export interface Plan {
   includes: string[];
 }
 
-export const PLAN_PROMISE = "Revision students actually choose to open. The city is the reward.";
+export const PLAN_PROMISE = "Try a career before you choose it. Free for every student.";
 
 export const PLANS: Plan[] = [
   {
     id: "free",
     name: "Free",
     forWho: "Every student",
-    promise: "All the revision tools, free for good.",
+    promise: "Career exploration and virtual work experience, free for good.",
     monthly: "£0",
     note: "No card needed",
     includes: [
-      "Every course, quiz and flashcard set",
-      "Revision planner, grade calculator and progress by topic",
-      "The 3D city: earn Clout for right answers and spend it on your look",
+      "Workplace simulations in every IllumWorld district",
+      "Completion certificates for the simulations you finish",
+      "Career guides, jobs and apprenticeship routes",
+      "The 3D world: explore the districts and customise your look",
       "Season Pass free track",
       "Ask Tiggy: 15 messages to try it",
     ],
@@ -72,13 +73,15 @@ export const PLANS: Plan[] = [
   {
     id: "schools",
     name: "Schools & colleges",
-    forWho: "Teachers and heads of year",
-    promise: "Homework students do, and progress you can see.",
-    monthly: "Paid pilot",
-    note: "One term, priced per school. Pilots from £99 a month.",
+    forWho: "Careers leaders and teachers",
+    promise: "Career education students actually do, and progress you can see.",
+    monthly: "From £500",
+    note: "School pilot £500 a year. Annual licences from £1,500.",
     includes: [
-      "Teacher workspace: classes, homework quests and auto-marking",
-      "Class progress and topic gaps",
+      "Assign workplace simulations and see who completed them",
+      "Careers dashboard with CSV and PDF reports",
+      "Teacher workspace: classes, assignments and feedback",
+      "Student access to every IllumWorld district",
       "Learner seats and onboarding for your classes",
       "Data protection and safeguarding pack before you sign",
     ],
@@ -86,6 +89,6 @@ export const PLANS: Plan[] = [
 ];
 
 /** Planned for paid plans. Shown as "coming next", never as included. */
-export const PLAN_ROADMAP = ["Timed mock papers by exam board", "A weekly progress email for parents"];
+export const PLAN_ROADMAP: string[] = [];
 
 export const planById = (id: PlanId) => PLANS.find((p) => p.id === id)!;

@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 
 import { assessCourseWork } from "@/lib/illum-world/course-work";
+import { liveHref, liveScenario } from "@/lib/illum-world/live";
 import { makeRoleCertificate } from "@/lib/illum-world/role-certificate";
 import { markContract, roleContract } from "@/lib/illum-world/role-contracts";
 import { getSupabase } from "@/lib/social/server";
@@ -25,6 +26,11 @@ export async function POST(
       { status: 404 },
     );
   try {
+    if (liveScenario(course.id))
+      return NextResponse.json(
+        { error: "This role is now a live workplace simulation. Complete it to earn the certificate.", live: liveHref(course.id) },
+        { status: 409 },
+      );
     const text = await request.text();
     if (text.length > 16384)
       return NextResponse.json(
@@ -123,7 +129,8 @@ export async function GET(
       return NextResponse.json({ course: course.title, company: course.workplace, learner: record.learner, completed: record.completed_at, work: record.work ?? null }, { headers: { "Cache-Control": "private, no-store", "Content-Disposition": `attachment; filename="IllumWorld-${course.id}-work.json"` } });
     }
     const logo = await readFile(join(process.cwd(), "public/brand/wordmark-navy-pdf.png"));
-    const bytes = await makeRoleCertificate(course, record.answers, record.learner, logo, { id: `IW-${record.id}`, date: record.completed_at });
+    const live = (record.work as { mode?: string } | null)?.mode === "live";
+    const bytes = await makeRoleCertificate(course, record.answers, record.learner, logo, { id: `IW-${record.id}`, date: record.completed_at, live });
     return new Response(Buffer.from(bytes), { headers: { ...headers, "Content-Disposition": `attachment; filename="IllumWorld-${course.id}-completion.pdf"` } });
   }
   const logo = await readFile(

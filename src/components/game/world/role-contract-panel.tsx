@@ -12,6 +12,7 @@ import { TrainingContext } from "./training-context";
 import { TRAINING_MIC_SLOT } from "./voice-chat";
 
 import { assessCourseWork, type CourseWork } from "@/lib/illum-world/course-work";
+import { hasLiveScenario, liveHref } from "@/lib/illum-world/live";
 import {
   ROLE_CONTRACTS,
   contractMinutes,
@@ -19,6 +20,7 @@ import {
   normaliseContractAnswers,
   roleContract,
 } from "@/lib/illum-world/role-contracts";
+import { certificateMinutes } from "@/lib/illum-world/timing";
 
 type Props = {
   initialRole: string;
@@ -128,7 +130,7 @@ export function RoleContractPanel({
                     <span className="block text-sm font-bold text-[#5141b5]">{item.workplace}</span>
                     <strong className="text-xl">{item.title}</strong>
                     <span className="ml-2 text-sm font-bold">
-                      {contractMinutes(item)} min
+                      {hasLiveScenario(item.id) ? "Live · " : ""}{certificateMinutes(item)} min to certificate
                     </span>
                     <span className="mt-1 block text-sm">{item.summary}</span>
                   </button>
@@ -255,6 +257,13 @@ function ContractCourse({
         Read the brief and example, then pass the checks. Take each shift at
         your own pace.
       </p>
+      {hasLiveScenario(courseId) && (
+        <div className="mt-4 rounded-2xl border-2 border-[#1d1a4a] bg-[#e6fbef] p-4 text-[#1d1a4a]">
+          <p className="font-black">This role is now a live workplace simulation</p>
+          <p className="mt-1 text-sm">Work through a simulated day with your team, about {certificateMinutes(course)} minutes to the certificate. The shifts below are optional practice.</p>
+          <a href={liveHref(courseId)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#5141b5] px-4 font-bold text-white">Open the live simulation<span className="sr-only"> (opens in a new tab)</span> ↗</a>
+        </div>
+      )}
       {!courseId.startsWith("career-") && <TrainingContext key={courseId} roleId={courseId} />}
       <nav aria-label="Course shifts" className="my-5 flex flex-wrap gap-2">
         {course.shifts.map((item, i) => {

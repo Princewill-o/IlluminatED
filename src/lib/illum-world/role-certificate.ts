@@ -1,5 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
 
+import { parseCertificateId, verificationPrint } from "./certificates";
+import { liveScenario } from "./live";
+import { markScenario, normaliseAnswers, scenarioMinutes } from "./live/marking";
 import {
   contractMinutes,
   markContract,
@@ -22,10 +25,15 @@ export async function makeRoleCertificate(
   answers: unknown,
   learner: string,
   logo: Uint8Array,
-  details: { id: string; date: string; sample?: boolean },
+  details: { id: string; date: string; sample?: boolean; live?: boolean },
 ) {
-  if (!details.sample && !markContract(course, answers).complete)
+  const live = details.live ? liveScenario(course.id) : null;
+  if (details.live && !live) throw new Error("This role has no live simulation.");
+  if (!details.sample && live && !markScenario(live, normaliseAnswers(live, answers)).complete)
+    throw new Error("Finish every task in the live simulation first.");
+  if (!details.sample && !live && !markContract(course, answers).complete)
     throw new Error("Finish every shift knowledge check first.");
+  const skills = live ? [...new Set(live.stages.flatMap(st => st.tasks.map(t => t.skill)))].slice(0, 4) : course.skills;
   const pdf = await PDFDocument.create();
   pdf.setTitle(
     `${details.sample ? "SAMPLE - " : ""}IllumWorld ${course.title} - In-game course completion`,
@@ -162,18 +170,20 @@ export async function makeRoleCertificate(
     display,
     gold,
   );
-  center("completed the original IlluminatED in-game course", 283, 12);
+  center(live ? "completed the IlluminatED live workplace simulation" : "completed the original IlluminatED in-game course", 283, 12);
   center(course.title, 247, 25, bold);
   center(
-    `Three learning shifts - ${contractMinutes(course)} minutes suggested, self-paced`,
+    live
+      ? `Live workplace simulation - ${live.stages.length} stages of a simulated working day, about ${scenarioMinutes(live)} minutes`
+      : `Three learning shifts - ${contractMinutes(course)} minutes suggested, self-paced`,
     222,
     11,
     regular,
     muted,
   );
-  center("Knowledge checks completed across:", 184, 10, regular, muted);
-  center(course.skills.slice(0, 2).join("  /  "), 162, 12, bold);
-  center(course.skills.slice(2).join("  /  "), 142, 12, bold);
+  center(live ? "Workplace tasks completed across:" : "Knowledge checks completed across:", 184, 10, regular, muted);
+  center(skills.slice(0, 2).join("  /  "), 162, 12, bold);
+  center(skills.slice(2).join("  /  "), 142, 12, bold);
   const date = new Date(details.date).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
@@ -193,11 +203,15 @@ export async function makeRoleCertificate(
     size: 9,
     color: ink,
   });
-  p.drawText(`Record: ${safe(details.id)}`, {
-    x: 552,
+  // Real certificates print their public verification address; samples keep the record label.
+  const certId = parseCertificateId(details.id);
+  const recordLine = !details.sample && certId ? `Verify: ${verificationPrint(certId)}` : `Record: ${details.id}`;
+  const recordSize = 8;
+  p.drawText(safe(recordLine), {
+    x: 776 - regular.widthOfTextAtSize(safe(recordLine), recordSize),
     y: 93,
     font: regular,
-    size: 9,
+    size: recordSize,
     color: ink,
   });
   center(

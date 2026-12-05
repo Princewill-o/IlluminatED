@@ -2,10 +2,14 @@ import Link from "next/link";
 
 import type { Metadata } from "next";
 
+import { setCertificateVerification } from "./certificate-actions";
+
+import { linkedInAddUrl, verificationPath } from "@/lib/illum-world/certificates";
 import { MISSION_TITLE, projectStatusLabel } from "@/lib/illum-world/repair";
 import { roleContract } from "@/lib/illum-world/role-contracts";
 import { loadMyRepairProjects } from "@/lib/illum-world/server";
 import { getSupabase , getViewer } from "@/lib/social/server";
+
 
 
 export const metadata: Metadata = {
@@ -16,7 +20,7 @@ export default async function MyWorkPage() {
   const viewer = await getViewer();
   const projects = viewer ? await loadMyRepairProjects() : [];
   const sb = viewer ? await getSupabase() : null;
-  const completions = sb && viewer ? await sb.from("world_course_completions").select("id,role_id,completed_at").eq("user_id", viewer.id).order("completed_at", { ascending: false }) : null;
+  const completions = sb && viewer ? await sb.from("world_course_completions").select("id,role_id,completed_at,verification_hidden_at").eq("user_id", viewer.id).order("completed_at", { ascending: false }) : null;
   return (
     <div className="mx-auto max-w-5xl px-5 py-12">
       <Link href="/world" className="text-sm font-bold underline">
@@ -37,6 +41,17 @@ export default async function MyWorkPage() {
             <p>Completed {new Date(record.completed_at).toLocaleDateString("en-GB")}</p>
             <a className="inline-flex min-h-11 items-center font-bold underline" href={`/api/world/contracts/${course.id}/certificate?earned=1`}>Download course certificate</a>
             <a className="ml-5 inline-flex min-h-11 items-center font-bold underline" href={`/api/world/contracts/${course.id}/certificate?earned=1&work=1`}>Download submitted work</a>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-3 text-sm">
+              {record.verification_hidden_at ? <span className="text-muted-foreground">Public verification is off. Employers can’t check this certificate.</span> : <>
+                <Link className="inline-flex min-h-11 items-center font-semibold underline" href={verificationPath(record.id)}>Verification page</Link>
+                <a className="inline-flex min-h-11 items-center font-semibold underline" href={linkedInAddUrl(course, record.id, record.completed_at)} target="_blank" rel="noopener noreferrer">Add to LinkedIn<span className="sr-only"> (opens in a new tab)</span></a>
+              </>}
+              <form action={setCertificateVerification}>
+                <input type="hidden" name="role" value={course.id} />
+                <input type="hidden" name="public" value={record.verification_hidden_at ? "1" : "0"} />
+                <button className="inline-flex min-h-11 items-center font-semibold text-muted-foreground underline">{record.verification_hidden_at ? "Turn verification back on" : "Turn off public verification"}</button>
+              </form>
+            </div>
           </li>;
         })}</ul> : <p className="mt-3">Your completed course certificates will appear here.</p>}
       </section>}

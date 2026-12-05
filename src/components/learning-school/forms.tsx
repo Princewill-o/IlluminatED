@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { joinClass } from "@/app/homework/actions";
 import { createLearningAssignment, reviewLearningWork, saveReviewContent } from "@/app/school/actions";
 import { ASSIGNABLE_RESOURCES, PRODUCT_NAMES } from "@/lib/learning-school/catalogue";
+import type { SimulationGroup } from "@/lib/learning-school/simulations";
 
 const input = "mt-1 block w-full rounded-xl border border-input bg-background px-3 py-2.5 text-foreground";
 const button = "rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50";
@@ -35,12 +36,17 @@ export function ClassJoin({ code = "" }: { code?: string }) {
   </form>;
 }
 
-export function AssignmentForm({ classId }: { classId: string }) {
+export function AssignmentForm({ classId, simulations = [] }: { classId: string; simulations?: SimulationGroup[] }) {
   const { pending, message, run } = useSave();
+  const [kind, setKind] = useState<"simulation" | "subject">(simulations.length ? "simulation" : "subject");
   return <form action={(form) => run(() => createLearningAssignment(form))} className="rounded-2xl border bg-card p-5">
-    <h2 className="text-xl font-bold">Assign across products</h2><input type="hidden" name="classId" value={classId} />
-    <label className="mt-4 block text-sm font-semibold">Mission or topic<select required name="resource" className={input}>{ASSIGNABLE_RESOURCES.map((r) => <option key={`${r.product}:${r.slug}`} value={`${r.product}:${r.slug}`}>{PRODUCT_NAMES[r.product]} · {r.title}</option>)}</select></label>
-    <label className="mt-3 block text-sm font-semibold">Assignment title <span className="font-normal">(optional)</span><input name="title" maxLength={120} className={input} placeholder="Uses the topic title if left blank" /></label>
+    <h2 className="text-xl font-bold">Assign work</h2><input type="hidden" name="classId" value={classId} />
+    {simulations.length > 0 && <fieldset className="mt-4"><legend className="text-sm font-semibold">What would you like to set?</legend><div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+      {([["simulation", "Workplace simulation"], ["subject", "Subject topic"]] as const).map(([value, label]) => <label key={value} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-3 font-semibold ${kind === value ? "border-primary bg-primary/10" : ""}`}><input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />{label}</label>)}
+    </div></fieldset>}
+    {kind === "simulation" ? <label className="mt-4 block text-sm font-semibold">Simulation<select required name="resource" key="simulation" className={input}>{simulations.map((g) => <optgroup key={g.district} label={g.district}>{g.options.map((o) => <option key={o.slug} value={`world:${o.slug}`}>{o.title} · {o.workplace}</option>)}</optgroup>)}</select><span className="mt-1 block text-xs font-normal text-muted-foreground">Marked complete automatically when a pupil passes all three shifts.</span></label>
+      : <label className="mt-4 block text-sm font-semibold">Mission or topic<select required name="resource" key="subject" className={input}>{ASSIGNABLE_RESOURCES.map((r) => <option key={`${r.product}:${r.slug}`} value={`${r.product}:${r.slug}`}>{PRODUCT_NAMES[r.product]} · {r.title}</option>)}</select></label>}
+    <label className="mt-3 block text-sm font-semibold">Assignment title <span className="font-normal">(optional)</span><input name="title" maxLength={120} className={input} placeholder="Uses the simulation or topic title if left blank" /></label>
     <label className="mt-3 block text-sm font-semibold">Due <span className="font-normal">(optional, your local time)</span><input name="due" type="datetime-local" className={input} /></label>
     <button disabled={pending} className={`${button} mt-4`}>{pending ? "Assigning…" : "Assign to class"}</button><p role="status" className="mt-2 text-sm">{message}</p>
   </form>;

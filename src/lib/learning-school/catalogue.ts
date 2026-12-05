@@ -14,9 +14,13 @@ export const PRODUCT_NAMES: Record<LearningProduct, string> = { world: "IllumWor
 export function assignmentUrl(product: LearningProduct, slug: string, id: string) {
   // Keep assignment links working for projects assigned before retirement.
   if (product === "world" && slug === "tech-repair-trainee") return `/world/tech-repair-trainee?assignment=${encodeURIComponent(id)}`;
+  if (product === "world" && /^[a-z0-9-]{3,80}$/.test(slug)) return `/world/contracts/${slug}?assignment=${encodeURIComponent(id)}`;
   const known = ASSIGNABLE_RESOURCES.some((r) => r.product === product && r.slug === slug);
   return known ? `/${product}/${slug}?assignment=${encodeURIComponent(id)}` : "/school";
 }
 export function progressLabel(status?: string) {
   return ({ started: "Started", submitted: "Submitted", completed: "Completed", changes_requested: "Changes requested", approved: "Approved" } as Record<string, string>)[status ?? ""] ?? "Joined · not started";
 }
+
+/** A workplace simulation (role contract) rather than the retired repair project. */
+export const isSimulationAssignment = (product: string, slug: string) => product === "world" && slug !== "tech-repair-trainee";

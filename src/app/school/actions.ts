@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { z } from "zod";
 
+import { roleContract } from "@/lib/illum-world/role-contracts";
 import { ASSIGNABLE_RESOURCES } from "@/lib/learning-school/catalogue";
 import { requireTeacher } from "@/lib/school/access";
 import { getSupabase, getViewer } from "@/lib/social/server";
@@ -13,6 +14,8 @@ const message = (error?: string) =>
   error?.includes("not_allowed") ? "Only the class teacher can do that."
   : error?.includes("not_submitted") ? "This pupil has not submitted work yet."
   : error?.includes("calculations_need_correction") ? "At least one profit calculation is wrong, so the certificate cannot be approved yet. Request changes and point the pupil to the calculation to correct."
+  : error?.includes("invalid_resource") ? "That simulation can’t be assigned yet. Choose another or contact support."
+  : error?.includes("rate_limit") ? "You’ve set a lot of assignments in the last hour. Try again shortly."
   : error?.includes("feedback_required") ? "Explain what the pupil should change (at least 10 characters)."
   : error?.includes("invalid") ? "Check your review and feedback, then try again."
   : "Could not save this change. Please try again.";
@@ -20,7 +23,8 @@ const message = (error?: string) =>
 export async function createLearningAssignment(form: FormData): Promise<Outcome> {
   await requireTeacher();
   const [product, slug] = String(form.get("resource") ?? "").split(":");
-  const resource = ASSIGNABLE_RESOURCES.find((r) => r.product === product && r.slug === slug);
+  const simulation = product === "world" && slug !== "tech-repair-trainee" ? roleContract(slug ?? "") : null;
+  const resource = simulation ? { product, slug, title: simulation.title } : ASSIGNABLE_RESOURCES.find((r) => r.product === product && r.slug === slug);
   const classId = String(form.get("classId") ?? "");
   const title = String(form.get("title") ?? "").trim() || resource?.title;
   const due = String(form.get("due") ?? "");
