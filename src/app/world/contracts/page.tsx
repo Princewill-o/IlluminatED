@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ArrowRight, Award, Clock3 } from "lucide-react";
 
+import { RoleLogo } from "@/components/world/role-logo";
 import { DISTRICTS, districtById, districtContracts } from "@/lib/illum-world/districts";
 import { hasLiveScenario, liveScenario } from "@/lib/illum-world/live";
 import {
@@ -65,9 +66,12 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
             key={course.id}
             className="flex flex-col rounded-3xl border-2 border-[#1d1a4a] bg-white p-6 shadow-[4px_4px_0_#1d1a4a] dark:border-violet-300 dark:bg-[#201b49]"
           >
-            <p className="font-black text-[#5141b5] dark:text-violet-200">
-              {course.workplace}
-            </p>
+            <div className="flex items-center gap-3">
+              <RoleLogo roleId={course.id} workplace={course.workplace} size="sm" />
+              <p className="font-black text-[#5141b5] dark:text-violet-200">
+                {course.workplace}
+              </p>
+            </div>
             {hasLiveScenario(course.id) && <p className="mt-2 inline-flex w-fit rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-black text-emerald-900">Live simulation</p>}
             <p className="mt-2 flex items-center gap-2 text-sm font-bold">
               <Clock3 className="size-4" aria-hidden /> {simulationFormat(course)} · about {certificateMinutes(course)} min to certificate

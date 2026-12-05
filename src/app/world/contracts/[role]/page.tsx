@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TrainingContext } from "@/components/game/world/training-context";
+import { RoleLogo } from "@/components/world/role-logo";
 import { liveHref, liveScenario, scenarioMinutes } from "@/lib/illum-world/live";
 import {
   contractMinutes,
@@ -47,9 +48,12 @@ export default async function ContractOverview({
           To count this towards a class assignment, <Link href={`/sign-in?next=${encodeURIComponent(`/world/contracts/${course.id}?assignment=${assignmentId}`)}`} className="font-bold underline">sign in</Link> with the account you used to join your class.
         </p>
       ))}
-      <p className="mt-7 text-sm font-bold">
-        {course.workplace} · {live ? "Live workplace simulation" : "In-game workplace simulation"}
-      </p>
+      <div className="mt-7 flex items-center gap-3">
+        <RoleLogo roleId={course.id} workplace={course.workplace} />
+        <p className="text-sm font-bold">
+          {course.workplace} · {live ? "Live workplace simulation" : "In-game workplace simulation"}
+        </p>
+      </div>
       <h1 className="mt-2 text-5xl font-black tracking-tight">
         {course.title}
       </h1>

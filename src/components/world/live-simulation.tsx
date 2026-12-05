@@ -90,7 +90,7 @@ export function TaskInput({ task, value, onChange }: { task: Task; value: LiveAn
     <p className="mt-1 text-xs opacity-75">{wordCount(text)} words · at least {task.minWords}</p></div>;
 }
 
-export function LiveSimulation({ scenario, workplace, title, signInHref }: { scenario: LiveScenario; workplace: string; title: string; signInHref: string }) {
+export function LiveSimulation({ scenario, workplace, title, signInHref, logo }: { scenario: LiveScenario; workplace: string; title: string; signInHref: string; logo?: React.ReactNode }) {
   const [p, setP] = useState<Progress>(() => fresh(scenario));
   const [draft, setDraft] = useState<LiveAnswer | undefined>(undefined);
   const [result, setResult] = useState<TaskResult | null>(null);
@@ -165,7 +165,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref }: { sce
   function restart() { if (!window.confirm("Start the simulation again from the beginning? Your answers on this device will be cleared.")) return; clear(scenario); setP(fresh(scenario)); setDraft(undefined); setResult(null); setSaving("idle"); }
 
   const header = <header className={`${frame} flex flex-wrap items-center justify-between gap-4 p-4`}>
-    <div><p className="text-xs font-black uppercase tracking-widest text-[#5141b5] dark:text-violet-300">{workplace} · {scenario.setting.split("·")[0].trim()}</p><h1 className="text-2xl font-black">{title}: live simulation</h1></div>
+    <div className="flex items-center gap-3">{logo}<div><p className="text-xs font-black uppercase tracking-widest text-[#5141b5] dark:text-violet-300">{workplace} · {scenario.setting.split("·")[0].trim()}</p><h1 className="text-2xl font-black">{title}: live simulation</h1></div></div>
     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
       <div><dt className="opacity-70">Workday time</dt><dd className="font-black tabular-nums">{p.done ? "17:00" : stage.clock}</dd></div>
       <div><dt className="opacity-70">Stage</dt><dd className="font-black">{p.done ? scenario.stages.length : p.stage + 1} of {scenario.stages.length}</dd></div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Clock3, GraduationCap, Zap } from "lucide-react";
 import type { Metadata } from "next";
 
+import { RoleLogo } from "@/components/world/role-logo";
 import { LIVE_SCENARIOS, liveHref, scenarioMinutes } from "@/lib/illum-world/live";
 import { pathwayHours, PATHWAYS } from "@/lib/illum-world/pathways";
 import { roleContract } from "@/lib/illum-world/role-contracts";
@@ -35,8 +36,8 @@ export default function PathwaysPage() {
     <section className="mt-14" aria-labelledby="big-title">
       <h2 id="big-title" className="text-3xl font-black">Career pathways</h2>
       <ul className="mt-5 grid gap-5 md:grid-cols-2">{PATHWAYS.map(p => <li key={p.id}><Link href={`/pathways/${p.id}`} className={`${frame} group flex h-full flex-col`}>
-        <p className="text-sm font-bold text-[#5141b5] dark:text-violet-300">{p.level}</p>
-        <h3 className="mt-1 text-2xl font-black">{p.title}</h3>
+        <div className="flex items-center gap-4"><RoleLogo roleId={p.role} /><div><p className="text-sm font-bold text-[#5141b5] dark:text-violet-300">{p.level}</p>
+        <h3 className="mt-1 text-2xl font-black">{p.title}</h3></div></div>
         <p className="mt-2 flex-1 leading-7">{p.summary}</p>
         <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold"><span className="inline-flex items-center gap-1"><Clock3 className="size-4" aria-hidden />{p.weeks} weeks · {p.hoursPerWeek}</span><span>About {pathwayHours(p)} hours</span><span>{p.modules.length} modules</span></p>
         <span className="mt-4 inline-flex items-center gap-2 font-bold text-[#5141b5] dark:text-violet-300">See the full programme <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
@@ -47,7 +48,7 @@ export default function PathwaysPage() {
     <section className="mt-14" aria-labelledby="small-title">
       <h2 id="small-title" className="text-3xl font-black">Live simulations</h2>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{LIVE_SCENARIOS.map(s => { const c = roleContract(s.role); return c && <li key={s.role}><Link href={liveHref(s.role)} className={`${frame} block h-full p-5`}>
-        <h3 className="text-lg font-black">{c.title}</h3><p className="mt-1 text-sm">{c.workplace}</p><p className="mt-3 text-sm font-bold">About {scenarioMinutes(s)} minutes</p>
+        <RoleLogo roleId={s.role} workplace={c.workplace} size="sm" className="mb-3" /><h3 className="text-lg font-black">{c.title}</h3><p className="mt-1 text-sm">{c.workplace}</p><p className="mt-3 text-sm font-bold">About {scenarioMinutes(s)} minutes</p>
       </Link></li>; })}</ul>
       <Link href="/world/contracts" className="mt-5 inline-flex min-h-11 items-center gap-2 font-bold underline">See all simulations <ArrowRight className="size-4" aria-hidden /></Link>
     </section>

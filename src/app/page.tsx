@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 
 import { ProductBrand } from "@/components/products/product-brand";
 import { SiteStructuredData } from "@/components/seo/structured-data";
+import { RoleLogo } from "@/components/world/role-logo";
 import { DISTRICTS, districtContracts, districtRoles } from "@/lib/illum-world/districts";
 import { hasLiveScenario } from "@/lib/illum-world/live";
 import { ROLE_CONTRACTS, roleContract } from "@/lib/illum-world/role-contracts";
@@ -115,7 +116,7 @@ export default function Home() {
         <ol className="mt-7 space-y-4">{["Pick a role and see exactly how long it takes to earn the certificate.","Read the brief, learn the skill and make a practical decision.","Work through a simulated day: messages from your team, real material, decisions and a write-up.","Keep a completion certificate you can add to your CV."].map((step,i)=><li key={step} className="flex items-start gap-3 text-sm leading-6"><span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[#1d1a4a] bg-[#ffd76a] font-black text-[#1d1a4a]">{i+1}</span>{step}</li>)}</ol>
       </div>
       <div><h3 className="text-lg font-black">Popular simulations</h3><ul className="mt-4 grid gap-3 sm:grid-cols-2">{featured.map(c => <li key={c.id}><Link href={`/world/contracts/${c.id}`} className="flex h-full flex-col rounded-2xl bg-white/60 p-4 transition hover:bg-white dark:bg-white/5 dark:hover:bg-white/10">
-        <span className={`text-xs font-bold ${soft}`}>{districtOf(c.id) ?? "IllumWorld"}</span>
+        <span className="flex items-center gap-2.5"><RoleLogo roleId={c.id} workplace={c.workplace} size="sm" /><span className={`text-xs font-bold ${soft}`}>{c.workplace} · {districtOf(c.id) ?? "IllumWorld"}</span></span>
         <span className="mt-1 font-black">{c.title}</span>
         <span className={`mt-2 flex items-center gap-1.5 text-xs ${soft}`}><Clock3 className="size-3.5" aria-hidden /> {hasLiveScenario(c.id) ? "Live simulation · " : ""}{certificateMinutes(c)} min to certificate</span>
       </Link></li>)}</ul>

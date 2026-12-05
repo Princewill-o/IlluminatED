@@ -46,6 +46,143 @@
       "name": "uk-crest",
       "source": "https://www.gov.uk/assets/collections/govuk_publishing_components/crests/org_crest_18px_x2-d7e9ca2aac7d1a9dacc57634cb4acf442e21f2744086a105cc8ec3618f13aeee.png",
       "note": "GOV.UK organisation crest as used on the HMCTS organisation page. Royal Arms are excluded from the Open Government Licence; no affiliation implied."
+    },
+    {
+      "name": "companies/accenture",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/accenture.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/github",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/github.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/goldmansachs",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/goldmansachs.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/tata",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/tata.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/johndeere",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/johndeere.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/unilever",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/unilever.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/rollsroyce",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/rollsroyce.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/siemens",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/siemens.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/nationalgrid",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/nationalgrid.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/transportforlondon",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/transportforlondon.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/dhl",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/dhl.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/britishairways",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/britishairways.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/bt",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/bt.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/hsbc",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/hsbc.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/pearson",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/pearson.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/tesco",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/tesco.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/hilton",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/hilton.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/google",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/google.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/barclays",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/barclays.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/netflix",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/netflix.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/nike",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/nike.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/tesla",
+      "source": "https://github.com/simple-icons/simple-icons (v16.39.0) icons/tesla.svg",
+      "licence": "CC0-1.0 for the SVG; the mark itself remains the owner’s trademark"
+    },
+    {
+      "name": "companies/microsoft",
+      "source": "https://github.com/pheralb/svgl/blob/main/static/library/microsoft.svg",
+      "note": "Official brand mark collected by svgl; the mark remains the owner’s trademark."
+    },
+    {
+      "name": "companies/aws",
+      "source": "https://github.com/pheralb/svgl/blob/main/static/library/aws_light.svg",
+      "note": "Official brand mark collected by svgl; the mark remains the owner’s trademark."
+    },
+    {
+      "name": "companies/ibm",
+      "source": "https://github.com/pheralb/svgl/blob/main/static/library/ibm.svg",
+      "note": "Official brand mark collected by svgl; the mark remains the owner’s trademark."
+    },
+    {
+      "name": "companies/adobe",
+      "source": "https://github.com/pheralb/svgl/blob/main/static/library/adobe.svg",
+      "note": "Official brand mark collected by svgl; the mark remains the owner’s trademark."
+    },
+    {
+      "name": "companies/nhs",
+      "source": "copy of brand-marks/nhs.svg",
+      "note": "Unaltered NHS header mark; NHS identity is a protected trademark."
     }
-  ]
+  ],
+  "companies_note": "Company marks are shown with the organisations named in IllumWorld simulations (brand partnerships confirmed by IlluminatED). Monochrome marks use the brand colour from Simple Icons; very light colours are shown in navy so they stay visible on a white tile.",
+  "retrieved_companies": "2026-12-05"
 }

@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 
 import { setPathwayVerification, startPathway } from "../actions";
 
+import { RoleLogo } from "@/components/world/role-logo";
 import { liveHref, liveScenario, scenarioMinutes } from "@/lib/illum-world/live";
 import { pathwayCode } from "@/lib/illum-world/pathway-certificate";
 import { pathwayById, pathwayHours } from "@/lib/illum-world/pathways";
@@ -38,8 +39,8 @@ export default async function PathwayPage({ params }: { params: Promise<{ id: st
 
   return <main className="mx-auto max-w-5xl px-5 py-12 text-[#1d1a4a] dark:text-white">
     <Link href="/pathways" className="text-sm font-bold underline">← Career pathways</Link>
-    <p className="mt-6 text-sm font-black uppercase tracking-widest text-[#5141b5] dark:text-violet-300">Career pathway · {p.level}</p>
-    <h1 className="mt-2 text-5xl font-black tracking-tight">{p.title}</h1>
+    <div className="mt-6 flex items-center gap-4"><RoleLogo roleId={p.role} size="lg" /><div><p className="text-sm font-black uppercase tracking-widest text-[#5141b5] dark:text-violet-300">Career pathway · {p.level}</p>
+    <h1 className="mt-2 text-5xl font-black tracking-tight">{p.title}</h1></div></div>
     <p className="mt-4 max-w-3xl text-lg leading-8">{p.summary}</p>
     <dl className="mt-6 grid gap-3 sm:grid-cols-4">
       {[["Length", `${p.weeks} weeks`], ["Study time", p.hoursPerWeek], ["Total", `about ${pathwayHours(p)} hours`], ["Certificate", `after at least ${Math.round(p.minDays / 7)} weeks`]].map(([k, v]) => <div key={k} className={card}><dt className="text-sm">{k}</dt><dd className="text-xl font-black">{v}</dd></div>)}
