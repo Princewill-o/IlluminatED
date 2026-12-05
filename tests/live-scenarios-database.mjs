@@ -21,6 +21,7 @@ const MIGRATIONS = [
   "20261204233000_assign_world_simulations",
   "20261205120000_live_scenarios",
   "20261205120100_live_scenario_keys_data",
+  "20261205120200_live_roles_require_live",
 ];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "illuminated-live-pg-"));
 const data = path.join(dir, "data");
@@ -97,6 +98,8 @@ try {
     check(sql(`select status from public.learning_assignment_progress where assignment_id='${assignment}' and user_id='${S}'`) === "completed", `${scenario.role}: assignment not completed`);
     check(sql(`select written_response is not null from public.learning_assignment_progress where assignment_id='${assignment}'`) === "t", `${scenario.role}: deliverable not shared with teacher`);
   }
+  // The old quiz route can no longer award a certificate for a live role.
+  sql(expectError(O, `public.complete_world_course('data-analyst','{"clean":[1,2,0],"compare":[2,0,1],"brief":[0,1,2]}'::jsonb,'{}'::jsonb)`, "Use the live simulation for this role"));
   // Signed-out users and roles without a live simulation are refused.
   sql(`set role anon; do $$ begin perform public.complete_world_scenario('data-analyst','{}'::jsonb); raise exception 'expected failure'; exception when insufficient_privilege then null; end $$; reset role;`);
   sql(expectError(S, "public.complete_world_scenario('career-legal-solicitor','{}'::jsonb)", "No live simulation for this role"));

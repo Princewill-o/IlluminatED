@@ -3,10 +3,11 @@ import Link from "next/link";
 import { ArrowRight, Award, Clock3 } from "lucide-react";
 
 import { DISTRICTS, districtById, districtContracts } from "@/lib/illum-world/districts";
+import { hasLiveScenario } from "@/lib/illum-world/live";
 import {
   ROLE_CONTRACTS,
-  contractMinutes,
 } from "@/lib/illum-world/role-contracts";
+import { certificateMinutes, simulationFormat } from "@/lib/illum-world/timing";
 
 export const metadata = { title: "Virtual work experience | IllumWorld", description: "Try workplace simulations across IllumWorld\u2019s industry districts: three short shifts, practical tasks and a completion certificate." };
 
@@ -20,6 +21,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
     (!inDistrict || inDistrict.has(course.id)) &&
     (!sector || course.workplace === sector) &&
     `${course.title} ${course.workplace}`.toLowerCase().includes(search.toLowerCase()));
+  matches.sort((a, b) => Number(hasLiveScenario(b.id)) - Number(hasLiveScenario(a.id)));
   const pages = Math.max(1, Math.ceil(matches.length / 18));
   const page = Math.min(pages, Math.max(1, Number.parseInt(query.page ?? "1") || 1));
   const pageHref = (number: number) => "/world/contracts?" + new URLSearchParams({ q: search, sector, ...(district ? { district: district.id } : {}), page: String(number) });
@@ -56,7 +58,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
         <button className="min-h-11 rounded-lg bg-[#5141b5] px-5 font-bold text-white">Find scenarios</button>
       </form>
       <p className="mb-5">{matches.length} scenarios · Page {page} of {pages}</p>
-      <p className="mb-6 text-sm">Sector studios use a shared evidence-review lesson format with different role briefs and case figures. Company simulations contain their own in-depth scenarios.</p>
+      <p className="mb-6 text-sm">Live simulations run as a working day: messages from your manager and colleagues, real work material and a written deliverable. Other scenarios use three short shifts with knowledge checks and a practical task. Each card shows the time it takes to earn the certificate.</p>
       <div className="grid gap-5 md:grid-cols-3">
         {matches.slice((page - 1) * 18, page * 18).map((course) => (
           <article
@@ -66,9 +68,9 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
             <p className="font-black text-[#5141b5] dark:text-violet-200">
               {course.workplace}
             </p>
+            {hasLiveScenario(course.id) && <p className="mt-2 inline-flex w-fit rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-black text-emerald-900">Live simulation</p>}
             <p className="mt-2 flex items-center gap-2 text-sm font-bold">
-              <Clock3 className="size-4" aria-hidden /> Three shifts ·{" "}
-              {contractMinutes(course)} min suggested
+              <Clock3 className="size-4" aria-hidden /> {simulationFormat(course)} · about {certificateMinutes(course)} min to certificate
             </p>
             <h2 className="mt-4 text-2xl font-black">{course.title}</h2>
             <p className="mt-3 mb-6 flex-1 leading-relaxed">{course.summary}</p>

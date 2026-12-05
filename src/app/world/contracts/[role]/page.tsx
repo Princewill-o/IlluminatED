@@ -2,26 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TrainingContext } from "@/components/game/world/training-context";
+import { liveHref, liveScenario, scenarioMinutes } from "@/lib/illum-world/live";
 import {
   contractMinutes,
   ROLE_CONTRACTS,
   roleContract,
   roleContractHref,
 } from "@/lib/illum-world/role-contracts";
-import { getSupabase } from "@/lib/social/server";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Records that a pupil opened their class assignment. Returns its title, or null. */
-async function startAssignment(id: string | undefined, role: string) {
-  if (!id || !UUID.test(id)) return null;
-  const sb = await getSupabase();
-  if (!sb) return null;
-  const { data: assignment } = await sb.from("learning_assignments").select("id,title,due_at,product,resource_slug").eq("id", id).maybeSingle();
-  if (!assignment || assignment.product !== "world" || assignment.resource_slug !== role) return null;
-  await sb.rpc("learning_assignment_start", { p_assignment: id });
-  return assignment as { id: string; title: string; due_at: string | null };
-}
+import { certificateMinutes } from "@/lib/illum-world/timing";
+import { startWorldAssignment as startAssignment } from "@/lib/learning-school/start-assignment";
 
 export function generateStaticParams() {
   return ROLE_CONTRACTS.map((course) => ({ role: course.id }));
@@ -38,6 +27,7 @@ export default async function ContractOverview({
   if (!course) notFound();
   const { assignment: assignmentId } = await searchParams;
   const assignment = await startAssignment(assignmentId, course.id);
+  const live = liveScenario(course.id);
   return (
     <main className="mx-auto max-w-3xl px-5 py-14 text-[#1d1a4a] dark:text-white">
       <Link
@@ -50,7 +40,7 @@ export default async function ContractOverview({
         <p role="status" className="mt-6 rounded-2xl border-2 border-[#1d1a4a] bg-[#fff3c4] p-4 text-sm text-[#1d1a4a]">
           <strong>Class assignment: {assignment.title}</strong>
           {assignment.due_at && <> · due {new Date(assignment.due_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}</>}
-          <br />Pass all three shifts and save your certificate while signed in. Your teacher will see it as completed.
+          <br />Finish the simulation and save your certificate while signed in. Your teacher will see it as completed.
         </p>
       ) : (
         <p role="status" className="mt-6 rounded-2xl border p-4 text-sm">
@@ -64,28 +54,44 @@ export default async function ContractOverview({
         {course.title}
       </h1>
       <p className="mt-4 text-lg">{course.summary}</p>
-      <p className="mt-5 font-bold">
-        Contract and course length: three shifts, about{" "}
-        {contractMinutes(course)} minutes total. Work at your own pace.
-      </p>
-      <Link
-        href={roleContractHref(course)}
-        className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#5141b5] px-5 font-bold text-white"
-      >
-        Open contract in IllumWorld →
-      </Link>
-      <ol className="my-8 space-y-3">
-        {course.shifts.map((shift) => (
-          <li
-            key={shift.id}
-            className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-5 dark:border-violet-300 dark:bg-[#201b49]"
-          >
-            <h2 className="text-xl font-bold">{shift.title}</h2>
-            <p className="mt-1 text-sm">{shift.minutes} minutes suggested</p>
-            <p className="mt-3">{shift.brief}</p>
-          </li>
-        ))}
-      </ol>
+      {live ? (
+        <>
+          <p className="mt-5 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-black text-emerald-900">Live workplace simulation</p>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Time to certificate</dt><dd className="text-2xl font-black">about {scenarioMinutes(live)} min</dd></div>
+            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Simulated workday</dt><dd className="text-2xl font-black">{live.stages[0].clock}–17:00</dd></div>
+            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Stages</dt><dd className="text-2xl font-black">{live.stages.length}, saved as you go</dd></div>
+          </dl>
+          <p className="mt-4">{live.premise}</p>
+          <Link href={`${liveHref(course.id)}${assignmentId ? `?assignment=${encodeURIComponent(assignmentId)}` : ""}`} className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#5141b5] px-5 font-bold text-white">Start the live simulation →</Link>
+          <h2 className="mt-10 text-2xl font-black">Your day, stage by stage</h2>
+          <ol className="my-6 space-y-3">
+            {live.stages.map((stage, i) => (
+              <li key={stage.id} className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-5 dark:border-violet-300 dark:bg-[#201b49]">
+                <p className="text-sm font-bold">{stage.clock} · Stage {i + 1} · about {stage.minutes} min</p>
+                <h3 className="mt-1 text-xl font-bold">{stage.title}</h3>
+                <p className="mt-2 text-sm"><span className="font-bold">In the real job: </span>{stage.realWorld}</p>
+              </li>
+            ))}
+          </ol>
+          <h2 className="text-xl font-bold">The real job</h2>
+          <p className="mt-2 mb-8">{live.realJob}</p>
+        </>
+      ) : (
+        <>
+          <p className="mt-5 font-bold">Time to certificate: about {certificateMinutes(course)} minutes. That’s three shifts of about {contractMinutes(course)} minutes, then a practical task. Work at your own pace.</p>
+          <Link href={roleContractHref(course)} className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#5141b5] px-5 font-bold text-white">Open contract in IllumWorld →</Link>
+          <ol className="my-8 space-y-3">
+            {course.shifts.map((shift) => (
+              <li key={shift.id} className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-5 dark:border-violet-300 dark:bg-[#201b49]">
+                <h2 className="text-xl font-bold">{shift.title}</h2>
+                <p className="mt-1 text-sm">{shift.minutes} minutes suggested</p>
+                <p className="mt-3">{shift.brief}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
       <TrainingContext key={course.id} roleId={course.id} />
       <h2 className="text-xl font-bold">Further study and role references</h2>
       <p className="mt-2">

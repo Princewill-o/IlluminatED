@@ -7,7 +7,9 @@ import type { Metadata } from "next";
 import { ProductBrand } from "@/components/products/product-brand";
 import { SiteStructuredData } from "@/components/seo/structured-data";
 import { DISTRICTS, districtContracts, districtRoles } from "@/lib/illum-world/districts";
-import { ROLE_CONTRACTS, contractMinutes, roleContract } from "@/lib/illum-world/role-contracts";
+import { hasLiveScenario } from "@/lib/illum-world/live";
+import { ROLE_CONTRACTS, roleContract } from "@/lib/illum-world/role-contracts";
+import { certificateMinutes } from "@/lib/illum-world/timing";
 
 export const metadata: Metadata = {
   title: { absolute: "IllumWorld by IlluminatED | Experience your future before you choose it" },
@@ -21,7 +23,7 @@ const frame = "rounded-3xl border-[3px] border-[#1d1a4a] bg-[var(--sky-card)] sh
 const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-[3px] border-[#1d1a4a] px-6 py-3 font-bold shadow-[4px_4px_0_#1d1a4a] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transform-none";
 
 /** Hand-written simulations shown first. Each must exist in ROLE_CONTRACTS. */
-const FEATURED = ["software-engineer", "data-analyst", "cybersecurity-analyst", "risk-analyst", "ai-engineer", "quantitative-researcher"];
+const FEATURED = ["software-engineer", "data-analyst", "cybersecurity-analyst", "career-healthcare-nurse", "risk-analyst", "ai-engineer"];
 
 const QUICK_LINKS = [
   { href: "/careers", label: "Explore careers", icon: Compass },
@@ -109,13 +111,13 @@ export default function Home() {
     </section>
 
     <section id="how-it-works" className="relative mx-auto max-w-7xl scroll-mt-28 px-5 py-12 sm:px-8 sm:py-16" aria-labelledby="sim-title"><div className={`${frame} grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:p-12`}>
-      <div><p className="inline-flex items-center gap-2 text-sm font-black text-[var(--sky-accent)]"><Briefcase className="size-5" aria-hidden /> VIRTUAL WORK EXPERIENCE</p><h2 id="sim-title" className={`${display} mt-5 text-4xl sm:text-5xl`}>Real tasks.<br />Real decisions.</h2><p className={`mt-5 max-w-lg leading-7 ${soft}`}>Each simulation gives you a role, a brief from your manager and a realistic problem to work through. Check the evidence, make the call, explain your decision and get feedback on how you did.</p>
-        <ol className="mt-7 space-y-4">{["Pick a role and see the time it takes before you start.","Read the brief, learn the skill and make a practical decision.","Work through three short shifts and pass each check.","Keep a completion certificate you can add to your CV."].map((step,i)=><li key={step} className="flex items-start gap-3 text-sm leading-6"><span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[#1d1a4a] bg-[#ffd76a] font-black text-[#1d1a4a]">{i+1}</span>{step}</li>)}</ol>
+      <div><p className="inline-flex items-center gap-2 text-sm font-black text-[var(--sky-accent)]"><Briefcase className="size-5" aria-hidden /> VIRTUAL WORK EXPERIENCE</p><h2 id="sim-title" className={`${display} mt-5 text-4xl sm:text-5xl`}>Real tasks.<br />Real decisions.</h2><p className={`mt-5 max-w-lg leading-7 ${soft}`}>Live simulations put you in the role for a working day: your manager and colleagues message you, you work with real material like code, data or patient observations, make decisions that have consequences, and write the deliverable. Then you get feedback on each skill.</p>
+        <ol className="mt-7 space-y-4">{["Pick a role and see exactly how long it takes to earn the certificate.","Read the brief, learn the skill and make a practical decision.","Work through a simulated day: messages from your team, real material, decisions and a write-up.","Keep a completion certificate you can add to your CV."].map((step,i)=><li key={step} className="flex items-start gap-3 text-sm leading-6"><span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[#1d1a4a] bg-[#ffd76a] font-black text-[#1d1a4a]">{i+1}</span>{step}</li>)}</ol>
       </div>
       <div><h3 className="text-lg font-black">Popular simulations</h3><ul className="mt-4 grid gap-3 sm:grid-cols-2">{featured.map(c => <li key={c.id}><Link href={`/world/contracts/${c.id}`} className="flex h-full flex-col rounded-2xl bg-white/60 p-4 transition hover:bg-white dark:bg-white/5 dark:hover:bg-white/10">
         <span className={`text-xs font-bold ${soft}`}>{districtOf(c.id) ?? "IllumWorld"}</span>
         <span className="mt-1 font-black">{c.title}</span>
-        <span className={`mt-2 flex items-center gap-1.5 text-xs ${soft}`}><Clock3 className="size-3.5" aria-hidden /> {contractMinutes(c)} min · {c.skills.slice(0, 2).join(", ")}</span>
+        <span className={`mt-2 flex items-center gap-1.5 text-xs ${soft}`}><Clock3 className="size-3.5" aria-hidden /> {hasLiveScenario(c.id) ? "Live simulation · " : ""}{certificateMinutes(c)} min to certificate</span>
       </Link></li>)}</ul>
       <Link href="/world/contracts" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">See all {ROLE_CONTRACTS.length} scenarios <ArrowRight className="size-4" aria-hidden /></Link></div>
     </div></section>

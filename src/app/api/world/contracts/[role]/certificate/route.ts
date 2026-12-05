@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 
 import { assessCourseWork } from "@/lib/illum-world/course-work";
+import { liveHref, liveScenario } from "@/lib/illum-world/live";
 import { makeRoleCertificate } from "@/lib/illum-world/role-certificate";
 import { markContract, roleContract } from "@/lib/illum-world/role-contracts";
 import { getSupabase } from "@/lib/social/server";
@@ -25,6 +26,11 @@ export async function POST(
       { status: 404 },
     );
   try {
+    if (liveScenario(course.id))
+      return NextResponse.json(
+        { error: "This role is now a live workplace simulation. Complete it to earn the certificate.", live: liveHref(course.id) },
+        { status: 409 },
+      );
     const text = await request.text();
     if (text.length > 16384)
       return NextResponse.json(
