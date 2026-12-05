@@ -29,7 +29,7 @@ export const nursingFoundationsPathway: Pathway = {
     "Do basic medicine calculations and know the rights of administration",
     "Explain safeguarding, consent, confidentiality and the Mental Capacity Act",
   ],
-  certificateNote: "The IllumWorld Career Pathway certificate records about 40 hours of guided study over at least 5 weeks, 8 assessed modules with projects, and the live Nurse simulation. It shows commitment and understanding for applications and interviews. It is not a clinical qualification, does not count towards NMC registration and does not allow you to give care.",
+  certificateNote: "The IllumWorld Career Pathway certificate records about 41 hours of guided study over at least 5 weeks, 8 assessed modules with projects, and the live Nurse simulation. It shows commitment and understanding for applications and interviews. It is not a clinical qualification, does not count towards NMC registration and does not allow you to give care.",
   nextSteps: [
     "Get experience: volunteering, a healthcare support worker job, or NHS work experience",
     "Check UCAS entry requirements for nursing degrees in your chosen field (usually about 3 years, with 2,300 practice hours)",
