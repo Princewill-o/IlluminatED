@@ -96,7 +96,9 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
           Pass all three shift checks to download an IlluminatED certificate for
           the in-game activity. Your progress is saved on this device. The
           certificate records game-course completion and has no external
-          accreditation.
+          accreditation. Each certificate has a record number that anyone,
+          such as an employer or university, can check on our{" "}
+          <Link href="/verify" className="font-bold underline">verification page</Link>.
         </p>
         <a
           href="/api/world/contracts/data-analyst/certificate"

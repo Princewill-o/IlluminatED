@@ -20,6 +20,7 @@
     "test:world:db": "node tests/world-admission-database.mjs",
     "test:assign:db": "node tests/world-assignments-database.mjs",
     "test:careers:db": "node tests/careers-report-database.mjs",
+    "test:verify:db": "node tests/verify-certificate-database.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "publish:education": "node --env-file-if-exists=.env.local scripts/publish-education.mjs",
     "ios:content": "node scripts/build-ios-content.mjs",

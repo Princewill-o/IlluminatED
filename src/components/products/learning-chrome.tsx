@@ -102,7 +102,7 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
 }
 
 const FOOTER_GROUPS = [
-  {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/dashboard",title:"My dashboard"}]},
+  {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/verify",title:"Verify a certificate"},{href:"/dashboard",title:"My dashboard"}]},
   {label:"Careers",items:[{href:"/careers",title:"Explore careers"},{href:"/jobs",title:"Jobs & routes"},{href:"/companies",title:"Employers"},{href:"/next-steps",title:"Your next steps"},{href:"/tiggy",title:"Ask Tiggy"}]},
   {label:"Organisations",items:[{href:"/schools",title:"Schools & universities"},{href:"/book",title:"Request a demo"},{href:"/school",title:"School dashboard"},{href:"/employers",title:"Employers"},{href:"/pricing",title:"Plans & pricing"}]},
   {label:"Get to know us",items:[{href:"/about",title:"About IlluminatED"},{href:"/creators",title:"Creators"},{href:"/faq",title:"FAQ"},{href:"/safeguarding",title:"Safeguarding"},{href:"/your-data",title:"Your data"},{href:"/accessibility",title:"Accessibility"}]},

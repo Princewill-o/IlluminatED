@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
 
+import { parseCertificateId, verificationPrint } from "./certificates";
 import {
   contractMinutes,
   markContract,
@@ -193,11 +194,15 @@ export async function makeRoleCertificate(
     size: 9,
     color: ink,
   });
-  p.drawText(`Record: ${safe(details.id)}`, {
-    x: 552,
+  // Real certificates print their public verification address; samples keep the record label.
+  const certId = parseCertificateId(details.id);
+  const recordLine = !details.sample && certId ? `Verify: ${verificationPrint(certId)}` : `Record: ${details.id}`;
+  const recordSize = 8;
+  p.drawText(safe(recordLine), {
+    x: 776 - regular.widthOfTextAtSize(safe(recordLine), recordSize),
     y: 93,
     font: regular,
-    size: 9,
+    size: recordSize,
     color: ink,
   });
   center(
