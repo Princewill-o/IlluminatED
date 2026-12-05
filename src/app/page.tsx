@@ -122,6 +122,14 @@ export default function Home() {
       <Link href="/world/contracts" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">See all {ROLE_CONTRACTS.length} scenarios <ArrowRight className="size-4" aria-hidden /></Link></div>
     </div></section>
 
+    <section className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8" aria-labelledby="sizes-title">
+      <div className={`${frame} grid gap-8 p-7 sm:p-10 md:grid-cols-[1.1fr_1fr_1fr]`}>
+        <div><p className="text-sm font-black text-[var(--sky-accent)]">LEARN PROPERLY</p><h2 id="sizes-title" className={`${display} mt-3 text-4xl`}>Try it in 30 minutes. Learn it in 8 weeks.</h2><p className={`mt-4 leading-7 ${soft}`}>Every live simulation is backed by a career pathway that teaches the skills properly.</p><Link href="/pathways" className="mt-5 inline-flex min-h-11 items-center gap-2 font-bold">Explore career pathways <ArrowRight className="size-4" aria-hidden /></Link></div>
+        <div><h3 className="text-xl font-black">Live simulation</h3><ul className={`mt-3 space-y-2 text-sm ${soft}`}><li>About 25–35 minutes</li><li>A working day with your team</li><li>Certificate of completion</li></ul></div>
+        <div><h3 className="text-xl font-black">Career pathway</h3><ul className={`mt-3 space-y-2 text-sm ${soft}`}><li>6–10 weeks, about 5 hours a week</li><li>Lessons, practice, weekly projects and free courses from The Open University, Harvard and more</li><li>A certificate that can’t be rushed</li></ul></div>
+      </div>
+    </section>
+
     <section className="relative mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-2" aria-labelledby="ways-title">
       <h2 id="ways-title" className="sr-only">Two ways in</h2>
       <div className={`${frame} p-7 sm:p-9`}><Map className="size-8 text-[var(--sky-accent)]" aria-hidden /><h3 className={`${display} mt-5 text-3xl`}>Walk the world.</h3><p className={`mt-4 leading-7 ${soft}`}>Create your character, explore the districts, walk into a workplace and meet the people who work there.</p><Link href="/games/world?map=city" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold">Enter IllumWorld <ArrowRight className="size-4" aria-hidden /></Link></div>

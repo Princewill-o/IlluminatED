@@ -60,7 +60,7 @@ function ArtefactView({ artefact, selectable, selected, onToggle }: { artefact: 
   return null;
 }
 
-function TaskInput({ task, value, onChange }: { task: Task; value: LiveAnswer | undefined; onChange: (v: LiveAnswer) => void }) {
+export function TaskInput({ task, value, onChange }: { task: Task; value: LiveAnswer | undefined; onChange: (v: LiveAnswer) => void }) {
   if (task.kind === "choice")
     return <fieldset className="space-y-2"><legend className="sr-only">{task.prompt}</legend>{task.options.map(o => <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border-2 p-3 ${value === o.id ? "border-[#5141b5] bg-violet-50 dark:bg-white/10" : "border-[#1d1a4a]/20"}`}>
       <input type="radio" name={task.id} checked={value === o.id} onChange={() => onChange(o.id)} className="mt-1 size-4" /><span>{o.label}</span></label>)}</fieldset>;

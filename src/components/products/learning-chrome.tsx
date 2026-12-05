@@ -17,7 +17,8 @@ import { useSignedIn } from "@/lib/use-signed-in";
 
 const WORLD: Navbar1Group = { label: "IllumWorld", items: [
   { title: "Enter IllumWorld", href: "/games/world?map=city", description: "Create your character and explore the city" },
-  { title: "Virtual work experience", href: "/world/contracts", description: "Three-shift workplace simulations by district" },
+  { title: "Career pathways", href: "/pathways", description: "8-week programmes with lessons, projects and a certificate" },
+  { title: "Virtual work experience", href: "/world/contracts", description: "Live simulations and short workplace scenarios" },
   { title: "Industry districts", href: "/#districts", description: "Technology, finance, healthcare, law and more" },
   { title: "Certificates", href: "/world/contracts#certificates", description: "Keep a record of the simulations you complete" },
   { title: "My Work", href: "/world/my-work", description: "Projects, feedback and certificates" },
@@ -102,7 +103,7 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
 }
 
 const FOOTER_GROUPS = [
-  {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/verify",title:"Verify a certificate"},{href:"/dashboard",title:"My dashboard"}]},
+  {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/pathways",title:"Career pathways"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/verify",title:"Verify a certificate"},{href:"/dashboard",title:"My dashboard"}]},
   {label:"Careers",items:[{href:"/careers",title:"Explore careers"},{href:"/jobs",title:"Jobs & routes"},{href:"/companies",title:"Employers"},{href:"/next-steps",title:"Your next steps"},{href:"/tiggy",title:"Ask Tiggy"}]},
   {label:"Organisations",items:[{href:"/schools",title:"Schools & universities"},{href:"/book",title:"Request a demo"},{href:"/school",title:"School dashboard"},{href:"/employers",title:"Employers"},{href:"/pricing",title:"Plans & pricing"}]},
   {label:"Get to know us",items:[{href:"/about",title:"About IlluminatED"},{href:"/creators",title:"Creators"},{href:"/faq",title:"FAQ"},{href:"/safeguarding",title:"Safeguarding"},{href:"/your-data",title:"Your data"},{href:"/accessibility",title:"Accessibility"}]},

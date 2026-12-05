@@ -13,6 +13,14 @@ export function parseCertificateId(input: string | null | undefined) {
 }
 
 export const certificateCode = (id: string) => `IW-${id.toLowerCase()}`;
+
+/** Recognises both certificate kinds: IW- (simulation) and IP- (career pathway). */
+export function parseAnyCertificate(input: string | null | undefined): { kind: "IW" | "IP"; id: string } | null {
+  const raw = (input ?? "").trim().split(/[/?#\s]/).filter(Boolean).at(-1) ?? "";
+  const kind = /^IP-/i.test(raw) ? "IP" : "IW";
+  const id = parseCertificateId(raw.replace(/^IP-/i, ""));
+  return id ? { kind, id } : null;
+}
 export const verificationPath = (id: string) => `/verify/${certificateCode(id)}`;
 export const verificationUrl = (id: string) => `${PUBLIC_WEB_URL}${verificationPath(id)}`;
 /** Short form for print, without the protocol. */
