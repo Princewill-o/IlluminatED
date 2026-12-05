@@ -188,7 +188,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref }: { sce
         <Award className="size-10 text-amber-500" aria-hidden />
         <h2 id="debrief-title" className="mt-3 text-3xl font-black">Day complete</h2>
         <p className="mt-3 max-w-3xl text-lg">{scenario.debrief}</p>
-        <p className="mt-3 text-sm opacity-80">You spent about {Math.max(1, mins(p.activeMs))} minutes. The estimate is {total} minutes.</p>
+        <p className="mt-3 text-sm opacity-80">You spent about {Math.max(1, mins(p.activeMs))} {Math.max(1, mins(p.activeMs)) === 1 ? "minute" : "minutes"}. The estimate is {total} minutes.</p>
         <h3 className="mt-6 text-xl font-black">Your feedback</h3>
         <ul className="mt-3 grid gap-3 md:grid-cols-2">{skills.map(s => <li key={s.skill} className="rounded-xl border-2 border-[#1d1a4a]/15 p-4">
           <p className="font-black">{s.skill}</p>

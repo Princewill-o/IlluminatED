@@ -48,21 +48,20 @@ export default async function ContractOverview({
         </p>
       ))}
       <p className="mt-7 text-sm font-bold">
-        {course.workplace} · In-game workplace simulation
+        {course.workplace} · {live ? "Live workplace simulation" : "In-game workplace simulation"}
       </p>
       <h1 className="mt-2 text-5xl font-black tracking-tight">
         {course.title}
       </h1>
-      <p className="mt-4 text-lg">{course.summary}</p>
+      <p className="mt-4 text-lg">{live ? live.premise : course.summary}</p>
       {live ? (
         <>
           <p className="mt-5 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-black text-emerald-900">Live workplace simulation</p>
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Time to certificate</dt><dd className="text-2xl font-black">about {scenarioMinutes(live)} min</dd></div>
-            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Simulated workday</dt><dd className="text-2xl font-black">{live.stages[0].clock}–17:00</dd></div>
-            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Stages</dt><dd className="text-2xl font-black">{live.stages.length}, saved as you go</dd></div>
+            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Your shift starts</dt><dd className="text-2xl font-black">{live.stages[0].clock}</dd></div>
+            <div className="rounded-2xl border-2 border-[#1d1a4a] bg-white p-4 dark:bg-[#201b49]"><dt className="text-sm">Stages · saved as you go</dt><dd className="text-2xl font-black">{live.stages.length} stages</dd></div>
           </dl>
-          <p className="mt-4">{live.premise}</p>
           <Link href={`${liveHref(course.id)}${assignmentId ? `?assignment=${encodeURIComponent(assignmentId)}` : ""}`} className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#5141b5] px-5 font-bold text-white">Start the live simulation →</Link>
           <h2 className="mt-10 text-2xl font-black">Your day, stage by stage</h2>
           <ol className="my-6 space-y-3">

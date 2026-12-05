@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Award, Clock3 } from "lucide-react";
 
 import { DISTRICTS, districtById, districtContracts } from "@/lib/illum-world/districts";
-import { hasLiveScenario } from "@/lib/illum-world/live";
+import { hasLiveScenario, liveScenario } from "@/lib/illum-world/live";
 import {
   ROLE_CONTRACTS,
 } from "@/lib/illum-world/role-contracts";
@@ -73,7 +73,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
               <Clock3 className="size-4" aria-hidden /> {simulationFormat(course)} · about {certificateMinutes(course)} min to certificate
             </p>
             <h2 className="mt-4 text-2xl font-black">{course.title}</h2>
-            <p className="mt-3 mb-6 flex-1 leading-relaxed">{course.summary}</p>
+            <p className="mt-3 mb-6 flex-1 leading-relaxed">{liveScenario(course.id)?.premise ?? course.summary}</p>
             <Link
               href={`/world/contracts/${course.id}`}
               className="flex min-h-11 items-center gap-2 font-bold text-[#5141b5] underline underline-offset-4 dark:text-violet-200"
