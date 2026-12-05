@@ -27,7 +27,8 @@ const MIGRATIONS = [
   "20261205120100_live_scenario_keys_data",
   "20261205120200_live_roles_require_live",
   "20261205130000_career_pathways",
-  "20261205130100_pathway_keys_data",
+  // Every generated keys file, oldest first, so new pathways are tested automatically.
+  ...fs.readdirSync("supabase/migrations").filter((f) => f.endsWith("_pathway_keys_data.sql")).sort().map((f) => f.replace(/\.sql$/, "")),
 ];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "illuminated-pathway-pg-"));
 const data = path.join(dir, "data");
