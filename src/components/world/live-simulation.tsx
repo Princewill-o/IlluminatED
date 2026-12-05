@@ -23,6 +23,13 @@ function clear(s: LiveScenario) { try { window.localStorage.removeItem(storageKe
 const fresh = (s: LiveScenario): Progress => ({ stage: 0, task: 0, answers: {}, attempts: {}, feed: s.stages[0].messages.map(m => ({ by: m.from, text: m.text })), activeMs: 0, done: false });
 const mins = (ms: number) => Math.max(0, Math.round(ms / 60000));
 
+/** Starting order for a ranking task: never the answer, so the task can’t be passed without thinking. */
+function initialOrder(task: Extract<Task, { kind: "rank" }>) {
+  let order = task.items.map(i => i.id);
+  for (let turn = 0; turn < order.length && order.join("|") === task.answer.join("|"); turn++) order = [...order.slice(1), order[0]];
+  return order;
+}
+
 function Avatar({ person }: { person?: { name: string; colour: string } }) {
   const initials = person ? person.name.split(" ").map(w => w[0]).slice(0, 2).join("") : "You";
   return <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-black text-white" style={{ backgroundColor: person?.colour ?? "#1d1a4a" }}>{initials}</span>;
@@ -67,7 +74,7 @@ function TaskInput({ task, value, onChange }: { task: Task; value: LiveAnswer | 
     return <p className="rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-400/10">Select in the work panel. {picked.length ? `Selected: ${picked.map(p => (/^\d+$/.test(p) ? `line ${p}` : p.toUpperCase())).join(", ")}` : "Nothing selected yet."}</p>;
   }
   if (task.kind === "rank") {
-    const order = Array.isArray(value) && value.length === task.items.length ? value as string[] : task.items.map(i => i.id);
+    const order = Array.isArray(value) && value.length === task.items.length ? value as string[] : initialOrder(task);
     const move = (i: number, d: number) => { const next = [...order]; [next[i], next[i + d]] = [next[i + d], next[i]]; onChange(next); };
     return <ol className="space-y-2">{order.map((id, i) => { const item = task.items.find(x => x.id === id)!; return <li key={id} className="flex items-center gap-3 rounded-xl border-2 border-[#1d1a4a]/20 p-3">
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1d1a4a] text-sm font-black text-white">{i + 1}</span>
@@ -116,8 +123,10 @@ export function LiveSimulation({ scenario, workplace, title, signInHref }: { sce
   };
 
   function submit() {
-    if (!task || draft === undefined) return;
-    const value: LiveAnswer = task.kind === "number" ? Number(String(draft).replace(/[£,\s]/g, "")) : draft;
+    if (!task) return;
+    const current = draft ?? (task.kind === "rank" ? initialOrder(task) : undefined);
+    if (current === undefined) return;
+    const value: LiveAnswer = task.kind === "number" ? Number(String(current).replace(/[£,\s]/g, "")) : current;
     const r = markTask(task, value);
     setResult(r);
     const said = youSaid(task, value);
@@ -236,7 +245,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref }: { sce
             {result.missing && result.missing.length > 0 && <ul className="mt-2 space-y-1">{result.missing.map(m => <li key={m.label}>• <span className="font-semibold">{m.label}:</span> {m.hint}</li>)}</ul>}
           </div>}
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={submit} disabled={draft === undefined || (Array.isArray(draft) && draft.length === 0) || draft === ""} className={`${btn} bg-[#5141b5] text-white`}><Check className="size-4" aria-hidden />{task.kind === "written" ? "Send" : "Submit"}</button>
+            <button type="button" onClick={submit} disabled={task.kind !== "rank" && (draft === undefined || (Array.isArray(draft) && draft.length === 0) || draft === "")} className={`${btn} bg-[#5141b5] text-white`}><Check className="size-4" aria-hidden />{task.kind === "written" ? "Send" : "Submit"}</button>
             {p.stage + p.task > 0 && <button type="button" onClick={restart} className={`${btn} border-transparent text-sm opacity-70`}><RotateCcw className="size-4" aria-hidden /> Start again</button>}
           </div>
         </section>}
