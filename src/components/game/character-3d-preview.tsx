@@ -161,6 +161,8 @@ export function Character3DPreview({
       el.removeEventListener("pointercancel", up);
       el.removeEventListener("lostpointercapture", up);
       renderer.dispose();
+      // A shader still compiling must not be checked against a context that has gone.
+      renderer.debug.checkShaderErrors = false;
       renderer.forceContextLoss();
       el.removeChild(renderer.domElement);
     };

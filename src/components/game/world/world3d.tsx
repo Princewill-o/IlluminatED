@@ -5405,6 +5405,8 @@ export function World3D({
       meadow?.userData.dispose?.();
       leafDrift?.dispose();
       for (const spinner of spinners) spinner.userData.dispose?.();
+      // A shader still compiling must not be checked against a context that has gone.
+      renderer.debug.checkShaderErrors = false;
       renderer.forceContextLoss();
       const geometryToDispose = new Set(retiredSceneryGeometry);
       scene.traverse((o) => {

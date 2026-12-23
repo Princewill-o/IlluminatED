@@ -23,6 +23,8 @@ export function createRenderer(visual: Visual) {
     antialias: visual.msaa,
     powerPreference: "high-performance",
   });
+  // Checking every shader makes the browser wait for each one to finish compiling; only worth it in development.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setPixelRatio(visual.pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Neutral keeps the palette as painted; filmic curves greyed it and crushed the shade.
