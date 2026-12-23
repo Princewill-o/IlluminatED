@@ -13,6 +13,8 @@ const PUBLIC_PAGES = [
   "/pathways",
   ...PATHWAYS.map(({ id }) => `/pathways/${id}`),
   "/verify",
+  "/careers",
+  "/next-steps",
   ...ROLE_CONTRACTS.map(({ id }) => `/world/contracts/${id}`),
   "/maths",
   "/maths/percentages",
