@@ -37,8 +37,13 @@ const card = "rounded-3xl border bg-card p-6 sm:p-8";
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ error?: string; cancelled?: string }> }) {
   const [account, params] = await Promise.all([getAccount(), searchParams]);
-  const billing = account ? await getBilling(account.id) : null;
+  // Prices still show if billing can't be read; checkout checks again before anyone pays.
+  const billing = account ? await getBilling(account.id).catch(() => null) : null;
   const trialAvailable = Boolean(account && !billing?.trial_used && !billing?.subscription_id);
+  const [plusMonth, plusYear, experienceMonth, experienceYear] = await Promise.all([
+    subscriptionCheckoutReady("plus", "month"), subscriptionCheckoutReady("plus", "year"),
+    subscriptionCheckoutReady("plus_experience", "month"), subscriptionCheckoutReady("plus_experience", "year"),
+  ]);
   const hasPlan = Boolean(billing && ["active", "trialing", "past_due", "unpaid", "paused"].includes(billing.status));
   return <main className="container max-w-7xl py-12 sm:py-16">
     <div className="mx-auto max-w-3xl text-center">
@@ -79,10 +84,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <h2 id="stu-title" className="mt-2 text-3xl font-black">Free to explore. Optional extras if you want them.</h2>
       <p className="mt-2 max-w-2xl text-muted-foreground">Paid through Stripe. Cancel any time from Billing. Under-18s need a parent or guardian’s permission.</p>
       {hasPlan && <p className="mt-6 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-950">You’re on IlluminatED {billing?.tier === "plus_experience" ? "Plus+ Experience" : "Plus"} ({billing?.status.replaceAll("_", " ")}).<Link href="/billing" className="underline">Manage billing and invoices</Link></p>}
-      <div className="mt-8"><SubscriptionPlans prices={{
-        plusMonth: subscriptionCheckoutReady("plus", "month"), plusYear: subscriptionCheckoutReady("plus", "year"),
-        experienceMonth: subscriptionCheckoutReady("plus_experience", "month"), experienceYear: subscriptionCheckoutReady("plus_experience", "year"),
-      }} trialAvailable={trialAvailable} needsGuardian={account?.details?.ageBand !== "18+"} error={params.error} cancelled={Boolean(params.cancelled)} /></div>
+      <div id="plans" className="mt-8 scroll-mt-28"><SubscriptionPlans prices={{ plusMonth, plusYear, experienceMonth, experienceYear }} trialAvailable={trialAvailable} needsGuardian={account?.details?.ageBand !== "18+"} error={params.error} cancelled={Boolean(params.cancelled)} /></div>
     </section>
 
     <div className={`${card} mx-auto mt-12 max-w-4xl text-center text-sm leading-7 text-muted-foreground`}>Essential career opportunities are never behind a paid plan, and students are never charged to apply. A subscription does not guarantee a job, placement or real work experience. Read the <Link href="/terms#premium" className="underline">subscription terms</Link> or <Link href="/contact?topic=billing" className="underline">contact billing support</Link>.</div>

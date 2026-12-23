@@ -12,10 +12,12 @@ import { cn } from "@/lib/utils";
 export function ContactForm({
   initialTopic,
   defaultEmail,
+  defaultMessage = "",
   disabled = false,
 }: {
   initialTopic?: ContactTopic;
   defaultEmail?: string | null;
+  defaultMessage?: string;
   disabled?: boolean;
 }) {
   const [state, action] = useActionState<ContactState, FormData>(
@@ -23,7 +25,7 @@ export function ContactForm({
     null,
   );
   const [topic, setTopic] = useState<string>(initialTopic ?? "");
-  const [length, setLength] = useState(0);
+  const [length, setLength] = useState(defaultMessage.length);
 
   if (state?.ok)
     return (
@@ -128,6 +130,7 @@ export function ContactForm({
         <textarea
           id="ct-message"
           name="message"
+          defaultValue={defaultMessage}
           required
           minLength={10}
           maxLength={4000}

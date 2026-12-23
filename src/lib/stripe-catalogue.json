@@ -1,0 +1,24 @@
+{
+  "currency": "gbp",
+  "products": {
+    "plus": { "name": "IlluminatED Plus", "description": "Extras for IllumWorld: no adverts, the full Season Pass, exotic companions and your own player world." },
+    "plus_experience": { "name": "IlluminatED Plus+ Experience", "description": "Everything in Plus, with practice interviews, work shifts and professional roles in IllumWorld." }
+  },
+  "prices": [
+    { "tier": "plus", "cadence": "month", "amount": 599, "env": "STRIPE_PREMIUM_PRICE_ID", "lookupKey": "illuminated_plus_monthly" },
+    { "tier": "plus", "cadence": "year", "amount": 5990, "env": "STRIPE_PLUS_ANNUAL_PRICE_ID", "lookupKey": "illuminated_plus_yearly" },
+    { "tier": "plus_experience", "cadence": "month", "amount": 1299, "env": "STRIPE_PLUS_EXPERIENCE_PRICE_ID", "lookupKey": "illuminated_plus_experience_monthly" },
+    { "tier": "plus_experience", "cadence": "year", "amount": 12990, "env": "STRIPE_PLUS_EXPERIENCE_ANNUAL_PRICE_ID", "lookupKey": "illuminated_plus_experience_yearly" }
+  ],
+  "webhook": {
+    "url": "https://www.illumed.co.uk/api/stripe/webhook",
+    "events": [
+      "checkout.session.completed",
+      "customer.subscription.created",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+      "invoice.paid",
+      "invoice.payment_failed"
+    ]
+  }
+}

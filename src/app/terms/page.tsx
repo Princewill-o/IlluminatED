@@ -8,7 +8,7 @@ import { OPERATOR_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Terms of use",
   description:
-    "The rules for using IlluminatED and IlluminatEDSocial, including accounts, the forum, Ask Tiggy, Premium and paid tutoring.",
+    "The rules for using IlluminatED and IlluminatEDSocial, including accounts, community rules, AI characters and paid plans.",
 };
 
 const TOC = [
@@ -16,9 +16,8 @@ const TOC = [
   { id: "accounts", label: "Accounts" },
   { id: "community", label: "Community rules" },
   { id: "content", label: "Our content" },
-  { id: "tutoring", label: "Tutoring" },
-  { id: "tiggy", label: "Ask Tiggy (AI)" },
-  { id: "premium", label: "Premium" },
+  { id: "ai", label: "AI characters" },
+  { id: "premium", label: "Paid plans" },
   { id: "use", label: "Acceptable use" },
   { id: "suspension", label: "Suspension" },
   { id: "liability", label: "Liability" },
@@ -46,16 +45,12 @@ export default function TermsPage() {
             material. Always check your own specification.
           </li>
           <li>
-            Tutors are independent. If nobody takes your request in time, you
-            get your money back.
+            Some characters in the game are powered by AI. They can be wrong,
+            and you should never share personal details with them.
           </li>
           <li>
-            Ask Tiggy is an AI. It can make mistakes and won't write coursework
-            for you.
-          </li>
-          <li>
-            Premium is monthly and you can cancel any time. Under-18s need a
-            parent or guardian's agreement.
+            Plus and Plus+ Experience are optional. You can cancel any time.
+            Under-18s need a parent or guardian's agreement.
           </li>
         </ul>
       }
@@ -75,8 +70,7 @@ export default function TermsPage() {
         </li>
         <li>
           If you're <strong>under 18</strong>, a parent or guardian must agree
-          before you get paid tutoring. We'll contact them before a tutor can
-          take on your request.
+          before you subscribe to a paid plan or message an employer.
         </li>
         <li>
           Everything except a few public pages (like this one) needs a free
@@ -105,7 +99,7 @@ export default function TermsPage() {
 
       <h2 id="community">Community rules</h2>
       <p>
-        When you post on IlluminatEDSocial or message a tutor, you agree to
+        When you post on IlluminatEDSocial or message an employer, you agree to
         follow our <Link href="/social/guidelines">community guidelines</Link>.
         In short: be kind, stay on topic, don't share personal information
         (yours or anyone else's), and report anything that worries you. You're
@@ -116,7 +110,7 @@ export default function TermsPage() {
       <h2 id="content">Our content</h2>
       <ul>
         <li>
-          Our study notes, quizzes and flashcards are written by us and checked
+          Our study notes and practice questions are written by us and checked
           against the exam boards' published specifications. They are{" "}
           <strong>not official exam board material</strong>, and we aren't
           connected to or endorsed by any exam board, Ofqual or the Department
@@ -135,87 +129,45 @@ export default function TermsPage() {
         <li>Quiz scores are for practice. They aren't predicted grades.</li>
       </ul>
 
-      <h2 id="tutoring">Tutoring</h2>
+      <h2 id="ai">AI characters</h2>
       <ul>
         <li>
-          Tutors are <strong>independent</strong>. They aren't our employees. We
-          check them before they join, including an enhanced DBS check for
-          anyone working with under-18s, and we can review their messages.
-        </li>
-        <li>
-          <strong>Speed tiers.</strong> When you ask for help you choose how
-          fast you need it. Each tier has a time within which we aim to match
-          you with a tutor, shown with the price before you send your request:
-          Flexible (within 72 hours), Priority (within 24 hours) and Urgent
-          (within 4 hours). Faster tiers cost more.
-        </li>
-        <li>
-          <strong>Refunds.</strong> Sending a request doesn't charge you. If
-          you've paid and no tutor is matched within your tier's time, you'll
-          get a full refund, or you can choose to keep waiting. If something
-          goes wrong with a session, <HowToContact topic="tutoring" /> and we'll
-          put it right. This doesn't affect your legal rights as a consumer.
-        </li>
-        <li>
-          <strong>No contact outside the platform.</strong> All messages between
-          learners and tutors must stay on IlluminatED. Don't swap email
-          addresses, phone numbers or social media, and don't arrange to meet or
-          pay outside the site. Tutors who try to will be removed.
-        </li>
-        <li>
-          <strong>Your own work.</strong> Tutors won't write or mark assessed
-          coursework for you. Exam board rules say it must be your own.
-        </li>
-      </ul>
-
-      <h2 id="tiggy">Ask Tiggy (AI study helper)</h2>
-      <ul>
-        <li>
-          <strong>Tiggy is an AI, not a person or a teacher.</strong> Its
-          answers are generated by a computer model and can be wrong, out of
-          date or incomplete. Check anything important with your teacher, your
-          exam board's specification or our topic pages. Don't rely on Tiggy for
+          Some characters you can chat to in IllumWorld are{" "}
+          <strong>powered by AI, not by people</strong>. What they say is
+          generated by a computer model and can be wrong. Don't rely on it for
           medical, legal or financial advice, or in an emergency.
         </li>
         <li>
-          <strong>Your own work.</strong> Tiggy won't write coursework, NEA or
-          other assessed work for you to hand in. Under the Joint Council for
-          Qualifications (JCQ) rules, work you submit must be your own, and
-          passing off AI-written work as yours is malpractice that can cost you
-          marks or the qualification. Tiggy can help you plan, understand the
-          task and improve your own drafts.
+          There's a daily limit on chats. We may change it, change the AI model,
+          or switch chat off.
         </li>
         <li>
-          <strong>Daily limits.</strong> The free plan includes a set number of
-          messages a day, and Premium includes more. Limits reset at midnight UK
-          time. A message that's sent counts even if the answer fails part way
-          through. We may change the limits, the AI model or switch Ask Tiggy
-          off for maintenance.
-        </li>
-        <li>
-          <strong>Keep it safe.</strong> Don't share personal details with
-          Tiggy, and don't try to make it produce harmful, sexual or unsafe
-          content. If a message suggests someone may be at risk, Tiggy will show
-          where to get help and we record a safeguarding note (not the message
-          itself) for our moderators.
+          Don't share personal details in a chat, and don't try to make a
+          character say something harmful, sexual or unsafe. If a message
+          suggests someone may be at risk, you'll see where to get help.
         </li>
       </ul>
 
-      <h2 id="premium">Premium subscription</h2>
-<p>Illumship is the game’s name for benefits attached to your existing Premium subscription; it is not a second subscription. Benefits include removing contextual game adverts, access to exotic companion cards and unlimited local companion style previews. Tiggy AI retains its published daily allowance. Clout, simulated investments and collectible assets have no cash value and cannot be withdrawn or exchanged for money. Limited expansion purchase windows do not remove access to packs already owned.</p>
+      <h2 id="premium">Paid plans (Plus and Plus+ Experience)</h2>
+      <p>
+        “Illumship” is the game's name for the extras that come with a paid
+        plan. It isn't a second subscription. Clout, simulated investments and
+        collectibles have no cash value and can't be withdrawn or exchanged for
+        money.
+      </p>
       <ul>
         <li>
-          <strong>What you get.</strong> Premium adds extra Ask Tiggy features,
-          as listed on the <Link href="/pricing">plans page</Link> when you
-          subscribe. Features marked "coming soon" aren't part of what you're
+          <strong>What you get.</strong> The extras listed on the <Link href="/pricing">plans page</Link> for your
+          plan on the day you subscribe. Features marked "coming soon" aren't part of what you're
           paying for until they launch. Everything that's free on IlluminatED
           stays free.
         </li>
         <li>
-          <strong>Price and payment.</strong> Premium is a monthly subscription
-          at the price shown on the Premium page, including any VAT. Stripe
-          takes payment by card when you subscribe and then every month on the
-          same date, until you cancel. We'll tell you at least 30 days before
+          <strong>Price and payment.</strong> You choose to pay monthly or
+          yearly, at the price shown on the plans page, including any VAT.
+          Stripe takes payment by card when you subscribe and then every month
+          or year until you cancel. If your plan starts with a free trial, the
+          first payment is taken when the trial ends, unless you cancel first. We'll tell you at least 30 days before
           any price change, and you can cancel before it applies.
         </li>
         <li>
@@ -224,24 +176,24 @@ export default function TermsPage() {
           asked to confirm this.
         </li>
         <li>
-          <strong>Cancel any time.</strong> Use "Manage subscription" on the
-          Premium page. Your subscription stops renewing and you keep Premium
-          until the end of the month you've already paid for. We don't refund
-          part months, except where the law requires it or where we've let you
+          <strong>Cancel any time.</strong> Use "Manage subscription" in{" "}
+          <Link href="/billing">Billing</Link>. Your plan stops renewing and you
+          keep it until the end of the time you've already paid for. We don't
+          refund part of a month or year, except where the law requires it or where we've let you
           down.
         </li>
         <li>
           <strong>Your 14-day cooling-off right.</strong> Under the Consumer
           Contracts (Information, Cancellation and Additional Charges)
           Regulations 2013, you normally have 14 days after buying to change
-          your mind. Premium is digital content and services that start straight
-          away, so when you subscribe we ask you to agree that Premium starts
+          your mind. Paid plans are digital content that starts straight away, so when
+          you subscribe we ask you to agree that your plan starts
           immediately and to acknowledge that{" "}
           <strong>
             you lose your right to cancel and get a refund for that month once
             it has started
           </strong>
-          . You can still cancel at any time to stop future payments. If Premium
+          . You can still cancel at any time to stop future payments. If your plan
           doesn't work as described, you keep your rights under the Consumer
           Rights Act 2015, including a repair, replacement or refund.
         </li>
@@ -251,9 +203,9 @@ export default function TermsPage() {
           free plan.
         </li>
         <li>
-          <strong>Ending Premium ourselves.</strong> If you seriously or
+          <strong>Ending your plan ourselves.</strong> If you seriously or
           repeatedly break these terms, we may end your subscription. If we stop
-          offering Premium, we'll give you notice and refund any time you've
+          offering paid plans, we'll give you notice and refund any time you've
           paid for but not had.
         </li>
         <li>

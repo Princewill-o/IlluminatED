@@ -8,11 +8,11 @@ import { ActivationRefresh } from "./activation-refresh";
 import { requireAccount } from "@/lib/account/server";
 import { getBilling } from "@/lib/billing";
 import { confirmedSubscription } from "@/lib/checkout-confirmation";
-import { getStripe, PREMIUM_PRICE_ID, stripeLive } from "@/lib/stripe";
+import { TIER_NAME, getStripe, stripeLive, subscriptionPriceTier } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Your Premium membership",
+  title: "Your plan",
   robots: { index: false, follow: false },
 };
 
@@ -31,6 +31,8 @@ export default async function PremiumSuccess({
   const account = await requireAccount(path);
   let billing: Awaited<ReturnType<typeof getBilling>> = null;
   let subscription: ReturnType<typeof confirmedSubscription> = null;
+  let plan = "your plan";
+  let price = "";
   try {
     billing = await getBilling(account.id);
     const stripe = getStripe();
@@ -38,11 +40,20 @@ export default async function PremiumSuccess({
       const session = await stripe.checkout.sessions.retrieve(sessionId, {
         expand: ["subscription"],
       });
+      // Any of our four prices counts: monthly or yearly, Plus or Plus+ Experience.
+      const item =
+        session.subscription && typeof session.subscription !== "string"
+          ? session.subscription.items.data.find((i) => subscriptionPriceTier(i.price.id))
+          : undefined;
+      if (item) {
+        plan = TIER_NAME[subscriptionPriceTier(item.price.id)!];
+        price = `£${((item.price.unit_amount ?? 0) / 100).toFixed(2)} a ${item.price.recurring?.interval === "year" ? "year" : "month"}`;
+      }
       subscription = confirmedSubscription(
         session,
         account.id,
         billing?.customer_id,
-        PREMIUM_PRICE_ID,
+        item?.price.id ?? "",
         stripeLive,
       );
     }
@@ -65,25 +76,25 @@ export default async function PremiumSuccess({
       })
     : null;
   const title = !verified
-    ? "Let’s check your membership"
+    ? "Let’s check your plan"
     : !stripeLive
       ? "Test checkout complete"
       : trial
-        ? "Your Premium trial has started!"
-        : "Welcome to IlluminatED Premium!";
+        ? `Your ${plan} trial has started`
+        : `Welcome to ${plan}`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
       <section className="overflow-hidden rounded-3xl border border-blue-200 bg-white text-slate-900 shadow-xl">
         <div className="bg-gradient-to-br from-blue-700 to-indigo-900 px-8 py-10 text-white">
           <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold">
-            <Sparkles size={16} /> IlluminatED Premium
+            <Sparkles size={16} /> IlluminatED plans
           </span>
           <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
           <p className="mt-4 text-blue-100">
             {verified
-              ? "Thanks for choosing IlluminatED. Your next study chapter starts here."
-              : "We haven’t confirmed a completed Premium checkout for this account yet. Check Billing for your current status."}
+              ? "Thank you. Here’s what happens next."
+              : "We can’t see a finished checkout for this account yet. Check Billing for your current plan."}
           </p>
         </div>
         <div className="space-y-6 p-8">
@@ -99,15 +110,15 @@ export default async function PremiumSuccess({
                   {!stripeLive
                     ? "Sandbox confirmation"
                     : activated
-                      ? "Premium is ready to use"
+                      ? "It’s ready to use"
                       : "Stripe confirmed your checkout"}
                 </h2>
                 <p className="mt-2 text-sm text-slate-700">
                   {!stripeLive
-                    ? "This was a test checkout. No real payment was taken and it does not unlock live Premium."
+                    ? "This was a test checkout. No real payment was taken and it doesn’t unlock a real plan."
                     : activated
-                      ? "Your account now has Premium access. Your plan badge and features update with your membership."
-                      : "We’re waiting for the subscription update to reach your account. Premium access appears once that update is complete."}
+                      ? "Your extras are switched on in IllumWorld."
+                      : "This usually takes a few seconds. Your extras switch on as soon as it reaches your account."}
                 </p>
                 {stripeLive && !activated && <ActivationRefresh />}
               </div>
@@ -118,12 +129,12 @@ export default async function PremiumSuccess({
               <h2 className="font-semibold">
                 {trial
                   ? "Your trial and upcoming billing"
-                  : "Your monthly membership"}
+                  : "Your plan"}
               </h2>
               <p className="mt-2 text-sm text-slate-700">
                 {trial
-                  ? `£0 during your trial${date ? `, which ends on ${date}` : ""}. After your trial, £5.99/month is charged automatically to your saved payment method unless you cancel before it ends.`
-                  : "Your Premium subscription is £5.99/month. View your renewal date, invoices and payment method in Billing."}
+                  ? `£0 during your trial${date ? `, which ends on ${date}` : ""}. After that it’s ${price}, taken automatically unless you cancel before it ends.`
+                  : `${plan} is ${price}. Your renewal date, invoices and card are in Billing.`}
               </p>
               <p className="mt-2 text-sm text-slate-700">
                 {subscription?.cancel_at_period_end
@@ -134,10 +145,10 @@ export default async function PremiumSuccess({
           )}
           <div className="flex flex-wrap gap-3">
             <Link
-              href={activated ? "/dashboard" : "/billing"}
+              href={activated ? "/world" : "/billing"}
               className="rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white"
             >
-              {activated ? "Start studying" : "View billing status"}
+              {activated ? "Open IllumWorld" : "View billing status"}
             </Link>
             <Link
               href={activated ? "/billing" : path}

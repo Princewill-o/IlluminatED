@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactForm } from "@/components/contact-form";
 import { PageHeader, Section } from "@/components/kit";
+import { planById } from "@/lib/plans";
 import {
   CONTACT_EMAIL,
   CONTACT_TOPICS,
@@ -22,11 +23,12 @@ export const metadata: Metadata = {
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string }>;
+  searchParams: Promise<{ topic?: string; plan?: string }>;
 }) {
   const sp = await searchParams;
   const initialTopic = CONTACT_TOPICS.find((t) => t.value === sp.topic)
     ?.value as ContactTopic | undefined;
+  const plan = sp.plan === "plus" || sp.plan === "plus_experience" ? planById(sp.plan) : null;
   const viewer = await getViewer();
 
   return (
@@ -41,6 +43,7 @@ export default async function ContactPage({
           <ContactForm
             initialTopic={initialTopic}
             defaultEmail={viewer?.email}
+            defaultMessage={plan ? `Please email me when ${plan.name} goes on sale.` : undefined}
             disabled={!socialConfigured}
           />
           <div className="text-muted-foreground [&_a]:text-primary space-y-5 text-sm leading-relaxed [&_a]:underline [&_a]:underline-offset-4">

@@ -29,7 +29,6 @@ export const CONTACT_TOPICS = [
   { value: "account", label: "My account" },
   { value: "correction", label: "A mistake in the content" },
   { value: "safeguarding", label: "Safeguarding or safety concern" },
-  { value: "tutoring", label: "Tutoring" },
   { value: "privacy", label: "Privacy or my data" },
 ] as const;
 
