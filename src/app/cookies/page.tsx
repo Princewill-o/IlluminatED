@@ -32,9 +32,16 @@ const ROWS: {
     lasts: "Until you clear it",
   },
   {
-    name: "illuminated:quiz-progress, flashcards, planner, exam-date, alevel-year, recent",
+    name: "illumworld-live:…, illumworld-pathway:…",
     where: "Local storage",
-    what: "Things you save while you study: quiz answers, flashcard marks, your revision plan, exam countdown, A level year and recently viewed pages.",
+    what: "Your answers and progress in simulations and pathway modules, so you can carry on where you left off.",
+    kind: "Functional",
+    lasts: "Until you clear it or start again",
+  },
+  {
+    name: "illuminated:quiz-progress, exam-date, alevel-year, recent",
+    where: "Local storage",
+    what: "Things you save while you study: practice answers, exam countdown, A level year and recently viewed pages. Older visits may also have left data from tools we have since retired.",
     kind: "Functional",
     lasts: "Until you clear it",
   },
@@ -46,16 +53,9 @@ const ROWS: {
     lasts: "Until you clear it",
   },
   {
-    name: "tiggy-chat:…",
-    where: "Session storage",
-    what: "Keeps your current Ask Tiggy conversation if you refresh the page. It isn't sent to us or saved on our servers.",
-    kind: "Functional",
-    lasts: "Until you close the tab or start a new chat",
-  },
-  {
     name: "illuminated:progress-imported",
     where: "Local storage",
-    what: "Remembers which accounts this device's quiz history has already been added to, so it isn't counted twice.",
+    what: "Remembers which accounts this device's practice history has already been added to, so it isn't counted twice.",
     kind: "Functional",
     lasts: "Until you clear it",
   },
@@ -116,7 +116,7 @@ export default function CookiesPage() {
         unless it's <strong>strictly necessary</strong> for a service you've
         asked for. Everything above is either needed to keep you signed in, or
         only saved because you did something (like choosing dark mode or
-        answering a quiz) and is only used to give you that feature. None of it
+        answering a question) and is only used to give you that feature. None of it
         is used to track you, and it never leaves your device except the sign-in
         cookie, which only goes to us. If you upgrade to Premium, Stripe's
         payment page sets its own strictly necessary cookies for fraud

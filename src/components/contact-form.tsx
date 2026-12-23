@@ -138,7 +138,7 @@ export function ContactForm({
         />
         <p
           id="ct-message-hint"
-          className="text-muted-foreground mt-1.5 flex justify-between gap-4 text-xs"
+          className="text-muted-foreground mt-1.5 flex justify-between gap-4 text-sm"
         >
           <span>
             If you're reporting a post or a person, include a link or their

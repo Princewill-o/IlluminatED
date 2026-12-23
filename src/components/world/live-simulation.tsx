@@ -103,7 +103,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
 
   useEffect(() => { const saved = load(scenario); if (saved) setP(saved); }, [scenario]);
   useEffect(() => { save(scenario, p); }, [scenario, p]);
-  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight }); }, [p.feed.length]);
+  useEffect(() => { if (p.feed.length > scenario.stages[0].messages.length) feed.current?.scrollTo({ top: feed.current.scrollHeight }); }, [p.feed.length, scenario]);
   // After an answer is accepted, take keyboard and screen reader users to the next task.
   useEffect(() => { if (moved.current) { moved.current = false; taskTitle.current?.focus(); } }, [p.stage, p.task]);
   useEffect(() => {
@@ -175,8 +175,8 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
 
   const header = <header className={`${frame} overflow-hidden shadow-[0_6px_0_var(--site-shadow)]`}>
     <div className="flex flex-wrap items-center gap-x-8 gap-y-4 p-4 sm:p-5">
-      <div className="flex min-w-0 flex-1 items-center gap-4">{logo}<div className="min-w-0"><h1 className="text-xl leading-tight sm:text-2xl">{title}<span className="sr-only">: live simulation</span></h1><p className="site-soft text-sm">{workplace}, {scenario.setting.split("·")[0].trim().toLowerCase()}</p></div></div>
-      <p className="site-display order-first w-full overflow-hidden text-5xl leading-none tabular-nums sm:order-none sm:w-auto sm:text-4xl" aria-label={`Workday time ${clock}`}><span key={clock} className="sim-tick">{clock}</span></p>
+      <div className="flex min-w-0 basis-full items-center gap-4 sm:flex-1 sm:basis-0">{logo}<div className="min-w-0"><h1 className="text-xl leading-tight sm:text-2xl">{title}<span className="sr-only">: live simulation</span></h1><p className="site-soft text-sm">{workplace}, {scenario.setting.split("·")[0].trim().toLowerCase()}</p></div></div>
+      <p className="site-display overflow-hidden text-4xl leading-none tabular-nums" aria-label={`Workday time ${clock}`}><span key={clock} className="sim-tick">{clock}</span></p>
       <dl className="flex gap-6 text-sm">
         <div><dt className="site-soft">To certificate</dt><dd className="font-bold tabular-nums">{p.done ? "ready" : `${remaining} of ${total} min`}</dd></div>
         <div><dt className="site-soft">Your time</dt><dd className="font-bold tabular-nums">{mins(p.activeMs)} min</dd></div>

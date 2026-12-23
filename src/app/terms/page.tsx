@@ -8,7 +8,7 @@ import { OPERATOR_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Terms of use",
   description:
-    "The rules for using IlluminatED and IlluminatEDSocial, including accounts, the forum, Ask Tiggy, Premium and paid tutoring.",
+    "The rules for using IlluminatED and IlluminatEDSocial, including accounts, simulations, certificates, AI chat and paid plans.",
 };
 
 const TOC = [
@@ -16,8 +16,8 @@ const TOC = [
   { id: "accounts", label: "Accounts" },
   { id: "community", label: "Community rules" },
   { id: "content", label: "Our content" },
-  { id: "tutoring", label: "Tutoring" },
-  { id: "tiggy", label: "Ask Tiggy (AI)" },
+  { id: "simulations", label: "Simulations and certificates" },
+  { id: "ai", label: "AI chat" },
   { id: "premium", label: "Premium" },
   { id: "use", label: "Acceptable use" },
   { id: "suspension", label: "Suspension" },
@@ -46,13 +46,10 @@ export default function TermsPage() {
             material. Always check your own specification.
           </li>
           <li>
-            Tutors are independent. If nobody takes your request in time, you
-            get your money back.
+            Simulations are educational. A certificate records learning, not employment
+            or a regulated qualification.
           </li>
-          <li>
-            Ask Tiggy is an AI. It can make mistakes and won't write coursework
-            for you.
-          </li>
+          <li>City residents you can chat with are AI characters and can be wrong.</li>
           <li>
             Premium is monthly and you can cancel any time. Under-18s need a
             parent or guardian's agreement.
@@ -74,9 +71,7 @@ export default function TermsPage() {
           don't sign up. We'll delete accounts we find belong to under-13s.
         </li>
         <li>
-          If you're <strong>under 18</strong>, a parent or guardian must agree
-          before you get paid tutoring. We'll contact them before a tutor can
-          take on your request.
+          If you're <strong>under 18</strong>, a parent or guardian should agree before you pay for a plan.
         </li>
         <li>
           Everything except a few public pages (like this one) needs a free
@@ -105,7 +100,7 @@ export default function TermsPage() {
 
       <h2 id="community">Community rules</h2>
       <p>
-        When you post on IlluminatEDSocial or message a tutor, you agree to
+        When you post on IlluminatEDSocial, you agree to
         follow our <Link href="/social/guidelines">community guidelines</Link>.
         In short: be kind, stay on topic, don't share personal information
         (yours or anyone else's), and report anything that worries you. You're
@@ -116,7 +111,7 @@ export default function TermsPage() {
       <h2 id="content">Our content</h2>
       <ul>
         <li>
-          Our study notes, quizzes and flashcards are written by us and checked
+          Our study notes and practice questions are written by us and checked
           against the exam boards' published specifications. They are{" "}
           <strong>not official exam board material</strong>, and we aren't
           connected to or endorsed by any exam board, Ofqual or the Department
@@ -132,81 +127,44 @@ export default function TermsPage() {
           You can use our content for your own study. Please don't copy it to
           sell or republish.
         </li>
-        <li>Quiz scores are for practice. They aren't predicted grades.</li>
+        <li>Practice scores help you learn. They aren't predicted grades.</li>
       </ul>
 
-      <h2 id="tutoring">Tutoring</h2>
+      <h2 id="simulations">Simulations and certificates</h2>
       <ul>
         <li>
-          Tutors are <strong>independent</strong>. They aren't our employees. We
-          check them before they join, including an enhanced DBS check for
-          anyone working with under-18s, and we can review their messages.
+          Workplace simulations are <strong>educational</strong> and use fictional
+          people and data. Taking part isn't employment, work experience or a job
+          application with any company named.
         </li>
         <li>
-          <strong>Speed tiers.</strong> When you ask for help you choose how
-          fast you need it. Each tier has a time within which we aim to match
-          you with a tutor, shown with the price before you send your request:
-          Flexible (within 72 hours), Priority (within 24 hours) and Urgent
-          (within 4 hours). Faster tiers cost more.
+          Certificates record that you completed an activity and passed its checks.
+          They aren't regulated qualifications and have no external accreditation.
         </li>
         <li>
-          <strong>Refunds.</strong> Sending a request doesn't charge you. If
-          you've paid and no tutor is matched within your tier's time, you'll
-          get a full refund, or you can choose to keep waiting. If something
-          goes wrong with a session, <HowToContact topic="tutoring" /> and we'll
-          put it right. This doesn't affect your legal rights as a consumer.
-        </li>
-        <li>
-          <strong>No contact outside the platform.</strong> All messages between
-          learners and tutors must stay on IlluminatED. Don't swap email
-          addresses, phone numbers or social media, and don't arrange to meet or
-          pay outside the site. Tutors who try to will be removed.
-        </li>
-        <li>
-          <strong>Your own work.</strong> Tutors won't write or mark assessed
-          coursework for you. Exam board rules say it must be your own.
+          Certificates must be earned with your own work. We may withdraw one that
+          wasn't.
         </li>
       </ul>
 
-      <h2 id="tiggy">Ask Tiggy (AI study helper)</h2>
+      <h2 id="ai">AI chat with city residents</h2>
       <ul>
         <li>
-          <strong>Tiggy is an AI, not a person or a teacher.</strong> Its
-          answers are generated by a computer model and can be wrong, out of
-          date or incomplete. Check anything important with your teacher, your
-          exam board's specification or our topic pages. Don't rely on Tiggy for
-          medical, legal or financial advice, or in an emergency.
+          Some residents of IllumWorld reply using an AI model. They are fictional
+          characters and can be wrong. Don't rely on them for medical, legal or
+          financial advice, or in an emergency.
         </li>
         <li>
-          <strong>Your own work.</strong> Tiggy won't write coursework, NEA or
-          other assessed work for you to hand in. Under the Joint Council for
-          Qualifications (JCQ) rules, work you submit must be your own, and
-          passing off AI-written work as yours is malpractice that can cost you
-          marks or the qualification. Tiggy can help you plan, understand the
-          task and improve your own drafts.
-        </li>
-        <li>
-          <strong>Daily limits.</strong> The free plan includes a set number of
-          messages a day, and Premium includes more. Limits reset at midnight UK
-          time. A message that's sent counts even if the answer fails part way
-          through. We may change the limits, the AI model or switch Ask Tiggy
-          off for maintenance.
-        </li>
-        <li>
-          <strong>Keep it safe.</strong> Don't share personal details with
-          Tiggy, and don't try to make it produce harmful, sexual or unsafe
-          content. If a message suggests someone may be at risk, Tiggy will show
-          where to get help and we record a safeguarding note (not the message
-          itself) for our moderators.
+          Don't share personal details in chat, and don't try to make it produce
+          harmful, sexual or unsafe content. There is a daily limit.
         </li>
       </ul>
 
       <h2 id="premium">Premium subscription</h2>
-<p>Illumship is the game’s name for benefits attached to your existing Premium subscription; it is not a second subscription. Benefits include removing contextual game adverts, access to exotic companion cards and unlimited local companion style previews. Tiggy AI retains its published daily allowance. Clout, simulated investments and collectible assets have no cash value and cannot be withdrawn or exchanged for money. Limited expansion purchase windows do not remove access to packs already owned.</p>
+<p>Illumship is the game’s name for benefits attached to your existing Premium subscription; it is not a second subscription. Benefits include removing contextual game adverts, access to exotic companion cards and unlimited local companion style previews.  Clout, simulated investments and collectible assets have no cash value and cannot be withdrawn or exchanged for money. Limited expansion purchase windows do not remove access to packs already owned.</p>
       <ul>
         <li>
-          <strong>What you get.</strong> Premium adds extra Ask Tiggy features,
-          as listed on the <Link href="/pricing">plans page</Link> when you
+          <strong>What you get.</strong> Premium adds the features listed on the <Link href="/pricing">plans page</Link> when you
           subscribe. Features marked "coming soon" aren't part of what you're
           paying for until they launch. Everything that's free on IlluminatED
           stays free.

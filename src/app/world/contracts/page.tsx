@@ -42,14 +42,14 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
     {front && <section className="mt-14" aria-labelledby="live-title">
       <h2 id="live-title" className="text-3xl">Live simulations</h2>
       <p className="site-soft mt-2 max-w-2xl leading-relaxed">A whole working day in about half an hour: messages from your team, real material, decisions and a written handover.</p>
-      <ul className="mt-6 grid gap-x-6 gap-y-7 md:grid-cols-2">{LIVE_SCENARIOS.map((s) => { const c = roleContract(s.role); return c && <li key={s.role}><Link href={`/world/contracts/${s.role}`} className="site-object group flex h-full flex-col p-5 transition-transform hover:-translate-y-0.5 sm:p-6">
-        <span className="flex items-center gap-4"><RoleLogo roleId={s.role} workplace={c.workplace} /><span className="min-w-0 flex-1"><h3 className="site-display text-2xl leading-tight font-bold">{c.title}</h3><span className="site-soft block">{c.workplace}</span></span><span className="site-display self-start text-2xl tabular-nums">{s.stages[0].clock}</span></span>
+      <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2">{LIVE_SCENARIOS.map((s) => { const c = roleContract(s.role); return c && <li key={s.role}><Link href={`/world/contracts/${s.role}`} className="site-object group flex h-full flex-col p-5 transition-transform hover:-translate-y-0.5 sm:p-6">
+        <span className="flex items-center gap-4"><RoleLogo roleId={s.role} workplace={c.workplace} /><span className="min-w-0 flex-1"><h3 className="site-display text-xl leading-tight font-bold sm:text-2xl">{c.title}</h3><span className="site-soft block">{c.workplace}</span></span><span className="site-display self-start text-2xl tabular-nums">{s.stages[0].clock}</span></span>
         <span className="mt-4 mb-5 block leading-relaxed">{s.premise}</span>
         <span className="mt-auto flex items-center justify-between border-t-2 border-[var(--site-rule)] pt-4 font-bold"><span>{s.stages.length} stages, about {scenarioMinutes(s)} minutes</span><ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden /></span>
       </Link></li>; })}</ul>
     </section>}
 
-    <section id="roles" className="mt-16 scroll-mt-28" aria-labelledby="roles-title">
+    <section id="roles" className="mt-16 min-w-0 scroll-mt-28" aria-labelledby="roles-title">
       <h2 id="roles-title" className="text-3xl">{district ? `Roles in ${district.name.replace(" District", "")}` : "Every role"}</h2>
       <nav aria-label="Districts" className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
         <Link href="/world/contracts#roles" aria-current={!district ? "page" : undefined} className="site-chip shrink-0">All districts</Link>
@@ -62,7 +62,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
         <button className="site-btn site-btn-primary">Find roles</button>
       </form>
       <p className="mt-8 font-bold" role="status">{matches.length} {matches.length === 1 ? "role" : "roles"}{pages > 1 ? `, page ${page} of ${pages}` : ""}</p>
-      {matches.length ? <ul className="mt-3 grid gap-x-12 md:grid-cols-2">{matches.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((course) => <li key={course.id} className="border-t-2 border-[var(--site-rule)]"><RoleRow contract={course} /></li>)}</ul>
+      {matches.length ? <ul className="mt-3 grid grid-cols-1 gap-x-12 md:grid-cols-2">{matches.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((course) => <li key={course.id} className="border-t-2 border-[var(--site-rule)]"><RoleRow contract={course} /></li>)}</ul>
         : <div className="mt-3 border-t-2 border-[var(--site-rule)] py-8"><p className="text-lg">No roles match that search. Try fewer words, or look across every district.</p><Link href="/world/contracts#roles" className="site-link mt-2">Show every role</Link></div>}
       {pages > 1 && <nav aria-label="Pages of roles" className="mt-8 flex gap-3">
         {page > 1 && <Link href={pageHref(page - 1)} className="site-btn">Previous page</Link>}

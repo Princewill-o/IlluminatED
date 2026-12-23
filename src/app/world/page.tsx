@@ -35,8 +35,8 @@ export default function IllumWorldHome() {
 
     <section className="site-wrap" aria-labelledby="things-title">
       <h2 id="things-title" className="site-h2">Things to do in the city</h2>
-      <ul className="mt-9 grid gap-x-8 gap-y-12 md:grid-cols-6">{THINGS.map((t, i) => <li key={t.title} className={i === 0 ? "md:col-span-6 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end lg:gap-8" : "md:col-span-3"}>
-        <Image src={t.src} alt={t.alt} width={1200} height={675} sizes={i === 0 ? "(min-width:1024px) 60vw, 95vw" : "(min-width:768px) 48vw, 95vw"} className="site-settle aspect-video w-full rounded-[1.125rem] object-cover" />
+      <ul className="mt-9 grid gap-x-8 gap-y-12 md:grid-cols-6">{THINGS.map((t, i) => <li key={t.title} className={i === 0 ? "site-settle md:col-span-6 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end lg:gap-8" : "site-settle md:col-span-3"}>
+        <Image src={t.src} alt={t.alt} width={1200} height={675} sizes={i === 0 ? "(min-width:1024px) 60vw, 95vw" : "(min-width:768px) 48vw, 95vw"} className="aspect-video w-full rounded-[1.125rem] object-cover" />
         <div className="mt-4"><h3 className="site-display text-2xl font-bold">{t.title}</h3><p className="site-soft mt-1.5 max-w-md text-lg leading-relaxed">{t.text}</p></div>
       </li>)}</ul>
     </section>

@@ -38,23 +38,23 @@ export default async function CreatorsPage() {
   const link = account?.profile ? `${siteOrigin()}/r/${account.profile.username}` : null;
 
   return (
-    <div className="container max-w-5xl pt-8 pb-16">
+    <div className="site-page site-wrap pt-12 lg:pt-16">
             <h1 className="mt-3 site-h1-sm">Post about IlluminatED. Get paid.</h1>
-      <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+      <p className="site-lead mt-5">
         Make short videos on TikTok, Instagram Reels, YouTube Shorts or Snapchat showing you trying a job or exploring the city in IllumWorld. Send us the link: we pay for every video we
         approve, and you earn 150 Clout for every new player who joins with your link.
       </p>
 
-      <ol className="mt-10 grid gap-4 md:grid-cols-3">
+      <ol className="mt-12 grid gap-x-10 gap-y-6 md:grid-cols-3">
         {[
           ["1", "Get your link", "Sign in and copy your personal link. Put it in your bio and captions."],
           ["2", "Post a video", "Film something real: a game run, a job shift or your room."],
           ["3", "Send it to us", "Submit the post link below. We review every video and email you about payment."],
         ].map(([n, t, d]) => (
-          <li key={n} className="rounded-3xl border bg-card p-6">
-            <span className="grid size-9 place-items-center rounded-full bg-primary font-black text-primary-foreground">{n}</span>
-            <p className="mt-4 text-lg font-bold">{t}</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{d}</p>
+          <li key={n} className="border-t-2 border-[var(--site-rule)] pt-5">
+            <span aria-hidden className="site-display text-3xl">{n}</span>
+            <h2 className="mt-2 text-2xl">{t}</h2>
+            <p className="site-soft mt-1.5 leading-relaxed">{d}</p>
           </li>
         ))}
       </ol>
@@ -78,10 +78,10 @@ export default async function CreatorsPage() {
             <SubmitVideo />
           </>
         ) : (
-          <div className="rounded-3xl border bg-card p-6 md:col-span-2">
+          <div className="site-object p-6 sm:p-8 md:col-span-2">
             <p className="text-xl font-bold">Sign in to get your link and submit videos</p>
             <p className="mt-2 text-muted-foreground">It's free. Your link uses your IlluminatED username, never your real name or email.</p>
-            <Link href="/sign-in?next=/creators" className="mt-5 inline-block rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">
+            <Link href="/sign-in?next=/creators" className="site-btn site-btn-primary mt-5">
               Sign in or join
             </Link>
           </div>
@@ -89,19 +89,19 @@ export default async function CreatorsPage() {
       </section>
 
       <section className="mt-14">
-        <h2 className="text-2xl font-bold">Video ideas that work</h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <h2 className="text-3xl">Video ideas that work</h2>
+        <ul className="mt-5 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
           {IDEAS.map(([t, d]) => (
-            <li key={t} className="rounded-2xl border bg-card p-5">
-              <p className="font-bold">{t}</p>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">{d}</p>
+            <li key={t} className="border-t-2 border-[var(--site-rule)] py-5">
+              <h3 className="text-lg font-bold">{t}</h3>
+              <p className="site-soft mt-1.5 leading-relaxed">{d}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="mt-14 rounded-3xl bg-secondary p-6 md:p-8">
-        <h2 className="text-2xl font-bold">The rules</h2>
+      <section className="mt-14 rounded-[1.125rem] bg-[var(--site-tint)] p-6 md:p-8">
+        <h2 className="text-3xl">The rules</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 leading-7">
           <li>Be honest. Show the real app and say what you actually think. No fake reviews or made-up results.</li>
           <li>
