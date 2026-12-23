@@ -101,9 +101,9 @@ export function dressCity(world: THREE.Group, map: WorldMap, h: { material: THRE
     still.box(x - 0.045, 0.1, z + 0.16, x + 0.045, 2.62, z + 0.25, "#2f3e4e");
     still.box(x - 0.09, 2.62, z + 0.115, x + 0.09, 2.78, z + 0.295, "#e8b84a");
     post.boards.forEach((b, i) => {
-      const y = 2.38 - i * 0.44, w = Math.min(3, 0.75 + b.text.length * 0.082);
-      still.box(x - w / 2 - 0.03, y - 0.2, z + 0.25, x + w / 2 + 0.03, y + 0.2, z + 0.3, "#ffffff");
-      const face = h.sign(b.text, { bg: AREA_COLOURS[b.name] ?? "#2457cb", fg: "#ffffff", w, h: 0.35 });
+      const y = 2.42 - i * 0.37, w = Math.min(2.5, 0.6 + b.text.length * 0.066);
+      still.box(x - w / 2 - 0.03, y - 0.165, z + 0.25, x + w / 2 + 0.03, y + 0.165, z + 0.3, "#ffffff");
+      const face = h.sign(b.text, { bg: AREA_COLOURS[b.name] ?? "#2457cb", fg: "#ffffff", w, h: 0.285 });
       face.position.set(x, y, z + 0.306);
       world.add(face);
     });

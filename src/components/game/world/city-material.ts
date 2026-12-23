@@ -50,8 +50,9 @@ export function cutawayShader(shader: THREE.WebGLProgramParametersWithUniforms) 
         // Compared on the player's depth plane, so the window keeps its size on screen.
         vec2 aside = -vCityView.xy * ( uSightline.z / max( 0.1, vCityView.z ) ) - uSightline.xy;
         float open = vCityPoint.y > 0.9 ? 1.0 - smoothstep( 0.9, 1.9, length( aside * vec2( 0.9, 1.0 ) ) ) : 0.0;
-        open = max( open, uSightline.w * smoothstep( 0.5, 0.9, vCityPoint.z - uStand.y ) );
-        open = max( open, 1.0 - smoothstep( 2.5, 4.5, vCityView.z ) );
+        open = max( open, max( 0.0, uSightline.w - 0.01 ) * smoothstep( 0.5, 0.9, vCityPoint.z - uStand.y ) );
+        // Foreground clutter (a road sign, a treetop) never sits between the lens and the street.
+        open = max( open, 1.0 - smoothstep( 0.4, 0.58, vCityView.z / uSightline.z ) );
         if ( open * 1.01 > fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
       }`);
 }

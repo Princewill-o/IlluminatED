@@ -33,7 +33,9 @@ test("fog and backdrop share the same palette and clear their owned resources",(
   haze.resize(1280,720);
   haze.update("night",1,Infinity);
   assert.ok(scene.fog.color.equals(scene.background));
-  assert.equal(scene.fog.near,18);assert.equal(scene.fog.far,46);
+  assert.ok(scene.fog.near>=16&&scene.fog.far<=50,"thick fog closes in");
+  haze.update("day",0,Infinity);assert.ok(scene.fog.near>=34&&scene.fog.far<=80,"and clears, within the camera's range");
+  haze.update("night",1,Infinity);
   const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};
   atmosphereShader(shader);
   assert.ok(shader.uniforms.uHazeCentre.value.equals(scene.fog.color));

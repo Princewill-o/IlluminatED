@@ -18,7 +18,7 @@ test("graphics retain lighting and materials within a bounded rendering budget",
     assert.equal(high.postProcessing, true);
     assert.equal(high.environment, true);
     assert.equal(high.bloom, true);
-    assert.equal(high.samples, 0);
+    assert.equal(high.samples, 4, "edges are smoothed by samples, not by a blur filter");
     assert.equal(high.ambientOcclusion, true);
     assert.equal(high.occlusionSamples, 12);
     assert.equal(high.depthOfField, false);
@@ -35,7 +35,16 @@ test("desktop and touch start sharp without unbounded supersampling",()=>{
  for(const maximum of [.5,.75,NaN]){
   const adapt=adaptivePixelRatio(maximum);let ratio=adapt(0);
   for(let now=50;now<20000;now+=50)ratio=adapt(now);
-  assert.equal(ratio,.75);
+  assert.equal(ratio,.85);
+ }
+});
+test("every tier keeps its shadows; the lighter ones skip the off-screen passes entirely",()=>{
+ for(const tier of ["balanced","performance"]){
+  const profile=visualProfile(2,false,tier);
+  assert.equal(profile.shadows,true);
+  assert.equal(profile.postProcessing,false,"drawn straight to the screen: nothing to copy, nothing to blur");
+  assert.equal(profile.msaa,true);
+  assert.equal(profile.liveShadows,false,"the shadow map is kept, not redrawn each frame");
  }
 });
 test("legacy preferences retain the art profile and adaptation ignores invalid or suspended frames",()=>{
