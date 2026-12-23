@@ -11,7 +11,7 @@ import { buildCharacter, type Character3D } from "./char3d";
 import { blockyThumbnail } from "@/game/core/adventurers";
 import type { Avatar } from "@/game/core/cosmetics";
 
-export type CharacterAnimation = "idle" | "walk" | "run" | "jump" | "fall" | "wave" | "punch" | "death" | "cheer" | "dance";
+export type CharacterAnimation = "idle" | "walk" | "run" | "jump" | "wave" | "cheer" | "dance" | "look" | "climb";
 
 /**
  * The Locker stage: your exact 3D character (same model as in the world),
@@ -23,12 +23,15 @@ export function Character3DPreview({
   facing,
   className,
   workplaceLogo = null,
+  focus = "full",
 }: {
   avatar: Avatar;
   clip: CharacterAnimation;
   facing: "S" | "N" | "E" | "W";
   className?: string;
   workplaceLogo?: string | null;
+  /** Moves the camera in to the head while you change hair and faces. */
+  focus?: "full" | "head";
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -39,8 +42,15 @@ export function Character3DPreview({
     spin: number;
     drag: number | null;
     clip: string;
-  }>({ char: null, spin: 0, drag: null, clip });
+    focus: "full" | "head";
+    /** 1 = just changed something: a little hop of the turntable. */
+    pop: number;
+    /** A new character needs its clip started. */
+    fresh: boolean;
+    stage: THREE.Group | null;
+  }>({ char: null, spin: 0, drag: null, clip, focus, pop: 0, fresh: false, stage: null });
   state.current.clip = clip;
+  state.current.focus = focus;
   const key = JSON.stringify(avatar);
 
   useEffect(() => {
@@ -52,7 +62,7 @@ export function Character3DPreview({
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    setReady(false); setFailed(false);
+    setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
     catch { setFailed(true); return; }
@@ -80,20 +90,10 @@ export function Character3DPreview({
     scene.add(floor);
     const turntable = new THREE.Group();
     scene.add(turntable);
-    let alive = true;
     const previewState = state.current;
-    previewState.char = null;
-    let loadedCharacter: Character3D | null = null;
-    void buildCharacter(JSON.parse(key) as Avatar, 1.25, workplaceLogo).then(
-      (c) => {
-        if (!alive) { c.dispose(); return; }
-        turntable.add(c.object);
-        loadedCharacter = c;
-        state.current.char = c;
-        setReady(true);
-      },
-      () => { if (alive) setFailed(true); },
-    );
+    previewState.stage = turntable;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const eye = new THREE.Vector3(0, 1.0, 4.3), look = new THREE.Vector3(0, 0.64, 0), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3();
     const fit = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
@@ -128,12 +128,20 @@ export function Character3DPreview({
       const st = state.current;
       if (st.char) {
         const want = st.clip;
-        if (want !== played) {
+        if (want !== played || st.fresh) {
+          st.fresh = false;
           st.char.play(want);
           played = want;
         }
-        st.char.update(dt, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        st.char.update(dt, still.matches);
       }
+      // Lean in for hair and faces, step back for clothes.
+      if (st.focus === "head") { wantEye.set(0, 1.08, 1.75); wantLook.set(0, 1.0, 0); } else { wantEye.set(0, 1.0, 4.3); wantLook.set(0, 0.64, 0); }
+      const ease = still.matches ? 1 : 1 - Math.exp(-dt * 7);
+      camera.position.copy(eye.lerp(wantEye, ease)); camera.lookAt(look.lerp(wantLook, ease));
+      st.pop = Math.max(0, st.pop - dt * 3.2);
+      const hop = still.matches ? 0 : Math.sin(st.pop * Math.PI);
+      turntable.scale.set(1 + hop * 0.04, 1 - hop * 0.05, 1 + hop * 0.04);
       turntable.rotation.y +=
         (st.spin - turntable.rotation.y) * Math.min(1, dt * 8);
       renderer.render(scene, camera);
@@ -141,9 +149,9 @@ export function Character3DPreview({
     };
     raf = requestAnimationFrame(frame);
     return () => {
-      alive = false;
-      loadedCharacter?.dispose();
-      if (previewState.char === loadedCharacter) previewState.char = null;
+      previewState.char?.dispose();
+      previewState.char = null;
+      previewState.stage = null;
       floor.geometry.dispose(); floor.material.dispose();
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -156,6 +164,24 @@ export function Character3DPreview({
       renderer.forceContextLoss();
       el.removeChild(renderer.domElement);
     };
+  }, [retry]);
+
+  // Changing clothes swaps the character on the stage; the renderer stays, so it is instant.
+  useEffect(() => {
+    let alive = true;
+    const st = state.current;
+    buildCharacter(JSON.parse(key) as Avatar, 1.25, workplaceLogo).then(
+      (c) => {
+        if (!alive || !st.stage) { c.dispose(); return; }
+        st.char?.dispose();
+        st.stage.add(c.object);
+        if (st.char) st.pop = 1;
+        st.char = c; st.fresh = true;
+        setReady(true);
+      },
+      () => { if (alive) setFailed(true); },
+    );
+    return () => { alive = false; };
   }, [key, workplaceLogo, retry]);
 
   return (

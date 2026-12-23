@@ -3134,7 +3134,7 @@ export function World3D({
       bodies.add(b);
       const loadBody = async () => {
         if (disposed || removed) return;
-        const c = await buildCharacter(a, playerHeight, logo, { outfit: !ambient || budget.outfits });
+        const c = await buildCharacter(a, playerHeight, logo, { outfit: !ambient || budget.outfits, scene: "world" });
         if (disposed || removed) { c.dispose(); return; }
         c.object.traverse(node => { const mm = (node as THREE.Mesh).material; if (mm) (Array.isArray(mm) ? mm : [mm]).forEach(x => { x.userData.weatherProof = true; }); });
         bendAll(c.object);
@@ -5057,7 +5057,7 @@ export function World3D({
         body.root.rotation.y = heading;
         body.root.position.set(cycle.position.x - Math.sin(heading) * 0.19, 0, cycle.position.z - Math.cos(heading) * 0.19);
         body.root.updateMatrixWorld(true);
-        const hip = body.char.object.getObjectByName("torso");
+        const hip = body.char.object.getObjectByName("Hips");
         if (hip) body.root.position.y += cycle.position.y + 0.66 - hip.getWorldPosition(new THREE.Vector3()).y;
         cycle.traverse(o => { if (o.userData.bikeWheel) o.rotation.z = moving ? -phase : o.rotation.z; });
       };

@@ -9,8 +9,8 @@ import { ADVENTURERS } from "@/game/core/adventurers";
 import { BLOCKY_OUTFITS } from "@/game/core/blocky-outfits";
 import { CHARACTER_STYLES } from "@/game/core/character-styles";
 import { look, type Avatar } from "@/game/core/cosmetics";
-import { characterPreset } from "@/game/core/creative-looks";
 import { HEROES } from "@/game/core/heroes";
+import { characterPreset } from "@/game/core/people-looks";
 
 /** ?set=residents | players, &clip=walk, &bg=white for transparent-style renders. */
 const PLAYERS: Partial<Avatar>[] = [
@@ -56,7 +56,7 @@ export function CharacterLineup() {
     const turn = Number(params.get("turn") ?? 0);
     void Promise.all(list.map((a, i) => buildCharacter(a, 1.22).then((c) => {
       if (stop) { c.dispose(); return; }
-      c.object.position.x = (i - (list.length - 1) / 2) * 0.95;
+      c.object.position.x = (i - (list.length - 1) / 2) * 0.8;
       c.object.rotation.y = turn;
       scene.add(c.object); c.play(clip); chars.push(c);
     }))).then(() => { (window as unknown as { __ready: boolean }).__ready = true; });
@@ -72,7 +72,7 @@ export function CharacterLineup() {
     loop();
     return () => { stop = true; chars.forEach((c) => c.dispose()); renderer.dispose(); el.innerHTML = ""; };
   }, []);
-  return <div ref={ref} className="h-[100svh] w-full" />;
+  return <div ref={ref} className="fixed inset-0 z-50" />;
 }
 
 /**

@@ -1,6 +1,5 @@
-import PRESET_MANIFEST from "../../../public/world3d/blocky-characters/presets/manifest.json";
-/** Supplied CC0 Blocky collection plus original Blender-built derivatives. */
-export const BLOCKY_BASE = "/world3d/blocky-characters";
+import PRESET_MANIFEST from "./character-presets.json";
+/** Ready-made characters: quick starting points for the Locker, built from the people kit. */
 export const SUPPLIED_ADVENTURERS = [
   { id: "head-blocky-hero", name: "City Hero", file: "blocky_01_hero", style: "blocky", description: "A bright, blocky everyday adventurer." },
   { id: "head-blocky-knight", name: "Knight", file: "blocky_03_knight", style: "blocky", description: "A cheerful block-built knight." },
@@ -23,5 +22,5 @@ export const BLENDER_PRESETS = PRESET_MANIFEST.presets;
 export const ADVENTURERS = [...SUPPLIED_ADVENTURERS, ...BLENDER_PRESETS];
 /** Legacy or unknown character choices always resolve to the supplied City Hero. */
 export const adventurerFor = (head: string | undefined) => ADVENTURERS.find(m => m.id === (head === "head-blocky-princess-rose" ? "head-blocky-classic-princess" : head)) ?? ADVENTURERS[0];
-/** The Locker picture of a character, rendered from the creative kit. */
-export const blockyThumbnail = (head: string | undefined) => `/world3d/creative-characters/thumbs/${adventurerFor(head).id}.webp`;
+/** The Locker picture of a character, rendered from the people kit. */
+export const blockyThumbnail = (head: string | undefined) => `/world3d/people/thumbs/${adventurerFor(head).id}.webp`;

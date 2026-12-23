@@ -15,9 +15,9 @@ import { play, soundOn } from "./sound";
 import { buyItem, saveAvatar } from "@/app/games/actions";
 import { notifyPlayerChanged } from "@/components/app/app-shell";
 import { usePass } from "@/components/game/season/pass-store";
-import { ADVENTURERS, BLENDER_PRESETS, adventurerFor } from "@/game/core/adventurers";
+import { ADVENTURERS, BLENDER_PRESETS } from "@/game/core/adventurers";
 import { PREVIEW_AVATAR_KEY, PREVIEW_AVATAR_EVENT, normaliseBlockyAvatar } from "@/game/core/blocky-customization";
-import { BLOCKY_OUTFITS, blockyOutfitFor, blockyPieceOutfit, outfitPerks } from "@/game/core/blocky-outfits";
+import { BLOCKY_OUTFITS, blockyPieceOutfit, outfitPerks } from "@/game/core/blocky-outfits";
 import { CHARACTER_STYLES, applyCharacterStyle, stylesForCharacter, type StyleCollection } from "@/game/core/character-styles";
 import { BRANDS } from "@/game/core/chibi-looks";
 import { companyById } from "@/game/core/companies";
@@ -33,8 +33,8 @@ import {
   look,
   unlockLabel,
 } from "@/game/core/cosmetics";
-import { characterPreset, kitThumb } from "@/game/core/creative-looks";
 import { outfitColours } from "@/game/core/outfits";
+import { characterPreset, kitThumb } from "@/game/core/people-looks";
 import { cn } from "@/lib/utils";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
@@ -43,19 +43,18 @@ const HEAD_SLOTS = new Set<Slot>(["head", "eyes", "brows", "mouth", "extras", "h
 const COLOUR_SLOTS = new Set<Slot>(["skin", "hairColor", "topColor", "bottomColor", "shoesColor"]);
 const PAIRED: Partial<Record<Slot, Slot>> = { hair: "hairColor", top: "topColor", bottom: "bottomColor", shoes: "shoesColor" };
 
-/** Only controls that affect the supplied character meshes are offered. */
-const SLOT_GROUPS: {group:string;slots:{slot:Slot;label:string}[]}[]=[
- {group:'Character presets',slots:[{slot:'head',label:'Preset character'}]},
- {group:'Character',slots:[{slot:'head',label:'Character'}]},
- {group:'Styled looks',slots:[{slot:'top',label:'Outfit presets'}]},
- {group:'Colours',slots:[{slot:'topColor',label:'Outfit'},{slot:'bottomColor',label:'Legwear'},{slot:'shoesColor',label:'Footwear'}]},
- {group:'Wardrobe',slots:[{slot:'top',label:'Outfit sets'},{slot:'cape',label:'Capes'},{slot:'brand',label:'Labels'}]},
- {group:'Accessories',slots:[{slot:'hat',label:'Headwear'},{slot:'face',label:'Eyewear'},{slot:'held',label:'Equipment'}]},
- {group:'Companion',slots:[{slot:'pet',label:'Companion'}]},
+/** Every control changes something you can see on the 3D character. */
+const SLOT_GROUPS: { group: string; slots: { slot: Slot; label: string }[] }[] = [
+  { group: "You", slots: [{ slot: "body", label: "Build" }, { slot: "skin", label: "Skin tone" }, { slot: "hair", label: "Hair" }] },
+  { group: "Face", slots: [{ slot: "eyes", label: "Eyes" }, { slot: "brows", label: "Brows" }, { slot: "mouth", label: "Mouth" }, { slot: "extras", label: "Details" }, { slot: "face", label: "Glasses" }] },
+  { group: "Clothes", slots: [{ slot: "top", label: "Tops" }, { slot: "bottom", label: "Bottoms" }, { slot: "shoes", label: "Shoes" }] },
+  { group: "Outfits", slots: [{ slot: "top", label: "Outfits" }] },
+  { group: "Extras", slots: [{ slot: "hat", label: "Headwear" }, { slot: "held", label: "Carry" }, { slot: "cape", label: "Capes" }, { slot: "brand", label: "Labels" }, { slot: "pet", label: "Pets" }] },
+  { group: "Ready-made", slots: [{ slot: "head", label: "Characters" }] },
 ];
 const MODEL_IDS=new Set<string>(ADVENTURERS.map(m=>m.id));
-const allowed=(slot:Slot,id:string)=>(slot!=='head'||MODEL_IDS.has(id))&&(slot!=='top'||id==='top-tee'||!!blockyOutfitFor(id));
-const clothingName=(id:string,fallback:string)=>id==='top-tee'?'Original character outfit':fallback;
+const allowed=(slot:Slot,id:string)=>slot!=='head'||MODEL_IDS.has(id);
+const clothingName=(_id:string,fallback:string)=>fallback;
 const setName = (id: string) => SETS[id] ?? (companyById(id) ? `${companyById(id)!.name} uniform` : id);
 
 export function Locker({
@@ -81,11 +80,9 @@ export function Locker({
   const [owned, setOwned] = useState(() => new Set(initialOwned));
   const [clout, setClout] = useState(initialClout);
   const [group, setGroup] = useState(SLOT_GROUPS[0].group);
-  const [slot, setSlot] = useState<Slot>("head");
+  const [slot, setSlot] = useState<Slot>("body");
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const [collection, setCollection] = useState<'all'|'current'|'classic'>('all');
-  const model = adventurerFor(avatar.head);
   const [outfitFamily,setOutfitFamily]=useState('all');
   const [presetCollection,setPresetCollection]=useState('all');
   const [styleCollection, setStyleCollection] = useState<StyleCollection | 'all'>('all');
@@ -166,7 +163,9 @@ export function Locker({
     });
 
   const slots = SLOT_GROUPS.find((g) => g.group === group)!.slots;
-  const items = COSMETICS.filter((c) => c.slot === slot && allowed(slot,c.id) && (slot!=='head'||(group==='Character presets'?c.id.startsWith('head-preset-'):!c.id.startsWith('head-preset-'))) && (slot !== 'head' || group === 'Character presets' || collection === 'all' || c.id.includes('-classic-') === (collection === 'classic')) && (group !== 'Character presets' || presetCollection === 'all' || BLENDER_PRESETS.find(preset=>preset.id===c.id)?.collection === presetCollection) && (!['top','bottom','shoes'].includes(slot)||outfitFamily==='all'||blockyPieceOutfit(c.id)?.family===outfitFamily));
+  const items = COSMETICS.filter((c) => c.slot === slot && allowed(slot, c.id)
+    && (slot !== "head" || (!c.id.includes("-classic-") && (presetCollection === "all" || BLENDER_PRESETS.find((preset) => preset.id === c.id)?.collection === presetCollection)))
+    && (!["top", "bottom", "shoes"].includes(slot) || outfitFamily === "all" || (outfitFamily === "classics" ? !blockyPieceOutfit(c.id) : blockyPieceOutfit(c.id)?.family === outfitFamily)));
   const headView = HEAD_SLOTS.has(slot);
 
   return (
@@ -175,7 +174,7 @@ export function Locker({
       <div className="lg:sticky lg:top-6 lg:self-start">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#8fb4ff] to-[#dde8fd] px-6 pt-8 pb-3 dark:from-[#1b2c48] dark:to-[#14223a]">
           <span aria-hidden className="absolute inset-x-10 bottom-6 h-6 rounded-[50%] bg-black/15" />
-          <Character3DPreview avatar={avatar} facing={facing} clip={clip} className="relative mx-auto h-[300px] w-full" />
+          <Character3DPreview avatar={avatar} facing={facing} clip={clip} focus={group === "Face" || slot === "hair" || slot === "hat" ? "head" : "full"} className="relative mx-auto h-[340px] w-full" />
           <div className="absolute bottom-3 left-3 flex gap-1.5">
             <button type="button" onClick={turn} aria-label="Turn around" title="Turn around" className="jelly grid size-11 place-items-center rounded-full bg-white/90 text-[#0d1726] active:scale-95">
               <RotateCw className="size-4" aria-hidden />
@@ -207,7 +206,7 @@ export function Locker({
           <label className="absolute bottom-3 right-3">
             <span className="sr-only">Preview character animation</span>
             <select value={clip} onChange={(event)=>setClip(event.target.value as CharacterAnimation)} className="max-w-36 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-[#0d1726] shadow" aria-label="Preview character animation">
-              {(["idle","walk","run","jump","fall","wave","punch","cheer","dance","death"] as const).map((animation)=><option key={animation} value={animation}>{animation[0].toUpperCase()+animation.slice(1)}</option>)}
+              {(["idle","walk","run","jump","wave","cheer","dance","look","climb"] as const).map((animation)=><option key={animation} value={animation}>{animation[0].toUpperCase()+animation.slice(1)}</option>)}
             </select>
           </label>
           <button
@@ -220,8 +219,7 @@ export function Locker({
         </div>
         <div className="mt-4 text-center">
           <p className="text-xs font-black uppercase tracking-[.2em] text-muted-foreground">Your character</p>
-          <h2 className="mt-1 text-2xl font-black">{model.name}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{model.description}</p>
+          <h2 className="mt-1 text-2xl font-black">{dirty ? "New look" : "Looking good"}</h2>
           <p className="mt-2 text-xs font-bold text-ink-mint">{outfitPerks(avatar.top).label}</p>
           {!localPreview && <p className="mt-3 text-xl font-black text-ink-sun">{fmt(clout)} Clout</p>}
         </div>
@@ -305,21 +303,19 @@ export function Locker({
           </div>
         )}
 
-        {group === "Character presets" && <section className="mt-5 rounded-2xl border border-border bg-card p-4" aria-label="100 character presets"><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">IlluminatED Originals</p><h3 className="mt-1 text-2xl font-black">100 new character presets</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Ten character collections, sculpted hair and headwear silhouettes, varied skin tones and complete coordinated outfits. Each character comes ready to walk, run, wave and customise.</p><p className="mt-2 text-xs text-muted-foreground">Choose a preset below, then change its clothes and accessories. Apply or save to use it in the game.</p><label className="mt-4 block text-sm font-bold">Preset collection<select value={presetCollection} onChange={event=>setPresetCollection(event.target.value)} className="mt-2 block w-full rounded-xl border border-border bg-background px-3 py-2"><option value="all">All 100 presets</option>{[...new Set(BLENDER_PRESETS.map(preset=>preset.collection))].map(name=><option key={name} value={name}>{name}</option>)}</select></label></section>}
-        {group === "Character" && <div className="mt-5 rounded-2xl border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">The Blocky collection</p><h3 className="mt-1 text-lg font-black">16 source designs. Make one yours.</h3></div>
-            <div className="flex gap-1 rounded-full bg-secondary p-1" aria-label="Character collection">
-              {([['all','All'],['current','Current'],['classic','Classic']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={collection===value} onClick={()=>setCollection(value)} className={cn('rounded-full px-3 py-2 text-xs font-bold',collection===value?'bg-primary text-primary-foreground':'hover:bg-accent')}>{label}</button>)}
-            </div>
-          </div>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Keep the character&apos;s original face and hair, then choose a custom outfit, colours, cape and equipment.</p>
-          <button type="button" onClick={() => { setGroup('Styled looks'); setSlot('top'); }} className="mt-3 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">See outfit presets →</button>
-        </div>}
-        {group === 'Styled looks' && <section className="mt-5" aria-label="Character styled looks">
+        {group === "Ready-made" && <section className="mt-5 rounded-2xl border border-border bg-card p-4" aria-label="Ready-made characters">
+          <h3 className="text-xl font-black">Start from a ready-made character</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Pick one to set the hair, skin tone and outfit in one tap, then change anything you like.</p>
+          <label className="mt-3 block text-sm font-bold">Collection
+            <select value={presetCollection} onChange={(event) => setPresetCollection(event.target.value)} className="ml-3 min-h-11 rounded-full border border-border bg-background px-4 py-2">
+              <option value="all">Everyone</option>
+              {[...new Set(BLENDER_PRESETS.map((preset) => preset.collection))].map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+        </section>}
+        {group === "Outfits" && <section className="mt-5" aria-label="Character styled looks">
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Outfit presets</p>
-            <h3 className="mt-1 text-xl font-black">{CHARACTER_STYLES.length} ready-made outfits</h3>
+                        <h3 className="mt-1 text-xl font-black">{CHARACTER_STYLES.length} ready-made outfits</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Whole outfits in one tap: everyday, school, work, weekend and weather. Try one on, then {localPreview ? 'Apply to local game' : 'Save outfit'} when you&apos;re ready, or change any piece after.</p>
             <p className="mt-2 text-xs text-muted-foreground">Only your clothes change: your character, build, skin, hair and companion stay yours. Every piece is free.</p>
             <div className="mt-4 flex flex-wrap gap-2" aria-label="Look collections">
@@ -347,18 +343,17 @@ export function Locker({
             })}
           </ul>
         </section>}
-        {(slot === 'top' || slot === 'bottom' || slot === 'shoes') && group !== 'Styled looks' && <section className="mt-4 rounded-2xl border border-border bg-card p-4">
-          <h3 className="text-lg font-black">360-piece wardrobe</h3>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">120 tops, 120 bottoms and 120 pairs of shoes in 12 styles and 10 palettes. Mix any top with any bottoms and shoes (pick them in the Bottoms and Shoes tabs), then dye them in the colour tabs. Uniforms are costumes; they do not grant powers or authority.</p>
+        {(slot === 'top' || slot === 'bottom' || slot === 'shoes') && group !== "Outfits" && <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <h3 className="text-lg font-black">Mix and match</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Any top goes with any bottoms and shoes. Pick a piece, then a colour. Uniforms are costumes: they don&apos;t give you powers.</p>
           <label className="mt-3 block text-xs font-bold">Clothing style
             <select aria-label="Clothing style" value={outfitFamily} onChange={e=>setOutfitFamily(e.target.value)} className="ml-3 rounded-full border border-border bg-background px-3 py-2">
-              <option value="all">All styles</option>{[...new Set(BLOCKY_OUTFITS.map(o=>o.family))].map(family=><option key={family} value={family}>{family[0].toUpperCase()+family.slice(1)}</option>)}
+              <option value="all">All styles</option><option value="classics">Classics</option>{[...new Set(BLOCKY_OUTFITS.map(o=>o.family))].map(family=><option key={family} value={family}>{family[0].toUpperCase()+family.slice(1)}</option>)}
             </select>
           </label>
         </section>}
-        {group === 'Colours' && <p className="mt-4 text-sm leading-6 text-muted-foreground">Choose Original to keep the character&apos;s own palette, or try a new colour below.</p>}
 
-        {group !== 'Styled looks' && (COLOUR_SLOTS.has(slot) || PAIRED[slot]) && (
+        {group !== "Outfits" && (COLOUR_SLOTS.has(slot) || PAIRED[slot]) && (
           <Swatches
             label={COLOUR_SLOTS.has(slot) ? (SLOTS.find((x) => x.slot === slot)?.label ?? "Colour") : "Colour"}
             items={COSMETICS.filter((c) => c.slot === (COLOUR_SLOTS.has(slot) ? slot : PAIRED[slot]))}
@@ -367,7 +362,7 @@ export function Locker({
           />
         )}
 
-        {group !== 'Styled looks' && !COLOUR_SLOTS.has(slot) && (
+        {group !== "Outfits" && !COLOUR_SLOTS.has(slot) && (
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" role="tabpanel">
           {items.map((item) => {
             const mine = has(item);
@@ -398,7 +393,7 @@ export function Locker({
                       <PieceIcon slot={item.slot} colour={item.color ?? outfit.pants} accent={outfit.accent} label={item.name} />
                     ) : outfit ? (
                       <Image src={kitThumb(outfit.id)} alt={`${item.name}`} width={152} height={152} className="size-[152px] object-contain" />
-                    ) : item.id==='top-tee' ? <CharacterPickerThumb avatar={preview} size={152} label="Original character outfit" /> : ['top','bottom','shoes'].includes(item.slot) ? (
+                    ) : ['top','bottom','shoes'].includes(item.slot) ? (
                       <AvatarFigure avatar={preview} still size={152} showPet={false} title={clothingName(item.id,item.name)} />
                     ) : item.slot === "brand" ? (
                       BRANDS[item.id] ? (
@@ -422,10 +417,9 @@ export function Locker({
                       />
                     )}
                   </div>
-                  <p className="mt-2 text-sm leading-tight font-bold">{item.id==="hat-none"?"Original headwear":clothingName(item.id,item.name)}</p>
+                  <p className="mt-2 text-sm leading-tight font-bold">{clothingName(item.id, item.name)}</p>
                   {outfit && <><p className="mt-1 text-xs text-muted-foreground">{outfit.description}</p><p className="mt-1 text-[11px] font-bold text-ink-mint">{outfitPerks(item.id).label}</p></>}
-                  {item.slot === 'head' && <p className="mt-1 text-xs text-muted-foreground">{item.id.startsWith('head-preset-')?'Original preset':item.id.includes('-classic-')?'Classic design':'Current design'} · 10 animations</p>}
-                  {item.set && <p className="mt-0.5 text-[11px] text-muted-foreground">{setName(item.set)}</p>}
+                                    {item.set && <p className="mt-0.5 text-[11px] text-muted-foreground">{setName(item.set)}</p>}
                   <div className="mt-auto pt-2">
                     {wearing ? (
                       <span className="block rounded-full bg-[#f2d9a6] py-1.5 text-center text-xs font-black text-[#0d1726]">Wearing ✓</span>

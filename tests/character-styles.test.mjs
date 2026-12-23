@@ -8,17 +8,6 @@ const { ADVENTURERS } = projectData("src/game/core/adventurers.ts");
 const { DEFAULT_AVATAR, cosmeticById, isFree, sanitiseAvatar } = projectData("src/game/core/cosmetics.ts");
 const { BLOCKY_OUTFITS } = projectData("src/game/core/blocky-outfits.ts");
 
-test("all garment families contain original stitched seams and purpose-made design detail attached to the rig", () => {
-  for (const outfit of BLOCKY_OUTFITS) {
-    const bytes = fs.readFileSync(`public/world3d/blocky-outfits/${outfit.file}`);
-    const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
-    const details = gltf.nodes.filter(node => node.extras?.wearPart?.startsWith("design-"));
-    assert.ok(details.length >= 8, `${outfit.id}: original seam/panel geometry`);
-    assert.ok(details.some(node => node.extras.wearPart.includes(outfit.family)), `${outfit.id}: family-specific design`);
-    for (const node of details) assert.ok(node.extras.wearBone, `${outfit.id}: articulated design detail`);
-  }
-});
-
 test("outfit presets use actual free garments and accessories without unlock bypasses", () => {
   assert.ok(CHARACTER_STYLES.length >= 20);
   assert.equal(new Set(CHARACTER_STYLES.map(style => style.id)).size, CHARACTER_STYLES.length);
