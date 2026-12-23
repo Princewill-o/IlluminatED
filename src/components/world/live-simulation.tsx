@@ -97,6 +97,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | { error: string; signIn?: boolean }>("idle");
   const feed = useRef<HTMLOListElement>(null);
   const taskTitle = useRef<HTMLHeadingElement>(null);
+  const stageTitle = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const people = useMemo(() => new Map(scenario.people.map(x => [x.id, x])), [scenario]);
   const total = scenarioMinutes(scenario);
@@ -105,7 +106,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
   useEffect(() => { save(scenario, p); }, [scenario, p]);
   useEffect(() => { if (p.feed.length > scenario.stages[0].messages.length) feed.current?.scrollTo({ top: feed.current.scrollHeight }); }, [p.feed.length, scenario]);
   // After an answer is accepted, take keyboard and screen reader users to the next task.
-  useEffect(() => { if (moved.current) { moved.current = false; taskTitle.current?.focus(); } }, [p.stage, p.task]);
+  useEffect(() => { if (moved.current) { moved.current = false; (p.task === 0 ? stageTitle : taskTitle).current?.focus(); } }, [p.stage, p.task]);
   useEffect(() => {
     if (p.done) return;
     const id = window.setInterval(() => { if (document.visibilityState === "visible") setP(prev => ({ ...prev, activeMs: prev.activeMs + 15000 })); }, 15000);
@@ -198,7 +199,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
       return { skill, firstTime, total: ts.length, retried: ts.filter(t => (p.attempts[t.id] ?? 1) > 1) };
     });
     return <div>{header}{stepper}
-      <section className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="debrief-title"><div>
+      <section className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="debrief-title"><div>
         <h2 id="debrief-title" className="site-h2">That’s your day done</h2>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed">{scenario.debrief}</p>
         <p className="site-soft mt-3 text-sm">You spent about {Math.max(1, mins(p.activeMs))} {Math.max(1, mins(p.activeMs)) === 1 ? "minute" : "minutes"}. The estimate is {total} minutes.</p>
@@ -227,7 +228,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
   }
 
   return <div>{header}{stepper}
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)]">
+    <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)]">
       <section className={`${frame} flex max-h-[24rem] flex-col lg:sticky lg:top-28 lg:max-h-[calc(100dvh-9rem)]`} aria-labelledby="feed-title">
         <h2 id="feed-title" className="border-b-2 border-[var(--site-rule)] px-5 py-3 text-lg">Messages</h2>
         <ol ref={feed} tabIndex={0} aria-label="Messages" className="flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-b-2xl p-4 sm:p-5" aria-live="polite">{p.feed.map((f, i) => f.by === "clock"
@@ -241,9 +242,9 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
           </li>)}</ol>
       </section>
 
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <section aria-labelledby="stage-title">
-          <h2 id="stage-title" className="text-2xl sm:text-3xl">{stage.title}</h2>
+          <h2 id="stage-title" ref={stageTitle} tabIndex={-1} className="scroll-mt-28 !outline-none text-2xl sm:text-3xl">{stage.title}</h2>
           <p className="site-soft mt-2 leading-relaxed"><span className="font-bold">In the real job: </span>{stage.realWorld}</p>
           {stage.artefacts.length > 0 && <div className={`${frame} mt-5 p-3 sm:p-4`}>
             <div role="tablist" aria-label="Work material" className="flex flex-wrap gap-2">{stage.artefacts.map(a => <button key={a.id} role="tab" type="button" aria-selected={activeTab === a.id} onClick={() => setTab(a.id)} className={`min-h-11 rounded-xl border-2 px-3.5 text-left text-sm font-bold ${activeTab === a.id ? "border-[#1d1a4a] bg-[#1d1a4a] text-white dark:border-violet-300 dark:bg-violet-300 dark:text-[#1d1a4a]" : "border-[color-mix(in_srgb,var(--site-ink)_30%,transparent)] hover:bg-[var(--site-tint)]"}`}>{a.title}</button>)}</div>
@@ -254,7 +255,7 @@ export function LiveSimulation({ scenario, workplace, title, signInHref, logo }:
         {task && <section className={`${frame} p-4 sm:p-6`} aria-labelledby="task-title">
           {lastReply?.tone === "good" && <p key={p.feed.length} className="sim-arrive mb-5 rounded-xl bg-emerald-100 p-3 leading-relaxed text-emerald-950 lg:hidden dark:bg-emerald-400/20 dark:text-emerald-50"><span className="font-bold">{people.get(lastReply.by)?.name}: </span>{lastReply.text}</p>}
           <p className="site-soft text-sm">Task {tasksDone + 1} of {taskCount}. Skill: {task.skill.toLowerCase()}</p>
-          <h3 id="task-title" ref={taskTitle} tabIndex={-1} className="site-h3 mt-1 !outline-none">{task.prompt}</h3>
+          <h3 id="task-title" ref={taskTitle} tabIndex={-1} className="site-h3 mt-1 scroll-mt-32 !outline-none">{task.prompt}</h3>
           <div className="mt-4"><TaskInput key={task.id} task={task} value={draft} onChange={v => { setDraft(v); setResult(null); }} /></div>
           {result && !result.ok && <div role="alert" className="sim-arrive mt-4 rounded-xl bg-[#fff0bf] p-4 text-[#1d1a4a] dark:bg-amber-400/20 dark:text-amber-50">
             <p className="font-bold">Not quite. Have another go.</p>

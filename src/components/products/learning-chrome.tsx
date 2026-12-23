@@ -96,7 +96,7 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
     logo={product ? <><span className="hidden min-[480px]:inline-flex"><ProductBrand product={product.id} /></span><span className="min-[480px]:hidden"><ProductBrand product={product.id} compact /></span></> : <Logo wordmarkClassName="max-[480px]:hidden" />}
     groups={groups}
     actions={<>{subject && <div className="hidden md:block"><ProductSwitcher initialProduct={subject.id} compact align="right" /></div>}<ThemeToggle className="size-11 rounded-full" /></>}
-    cta={signedIn === false ? <div className="flex items-center gap-2"><Link prefetch={false} href="/sign-in" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href="/sign-in?mode=sign-up" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton className="min-h-11 rounded-full px-4" />}
+    cta={signedIn !== true ? <div className="flex items-center gap-2"><Link prefetch={false} href="/sign-in" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href="/sign-in?mode=sign-up" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton className="min-h-11 rounded-full px-4" />}
     mobileCta={<div className="space-y-4"><Link href="/dashboard" className="flex min-h-11 items-center justify-center rounded-full border font-semibold">My dashboard</Link><AccountButton className="min-h-12 w-full justify-center rounded-full text-base" /></div>}
   />;
 }
@@ -112,7 +112,7 @@ const MORE_PRODUCTS = [...PRODUCTS.filter(p=>p.id!=="world").map(p=>({href:p.pat
 
 export function LearningFooter() {
   const hub = useUmbrellaHref();
-  const quiet = "inline-flex min-h-11 items-center text-white/80 underline-offset-4 hover:text-white hover:underline sm:min-h-9";
+  const quiet = "inline-flex min-h-11 items-center text-white/80 underline-offset-4 hover:text-white hover:underline";
   return <footer className="relative mt-40 bg-[#1d1a4a] text-white [--ring:#ffd23f] dark:bg-[#08072a]">
     {/* The city at the end of the day. Decorative. */}
     <svg aria-hidden viewBox="0 0 1440 90" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-[calc(100%-1px)] block h-[72px] w-full text-[#1d1a4a] dark:text-[#08072a]">

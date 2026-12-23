@@ -109,7 +109,7 @@ export function DayHero({ moments, certificate, children }: { moments: DayMoment
                       <Bubble person={m.from}>{m.message}</Bubble>
                       <div className={`day-arrive rounded-xl px-4 py-3 text-sm leading-6 ${m.material.mono ? "bg-[#14122e] font-mono text-[#e9e6ff]" : "border-2 border-[var(--site-rule)]"}`} style={{ "--d": "140ms" } as React.CSSProperties}>
                         <p className={`font-sans font-bold ${m.material.mono ? "text-[#cfc9ff]" : ""}`}>{m.material.title}</p>
-                        {m.material.lines.map((l) => <p key={l} className="break-words">{l}</p>)}
+                        {m.material.lines.map((l) => <p key={l} className="break-words whitespace-pre-wrap">{l}</p>)}
                       </div>
                       <div className="day-stack">
                         <fieldset className="day-layer" data-on={!answer} inert={Boolean(answer)}>
