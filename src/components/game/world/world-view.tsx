@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
 
-import { Bike, Bus, CarFront, DoorOpen, Gamepad2, MessageCircle, Sparkles, TrainFront } from "lucide-react";
+import { Bike, Bus, CarFront, DoorOpen, Gamepad2, Keyboard, MessageCircle, Sparkles, TrainFront, Users } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { ControllerLegend } from "./controller-legend";
@@ -15,6 +15,7 @@ import { LearningTracker } from "./learning-tracker";
 import { drawMap } from "./tiles";
 import { WorldFigure, poseWorldFigure } from "../character";
 import { AffiliationBadge } from "./affiliation-badge";
+import { useCityArea } from "./area-title";
 import { LIFT_CABIN, ARRIVE_LEVEL, AUTOPILOT, ArtScenery, CAMERA_VIEW, steersByLook, LEVEL_JUMP, NPC_SPOTS, ONLINE, PLAYER, PLAYER_VEHICLE, SHOVE, TRAFFIC_BOXES, WORLD_RULES, fadeArtProps } from "./art";
 import { HomeFloorPlan } from "./home-floor-plan";
 import { RoomChat } from "./room-chat";
@@ -885,6 +886,7 @@ export function WorldView({
     setSheet(false);
   };
 
+  const area = useCityArea(map.id === "city");
   const status = offlinePreview ? {text:"Offline preview",dot:"#83ca9d"} : STATUS[world.status];
   // Local video capture only: lets a script add simulated players (development builds).
   const [, crowdTick] = useState(0);
@@ -1010,14 +1012,15 @@ export function WorldView({
       {/* HUD */}
       {map.kind === "station" && <TrainTimes />}
       <HudSlot area="tl" order={0}>
-        <button type="button" onClick={onChangeServer} className="min-h-11 max-w-full rounded-2xl border border-[#c8b182]/40 bg-[#183b35]/95 px-3 py-2 text-left text-xs text-[#fff3d8] shadow-[0_8px_24px_rgba(12,30,28,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8b182]" aria-label={`Change server · ${map.name}`}>
-          <span className="block truncate font-black">{map.name}</span>
-          {map.kind !== "home" && <span className="mt-0.5 hidden text-[10px] text-white/70 sm:block">{map.id === "m25" || map.id === "rotherhithe" ? "Vehicle traffic · no pedestrians" : "Ambient residents · computer controlled"}</span>}
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-[#d8d4e0] sm:text-xs">
-            <span className="size-2 rounded-full" style={{ background: status.dot }} aria-hidden />
-            {status.text}
-            {world.status === "live" && world.ping !== null && <span className="text-[#8d85a0]">· {world.ping} ms</span>}
-            <span className="text-[#8d85a0]">· {serverId.startsWith("pw-") ? "Player world" : REGIONS.find(r => r.id === serverById(serverId)?.region)?.name}</span>
+        <button type="button" onClick={onChangeServer} title="Change server" className="hud-card flex min-h-11 max-w-full items-center gap-2.5 px-3 py-1.5 text-left">
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: status.dot }} aria-hidden />
+          <span className="min-w-0">
+            <span className="block truncate text-sm leading-tight font-black">{area ?? map.name}</span>
+            <span className="block truncate text-[11px] leading-tight font-semibold text-[#5b6980]">
+              {area ? `${map.name} · ` : ""}{status.text}
+              {world.status === "live" && world.ping !== null && ` · ${world.ping} ms`}
+              <span className="hidden sm:inline"> · {serverId.startsWith("pw-") ? "Player world" : REGIONS.find(r => r.id === serverById(serverId)?.region)?.name}</span>
+            </span>
           </span>
         </button>
       </HudSlot>
@@ -1027,13 +1030,15 @@ export function WorldView({
             type="button"
             onClick={() => setRoster(r => (r ? null : [...players.current.values()]))}
             aria-expanded={Boolean(roster)}
-            className="min-h-11 rounded-2xl bg-black/70 px-3 py-2 text-xs font-black text-white backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label={`${world.count} here now`}
+            title="Who's here"
+            className="hud-btn"
             aria-live="polite"
           >
-            {world.count} here
+            <Users className="size-[18px]" aria-hidden /> {world.count}
           </button>
           {roster && typeof document !== "undefined" && createPortal(
-            <div className="fixed right-3 top-16 z-[100020] w-64 overflow-hidden rounded-2xl bg-white text-[#1d1a4a] shadow-2xl ring-1 ring-black/10">
+            <div className="fixed right-3 top-48 z-[100020] w-64 overflow-hidden rounded-2xl bg-white text-[#1d1a4a] shadow-2xl ring-1 ring-black/10">
               <p className="border-b px-4 py-3 text-xs font-black uppercase tracking-wider text-[#5b56c8]">In {map.name} now</p>
               <ul className="max-h-72 overflow-y-auto py-1 text-sm">
                 <li className="flex items-center justify-between px-4 py-2 font-bold">
@@ -1084,9 +1089,9 @@ export function WorldView({
           <button
             type="button"
             onClick={enter}
-            className="arcade-btn min-h-11 max-w-full rounded-2xl bg-[#f2d9a6] px-4 py-2.5 text-center text-xs leading-snug font-black whitespace-normal text-[#0d1726] sm:max-w-md sm:rounded-full sm:px-6 sm:text-sm"
+            className="hud-prompt"
           >
-            {near.label} {touch ? "" : "(E)"}
+            {!touch && <span className="hud-key" aria-hidden>E</span>}<span>{near.label}</span>
           </button>
         </HudSlot>
       )}
@@ -1099,30 +1104,30 @@ export function WorldView({
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); keys.current.add(" "); }}
           onPointerUp={() => keys.current.delete(" ")} onPointerCancel={() => keys.current.delete(" ")} onContextMenu={(e) => e.preventDefault()}
           className="pointer-events-auto grid size-20 touch-none place-items-center rounded-full border-4 border-[#7a1410] bg-[#e5483d] text-sm font-black text-white shadow-[0_5px_0_#7a1410] select-none active:translate-y-1 active:shadow-none">BRAKE</button>}{gamepadConnected && <span className="max-w-52 rounded-lg bg-black/70 p-2 text-[10px] leading-relaxed text-white"><ControllerLegend driving={Boolean(car)} connected /></span>}</div> : (
-          <div className="rounded-xl bg-black/70 px-3 py-2 text-[10px] leading-relaxed text-[#f0eee9] sm:text-xs"><button type="button" aria-expanded={showControls} onClick={()=>setShowControls(v=>!v)} className="min-h-9 font-bold">{showControls?"Hide controls":"Controls"}</button>{showControls&&<p>
+          <div className={showControls ? "hud-card max-w-72 px-3 pb-3 text-xs leading-relaxed" : "hud-dock"}><button type="button" aria-expanded={showControls} onClick={()=>setShowControls(v=>!v)} className="hud-btn"><Keyboard className="size-5" aria-hidden />{showControls?"Hide controls":"Controls"}</button>{showControls&&<p>
             {car ? "W / ↑ accelerate · S / ↓ reverse · A D / ← → steer · Space brake" : "W A S D or ↑ ↓ ← → move · E / Enter interact"}
             <span className="mt-1 block"><ControllerLegend driving={Boolean(car)} connected={gamepadConnected} /></span>
           </p>}</div>
         )}
       </HudSlot>
-      <HudSlot area="br" order={5}>
+      <HudSlot area="br-nav" order={2} className="static">
           {sheet && (
-            <div className="absolute right-0 bottom-16 w-64 rounded-3xl border border-white/10 bg-[#14223a] p-3 shadow-2xl">
+            <div className="hud-pop right-0 bottom-[calc(100%+8px)] w-64 p-3">
               <div className="grid grid-cols-3 gap-1">
                 {EMOTES.map((e) => (
-                  <button key={e.id} type="button" onClick={() => sayIt(e.id)} className="jelly rounded-xl bg-[#1b2c48] py-2 text-xs font-black hover:bg-[#2a2040]">
+                  <button key={e.id} type="button" onClick={() => sayIt(e.id)} className="min-h-10 rounded-xl bg-[#eef3fb] py-2 text-xs font-black hover:bg-[#dde8fb]">
                     {e.label}
                   </button>
                 ))}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {PHRASES.map((p) => (
-                  <button key={p.id} type="button" onClick={() => sayIt(p.id)} className="jelly rounded-full bg-[#1b2c48] px-3 py-1.5 text-xs font-bold hover:bg-[#2a2040]">
+                  <button key={p.id} type="button" onClick={() => sayIt(p.id)} className="rounded-full bg-[#eef3fb] px-3 py-2 text-xs font-bold hover:bg-[#dde8fb]">
                     {p.text}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[10px] text-[#8d85a0]">Safe chat: set reactions and phrases only.</p>
+              <p className="mt-2 text-[11px] text-[#5b6980]">Safe chat: set reactions and phrases only.</p>
             </div>
           )}
           <button
@@ -1130,9 +1135,10 @@ export function WorldView({
             onClick={() => setSheet((s) => !s)}
             aria-expanded={sheet}
             aria-label="Emotes and phrases"
-            className="jelly grid size-11 place-items-center rounded-full bg-[#2b5fd9] text-xl shadow-[0_4px_0_0_rgba(0,0,0,0.5)] active:scale-95 sm:size-12"
+            title="Reactions"
+            className="hud-btn"
           >
-            <MessageCircle className="size-6 text-white" aria-hidden />
+            <MessageCircle className="size-5" aria-hidden />
           </button>
       </HudSlot>
 

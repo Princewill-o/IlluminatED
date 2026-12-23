@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
 
 import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
+import { AreaTitle } from "./area-title";
 import { BankDialog, type BankLoan } from "./bank";
 import type { BusTrip } from "./bus-stop";
 import { CarRadio, type RadioStation, savedStation } from "./car-radio";
@@ -1640,9 +1641,9 @@ export function WorldApp({
       />}
       {trainingRole && !contract && !tutorial && (
         <HudSlot area="tl" order={14}>
-          <div className="flex max-w-full items-center rounded-2xl bg-[#1d1a4a] text-xs font-bold text-white shadow-lg">
+          <div className="hud-card flex max-w-full items-center text-xs font-bold">
             <button type="button" className="flex min-h-11 items-center gap-1.5 px-3 py-2 text-left" onClick={() => setContract(trainingRole)}>
-              <Briefcase className="size-4 shrink-0 text-[#ffd76a]" aria-hidden />
+              <Briefcase className="size-4 shrink-0 text-[#2457cb]" aria-hidden />
               <span>Training as {roleContract(trainingRole)?.title}</span>
             </button>
             <button type="button" aria-label="Stop showing my training role" className="grid size-11 shrink-0 place-items-center" onClick={() => setTraining(trainingRole, false)}>
@@ -1767,27 +1768,28 @@ export function WorldApp({
           Park {carById(driving)?.name}
         </button></HudSlot>
       )}
+      {!mobileLife && <AreaTitle active={mapId === "city" && !busy && !passage} />}
       <LevelBadge xp={xpNow} />
       {mapId === "study-lobby" && <HudSlot area="tc" order={20}><div className="flex gap-2 rounded-2xl bg-[#f7f1e6]/95 p-2 text-[#13203a] shadow-lg">
         <button type="button" onClick={() => setLearning(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#2b5fd9] px-4 text-sm font-bold text-white"><BookOpen className="size-4" aria-hidden /> Study</button>
         <button type="button" onClick={() => setAwardsOpen(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#ffd166] px-4 text-sm font-bold"><Trophy className="size-4" aria-hidden /> Awards</button>
       </div></HudSlot>}
       {!driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
-      <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#15987f] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Globe className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Browser</span>
+      <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="hud-btn">
+        <Globe className="size-5" aria-hidden />
       </button></HudSlot>
-      <HudSlot area="br-nav" order={2}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} aria-label="Jobs" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#e4572e] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Briefcase className="size-4" aria-hidden /> <span className="hidden sm:inline">{roleShift ? roleShift.role.title : "Jobs"}</span>
+      <HudSlot area="br-nav" order={9}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} aria-label="Jobs" className="hud-btn hud-btn--main">
+        <Briefcase className="size-5" aria-hidden /> <span className="hidden sm:inline">{roleShift ? roleShift.role.title : "Jobs"}</span>
       </button></HudSlot>
-      <HudSlot area="br-nav" order={3}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setGames(true); }} aria-label="Games" title="Games" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#7a5ce6] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Gamepad2 className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Games</span>
+      <HudSlot area="br-nav" order={3}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setGames(true); }} aria-label="Games" title="Games" className="hud-btn">
+        <Gamepad2 className="size-5" aria-hidden />
       </button></HudSlot>
       <WantedStars stars={life.stars} />
       {street.warning && !rescue && <HudSlot area="tc" order={40}><div role="alert" className="max-w-sm rounded-2xl bg-[#7b342b] px-4 py-3 text-sm font-bold text-white">{street.warning}</div></HudSlot>}
 
       {liveRescue && <HudSlot area="bc" order={0}><p role="status" className="rounded-full bg-[#c8322d] px-5 py-2.5 text-sm font-black text-white shadow-lg">{liveRescue}</p></HudSlot>}
 
-      {outdoors && !jailed && <HudSlot area="tr" order={50} className="hidden sm:block"><EventBanner onOpen={() => setEventGame("events")} className="flex max-w-[220px]" /></HudSlot>}
+      {outdoors && !jailed && <HudSlot area="tl" order={60} className="hidden xl:block [@media(max-height:779px)]:!hidden"><EventBanner onOpen={() => setEventGame("events")} className="flex max-w-[220px]" /></HudSlot>}
       {life.sick && <HudSlot area="tc" order={30} className="pointer-events-none"><p className="rounded-full bg-[#c8322d] px-3 py-1 text-xs font-black text-white">Unwell: get medicine or see a doctor</p></HudSlot>}
       {dispute && !disputeOpen && !jailed && !driving && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>setDisputeOpen(dispute)} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#15987f] px-4 py-2 text-sm font-bold text-white shadow-lg"><HeartHandshake className="size-4"/>Help calm it down</button></HudSlot>}
       {disputeOpen && <DisputeHelp index={disputeOpen.index} id={disputeOpen.id} onClose={()=>setDisputeOpen(null)} onDone={(firstTry)=>{
@@ -1891,11 +1893,11 @@ export function WorldApp({
         updateLife(l => ({ ...l, hearing: { stars: deal.stars, charge: deal.charge } }));
         say(`Deal done: +${deal.clout} Clout from @${deal.from}. You're due in court for ${deal.charge.toLowerCase()}.`, true);
       }} />
-      <HudSlot area="br-nav" order={0}><button type="button" onClick={() => setMenu(true)} aria-label="Game menu" title="Menu (Esc or Backspace)" className="jelly grid size-11 place-items-center rounded-2xl bg-[#13203a] text-white shadow-lg"><Menu className="size-5" aria-hidden /></button></HudSlot>
+      <HudSlot area="br-nav" order={0}><button type="button" onClick={() => setMenu(true)} aria-label="Game menu" title="Menu (Esc or Backspace)" className="hud-btn"><Menu className="size-5" aria-hidden /></button></HudSlot>
       {menu && <GameMenu place={playerWorld ? `${worldInfo?.name ?? "Player world"} · ${map.name}` : map.name} onContinue={() => setMenu(false)} onLeave={leaveGame} onSave={remember} onEvents={() => { setMenu(false); setEventGame("events"); }}
         onSwitch={() => { remember(); setMenu(false); setSoaring(false); setWorldInfo(null); setServer(null); }} />}
-      {isOwner && <HudSlot area="br-nav" order={2}><button type="button" onClick={() => setAdminOpen(true)} aria-label="World admin" title="World admin" className="jelly grid size-11 place-items-center rounded-2xl bg-[#7a5ce6] text-white shadow-lg"><Crown className="size-5" aria-hidden /></button></HudSlot>}
-      {canFly && !driving && outdoors && <HudSlot area="br-nav" order={3}><button type="button" aria-pressed={soaring} onClick={() => { setSoaring((f) => !f); say(soaring ? "Landing." : "You're soaring! Glide anywhere, then press again to land.", true); }} aria-label={soaring ? "Land" : "Fly"} title={soaring ? "Land" : "Fly"} className={`jelly grid size-11 place-items-center rounded-2xl text-white shadow-lg ${soaring ? "bg-[#1aa3c4]" : "bg-[#13203a]"}`}><Feather className="size-5" aria-hidden /></button></HudSlot>}
+      {isOwner && <HudSlot area="br-nav" order={2}><button type="button" onClick={() => setAdminOpen(true)} aria-label="World admin" title="World admin" className="hud-btn"><Crown className="size-5" aria-hidden /></button></HudSlot>}
+      {canFly && !driving && outdoors && <HudSlot area="br-nav" order={3}><button type="button" aria-pressed={soaring} onClick={() => { setSoaring((f) => !f); say(soaring ? "Landing." : "You're soaring! Glide anywhere, then press again to land.", true); }} aria-label={soaring ? "Land" : "Fly"} title={soaring ? "Land" : "Fly"} className="hud-btn"><Feather className="size-5" aria-hidden /></button></HudSlot>}
       {networking && <NetworkingEvent venue={networking} meId={me.id} onClose={() => setNetworking(null)} onDone={(xp) => say(xp ? `Networking event complete: +${xp} XP. Great conversations!` : "Networking event complete. Great conversations!", true)} />}
       {adminOpen && isOwner && <WorldAdmin name={worldInfo?.name ?? "Your world"} rules={rules} onClose={() => setAdminOpen(false)}
         onSaved={(r) => { setRules(r); say("World rules saved.", true); }}
@@ -1905,7 +1907,7 @@ export function WorldApp({
           { label: soaring ? "Land now" : "Start flying", run: () => { setAdminOpen(false); setSoaring((f) => !f); } },
           { label: "Go home", run: () => { setAdminOpen(false); goTo("home", "Your house"); } },
         ]} />}
-      <HudSlot area="br-nav" order={1}><button type="button" onClick={()=>{setPhoneApp("home");setPhone(true);}} aria-label="Open your game phone" className="jelly grid size-11 place-items-center rounded-2xl bg-[#13203a] text-white shadow-lg"><Smartphone className="size-5"/></button></HudSlot>
+      <HudSlot area="br-nav" order={1}><button type="button" onClick={()=>{setPhoneApp("home");setPhone(true);}} aria-label="Open your game phone" title="Phone" className="hud-btn"><Smartphone className="size-5"/></button></HudSlot>
       {phone && <GamePhone onContracts={() => { setPhone(false); setContract("all"); }} onUKRoads={() => { setPhone(false); setUKRoadsOpen(true); }} mapId={mapId} initialApp={phoneApp} meId={me.id} username={me.username} nearby={nearby} onNearbyRequest={async name=>{if(!nearby.some(p=>p.kind==="player"&&p.name===name&&p.distance<=64))return "Walk closer to this player before sending a request.";const r=await cityAction("city_friend_action",{p_username:name,p_action:"request"});return r.error;}} onVenture={()=>{setPhone(false);goTo("venture-hub","Venture Yard");}} onBank={()=>{setPhone(false);setBankOpen(true);}}
         onHouses={() => { setPhone(false); if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("homefinder"); }}
         onStudio={channel=>{setPhone(false);setStudioFloating(false);setCreatorChannel(channel);}} onParty={()=>{setPhone(false);const place=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("party-"));if(place){setWaypoint({id:place.id,name:"Community social",kind:"view",x:place.rect.x+place.rect.w/2,y:place.rect.y+place.rect.h/2});say("Follow the marker to the community social.",true);}else setMapOpen(true);}}
@@ -2022,14 +2024,14 @@ export function WorldApp({
         <span role="status" className={continuityStyles.label}>{passage.label}{!passage.ready&&" · Preparing scene"}</span>
       </div>}
       <SceneWipe show={fading} label={sceneName} />
-      <HudSlot area="br-nav" order={4}><button
+      <HudSlot area="tr-tools" order={9}><button
         type="button"
         onClick={() => setTutorial(true)}
         aria-label="How to play"
         title="How to play"
-        className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#f6f2e8] px-3 py-1.5 text-xs font-black text-[#13203a] shadow-lg"
+        className="hud-btn"
       >
-        <CircleHelp className="size-4 2xl:hidden" aria-hidden /><span className="hidden 2xl:inline">How to play</span>
+        <CircleHelp className="size-5" aria-hidden />
       </button></HudSlot>
       {tutorial && <HowToPlay onClose={() => {
         try { localStorage.setItem(`${TUTORIAL_KEY}:${me.id}`, "seen"); } catch { /* Show again when storage is unavailable. */ }

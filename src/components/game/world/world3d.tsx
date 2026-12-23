@@ -18,6 +18,7 @@ import { addCarParks3D } from "./car-parks3d";
 import { cinematicRenderer } from "./cinematic-renderer";
 import { batchCity } from "./city-batches";
 import { CityBroadcast, useCityNews } from "./city-broadcast";
+import { dressCity } from "./city-dressing";
 import { cityGround } from "./city-ground";
 import { CITY_LIGHT, aimSightline, createCityMaterial } from "./city-material";
 import { contactPool, sunShadows } from "./city-shadows";
@@ -3005,6 +3006,8 @@ export function World3D({
           if((t.x+t.y)%13===0)jobs.push(kaykitInteriorProp(g,freeCityAsset('garbageBin'),t.x+.05,t.y+.52,.4,.6,false,0,.13,.4));
           if((t.x+t.y)%19===0)jobs.push(kaykitInteriorProp(g,freeCityAsset('fireHydrant'),t.x+.58,t.y+.58,.35,.55,false,0,.13,.35));
           lamps.push(new THREE.Vector3(t.x+.5,2,t.y+.5));
+        } else if (t.kind === "kiosk") {
+          jobs.push(place(g, `/world3d/lowpoly-city/${t.model}.glb`, t.x + .05, t.y + .05, t.w - .1, t.h - .1, .12));
         } else if (t.kind === "phonebox") {
           telephoneBox(g, t.x, t.y);
         } else if (t.kind === "postbox") cyl(g, "#c8322d", t.x + 0.5, t.y + 0.5, 0.1, 1.15, 0.24, 14);
@@ -3062,6 +3065,7 @@ export function World3D({
     let weatherKind = "Sunny";
     const streetscape=london?addStreetscape(world,map,CITY):null;
     if(streetscape) bendAll(streetscape);
+    const dressing=london?dressCity(world,map,{material:CITY,cloth:CITY_DOUBLE,sign}):null;
     const meadow = !indoors ? addMeadow(world, map, mobile) : null;
     if (meadow) {
       bendAll(meadow);
@@ -4155,6 +4159,7 @@ export function World3D({
       { const wl = weatherLighting(weatherKind); updateIllustratedLight(phase, indoors, { gloom: wl.overcast ? Math.min(1, (1 - wl.sun) * 1.6) : 0, snow: weatherFx.snowCover, flash: weatherFx.flash }); }
       river.update(reduce ? 0 : secs, reduce ? 0 : weatherLighting(weatherKind).rain);
       CITY_LIGHT.time.value = reduce ? 0 : secs;
+      dressing?.update(reduce ? 12 : secs, dt, PLAYER.x / TILE, PLAYER.y / TILE);
       meadow?.userData.animate?.(reduce ? 0 : secs);
       if (newsroom && now >= nextBroadcast) {
         nextBroadcast = now + (reduce ? 8_000 : 250);
@@ -5396,6 +5401,7 @@ export function World3D({
       river.dispose();
       disposeGroundStyle();
       streetscape?.userData.dispose?.();
+      dressing?.dispose();
       meadow?.userData.dispose?.();
       leafDrift?.dispose();
       for (const spinner of spinners) spinner.userData.dispose?.();
@@ -5451,9 +5457,12 @@ export function World3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adKey, map]);
 
-  return <><div ref={host} className="absolute inset-0" aria-label={`${map.name} in 3D`} role="img" />{!overview&&<HudSlot area="tr-tools" order={1}><div className="flex items-center gap-1 rounded-full border border-white/20 bg-[#102434]/95 p-1 text-xs font-bold text-white shadow-lg" aria-label="Camera controls"><div className="relative"><button type="button" onClick={()=>setViewMenu(o=>!o)} aria-expanded={viewMenu} aria-label={`Camera view: ${VIEW_NAMES[view]}. Change view (V)`} className="flex min-h-9 items-center gap-1.5 rounded-full px-3 hover:bg-white/15"><Camera className="size-3.5" aria-hidden/>{VIEW_NAMES[view]}</button>{viewMenu&&<div role="menu" className="absolute top-full right-0 z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-white/15 bg-[#102434] p-1 shadow-2xl">{VIEWS.map(v=><button key={v} type="button" role="menuitemradio" aria-checked={v===view} onClick={()=>{setView(v);setViewMenu(false);}} className={`flex w-full flex-col rounded-xl px-3 py-2 text-left hover:bg-white/10 ${v===view?"bg-white/15":""}`}><span className="font-black">{VIEW_NAMES[v]}</span><span className="text-[11px] font-semibold text-white/60">{VIEW_HINTS[v]}</span></button>)}<p className="px-3 py-1.5 text-[10px] text-white/50">Press V to switch views</p></div>}</div>
-    <button type="button" aria-label="Zoom camera out" disabled={zoom<=0.75} onClick={()=>setZoom(v=>Math.max(.75,v-.15))} className="size-9 rounded-full hover:bg-white/15 disabled:opacity-30">−</button>
-    <button type="button" aria-label="Reset camera zoom" onClick={()=>setZoom(1)} className="min-w-12 py-2">{Math.round(zoom*100)}%</button>
-    <button type="button" aria-label="Zoom camera in" disabled={zoom>=1.65} onClick={()=>setZoom(v=>Math.min(1.65,v+.15))} className="size-9 rounded-full hover:bg-white/15 disabled:opacity-30">+</button>
-  </div></HudSlot>}{!overview && map.art === "london" && <CityBroadcast {...news} />}{!overview&&view==="first"&&<div className="pointer-events-none absolute top-1/2 left-1/2 z-[5] -translate-x-1/2 -translate-y-1/2" aria-hidden><div className="relative size-5"><span className="absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 bg-white shadow-[0_0_2px_#000]"/><span className="absolute top-0 left-1/2 h-5 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_2px_#000]"/></div></div>}{!overview&&viewHint&&(view==="first"||view==="behind")&&<div className="pointer-events-none absolute inset-x-0 top-24 z-[5] flex justify-center px-4" role="status"><p className="rounded-full bg-black/70 px-4 py-2 text-center text-xs font-bold text-white">{coarse?"Drag to look around · joystick to move":"Click to look around · Esc frees the mouse · WASD to move · ← → to turn · V to switch view"}</p></div>}</>;
+  return <><div ref={host} className="absolute inset-0" aria-label={`${map.name} in 3D`} role="img" />{!overview&&<HudSlot area="tr-tools" order={2} className="static"><button type="button" onClick={()=>setViewMenu(o=>!o)} aria-expanded={viewMenu} aria-label={`Camera: ${VIEW_NAMES[view]}, ${Math.round(zoom*100)}%. Change view (V)`} title="Camera (V)" className="hud-btn"><Camera className="size-[18px]" aria-hidden/></button>{viewMenu&&<div className="hud-pop top-[calc(100%+8px)] right-0 w-60 p-1.5" aria-label="Camera controls">
+    <div role="menu">{VIEWS.map(v=><button key={v} type="button" role="menuitemradio" aria-checked={v===view} onClick={()=>{setView(v);setViewMenu(false);}} className={`flex w-full flex-col rounded-xl px-3 py-1.5 text-left hover:bg-[#eef3fb] ${v===view?"bg-[#e3ecfd]":""}`}><span className="text-sm font-black">{VIEW_NAMES[v]}</span><span className="text-[11px] font-semibold text-[#5b6980]">{VIEW_HINTS[v]}</span></button>)}</div>
+    <div className="mt-1 flex items-center justify-between border-t border-black/10 pt-1 text-sm font-bold">
+      <button type="button" aria-label="Zoom camera out" disabled={zoom<=0.75} onClick={()=>setZoom(v=>Math.max(.75,v-.15))} className="hud-btn disabled:opacity-30">−</button>
+      <button type="button" aria-label="Reset camera zoom" onClick={()=>setZoom(1)} className="hud-btn">{Math.round(zoom*100)}%</button>
+      <button type="button" aria-label="Zoom camera in" disabled={zoom>=1.65} onClick={()=>setZoom(v=>Math.min(1.65,v+.15))} className="hud-btn disabled:opacity-30">+</button>
+    </div>
+  </div>}</HudSlot>}{!overview && map.art === "london" && <CityBroadcast {...news} />}{!overview&&view==="first"&&<div className="pointer-events-none absolute top-1/2 left-1/2 z-[5] -translate-x-1/2 -translate-y-1/2" aria-hidden><div className="relative size-5"><span className="absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 bg-white shadow-[0_0_2px_#000]"/><span className="absolute top-0 left-1/2 h-5 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_2px_#000]"/></div></div>}{!overview&&viewHint&&(view==="first"||view==="behind")&&<div className="pointer-events-none absolute inset-x-0 top-24 z-[5] flex justify-center px-4" role="status"><p className="rounded-full bg-black/70 px-4 py-2 text-center text-xs font-bold text-white">{coarse?"Drag to look around · joystick to move":"Click to look around · Esc frees the mouse · WASD to move · ← → to turn · V to switch view"}</p></div>}</>;
 }

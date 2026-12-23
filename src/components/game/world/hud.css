@@ -1,0 +1,155 @@
+/* The in-world HUD: one light, rounded kit for every corner. Widgets use these classes; the
+   catch-all at the end brings older widgets that still set their own colours into line. */
+.hud-rail {
+  --hud-ink: #14233b;
+  --hud-soft: #5b6980;
+  --hud-line: rgb(20 35 59 / 0.1);
+  --hud-paper: rgb(255 255 255 / 0.95);
+  --hud-blue: #2457cb;
+  --hud-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 6px 18px rgb(16 28 54 / 0.2);
+  color: var(--hud-ink);
+}
+.hud-card,
+.hud-dock {
+  background: var(--hud-paper);
+  color: var(--hud-ink);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: var(--hud-shadow);
+}
+.hud-dock {
+  padding: 4px;
+}
+.hud-dock:empty {
+  display: none;
+}
+.hud-btn {
+  position: relative;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hud-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+.hud-btn:hover {
+  background: rgb(36 87 203 / 0.1);
+}
+.hud-btn:active {
+  transform: scale(0.95);
+}
+.hud-btn[aria-expanded="true"],
+.hud-btn[aria-pressed="true"] {
+  background: rgb(36 87 203 / 0.14);
+  color: var(--hud-blue);
+}
+.hud-btn--main {
+  background: var(--hud-blue);
+  color: #fff;
+}
+.hud-btn--main:hover {
+  background: #1c48ad;
+}
+.hud-tools .hud-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+}
+@media (pointer: coarse) {
+  .hud-tools .hud-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.hud-rail :is(button, a, summary):focus-visible {
+  outline: 3px solid #ffb703;
+  outline-offset: 2px;
+}
+.hud-pop {
+  position: absolute;
+  z-index: 30;
+  background: #fff;
+  color: var(--hud-ink);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgb(16 28 54 / 0.28);
+  animation: hud-pop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.hud-meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(20 35 59 / 0.12);
+}
+.hud-meter > * {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 500ms ease;
+}
+/* Prompts at the foot of the screen: the one thing to press right now. */
+.hud-prompt {
+  display: inline-flex;
+  min-height: 48px;
+  max-width: min(28rem, 100%);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--hud-ink, #14233b);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(16 28 54 / 0.32);
+}
+.hud-key {
+  display: inline-grid;
+  min-width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--hud-blue, #2457cb);
+  color: #fff;
+  font-size: 13px;
+}
+/* Older widgets: same corner radius, no hard pixel shadows. */
+.hud-item [class*="jelly"]:not(.iphone *) {
+  border-width: 0;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgb(16 28 54 / 0.24);
+}
+.hud-item .pixel-panel {
+  color: var(--hud-ink);
+  background: var(--hud-paper);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: var(--hud-shadow);
+}
+@keyframes hud-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-pop {
+    animation: none;
+  }
+  .hud-btn,
+  .hud-meter > * {
+    transition: none;
+  }
+}

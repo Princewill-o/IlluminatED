@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Newspaper } from "lucide-react";
+
 import { HudSlot } from "./hud";
 
 export interface CityHeadline { title: string; url: string; published: string | null }
@@ -30,13 +32,17 @@ export function useCityNews() {
 }
 
 export function CityBroadcast({ headlines, updated, offline }: ReturnType<typeof useCityNews>) {
-  return <HudSlot area="br" order={40} narrowArea="tl" className="[@media(max-height:500px)_and_(orientation:landscape)]:hidden"><details className="w-[min(320px,100%)] rounded-2xl border border-[#c8b182]/50 bg-[#152e35]/95 text-[#fff3d8] shadow-xl">
-    <summary className="cursor-pointer px-4 py-3 text-xs font-black">City broadcast · News & announcements</summary>
-    <div className="max-h-[40dvh] space-y-3 overflow-y-auto px-4 pb-4 text-xs">
-      <p className="text-white/60">{offline ? "Feed unavailable · retrying automatically" : updated ? `Checked ${new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Connecting to the newsroom…"}</p>
-      {headlines.map(item => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="block rounded-lg bg-white/5 p-3 hover:bg-white/10">{item.title}<span className="mt-1 block text-[10px] text-white/60">GOV.UK · {item.published ? new Date(item.published).toLocaleDateString("en-GB") : "Announcement"} ↗</span></a>)}
-      <p>Visit company offices to start a shift. Walk to a terminal to begin work.</p>
-      <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-white/60 underline">Contains public sector information licensed under OGL v3.0</a>
-    </div>
-  </details></HudSlot>;
+  const [open, setOpen] = useState(false);
+  return <HudSlot area="tr-tools" order={4} className="static">
+    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label="City broadcast: news and announcements" title="City news" className="hud-btn"><Newspaper className="size-[18px]" aria-hidden /></button>
+    {open && <section aria-label="City broadcast" className="hud-pop top-[calc(100%+8px)] right-0 w-[min(320px,82vw)] overflow-hidden">
+      <p className="px-4 pt-3 text-sm font-black">City broadcast</p>
+      <div className="max-h-[44dvh] space-y-2 overflow-y-auto px-4 pt-1 pb-4 text-xs">
+        <p className="text-[#5b6980]">{offline ? "Feed unavailable · retrying automatically" : updated ? `Checked ${new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Connecting to the newsroom…"}</p>
+        {headlines.map(item => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="block rounded-xl bg-[#eef3fb] p-3 font-semibold hover:bg-[#dde8fb]">{item.title}<span className="mt-1 block text-[11px] text-[#5b6980]">GOV.UK · {item.published ? new Date(item.published).toLocaleDateString("en-GB") : "Announcement"}</span></a>)}
+        <p>Visit company offices to start a shift. Walk to a terminal to begin work.</p>
+        <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer" className="block text-[11px] text-[#5b6980] underline">Contains public sector information licensed under OGL v3.0</a>
+      </div>
+    </section>}
+  </HudSlot>;
 }

@@ -168,7 +168,7 @@ export function streetCamera(view: "follow" | "wide" | "overhead", aspect: numbe
     ? { height: 19, back: 4.2, ahead: 0.6, look: 0.4, fov: 32 }
     : view === "wide"
       ? { height: 11.2, back: 17, ahead: 5, look: 0.9, fov: 34 }
-      : { height: 6.9, back: 11.4, ahead: 3.6, look: 1.05, fov: 34 };
+      : { height: 6.5, back: 11.8, ahead: 4.2, look: 1.35, fov: 35 };
   const narrow = Math.min(1.45, Math.max(1, Math.sqrt(1.25 / Math.max(0.3, aspect))));
   const scale = narrow / Math.max(0.7, Math.min(1.7, Number.isFinite(zoom) ? zoom : 1));
   const lift = view === "overhead" ? 0 : Math.max(0, Math.min(1, raise));

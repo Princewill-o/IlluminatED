@@ -201,9 +201,10 @@ export function GameFeedback({
         setOpen((value) => !value);
         setUnread(0);
       }}
-      className="relative grid min-h-11 min-w-11 place-items-center rounded-full border border-white/30 bg-[#13203a] text-white shadow-lg"
+      title="Updates"
+      className={floating ? "relative grid min-h-11 min-w-11 place-items-center rounded-full border border-white/30 bg-[#13203a] text-white shadow-lg" : "hud-btn"}
     >
-      <Bell className="size-5" />
+      <Bell className="size-[18px]" aria-hidden />
       {unread > 0 && (
         <span className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#ffb6dc] px-1 text-[10px] font-black text-[#23132c]">
           {unread > 9 ? "9+" : unread}
@@ -252,7 +253,7 @@ export function GameFeedback({
       {open && (
         <section
           aria-label="Game notifications"
-          className="bg-background text-foreground absolute top-16 right-3 z-[100035] max-h-[75%] w-[min(92%,380px)] overflow-y-auto rounded-2xl border p-5 shadow-2xl"
+          className="bg-background text-foreground absolute top-48 right-3 z-[100035] max-h-[calc(100%-13rem)] w-[min(92%,380px)] overflow-y-auto rounded-2xl border p-5 shadow-2xl"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-black">Your game updates</h2>
