@@ -43,7 +43,7 @@ export function surfaceWeatherShader(sh: THREE.WebGLProgramParametersWithUniform
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),snowCover*.9);
         // Rain: surfaces darken and the ground turns glossy.
         float wetUp=smoothstep(.2,.9,weatherUp)*uSurfaceWet*(1.0-snowCover);
-        diffuseColor.rgb*=1.0-wetUp*.28;
+        diffuseColor.rgb*=1.0-wetUp*.14;
         #ifdef STANDARD
           roughnessFactor=mix(roughnessFactor,.18,wetUp*.85);
           roughnessFactor=mix(roughnessFactor,.95,snowCover);
@@ -59,10 +59,10 @@ export const isSnow = (kind: string) => kind === "Snow" || kind === "Heavy snow"
 
 /** How much falls, how fast, and how the sky looks for each kind of weather. */
 export function weatherLook(kind: string) {
-  const rain = kind === "Drizzle" ? .35 : kind === "Light rain" ? .6 : kind === "Heavy rain" ? 1 : kind === "Thunderstorm" ? 1 : 0;
+  const rain = kind === "Drizzle" ? .22 : kind === "Light rain" ? .4 : kind === "Heavy rain" ? .75 : kind === "Thunderstorm" ? .8 : 0;
   const snow = kind === "Snow" ? .75 : kind === "Heavy snow" ? 1 : 0;
   const clouds = rain || snow ? 1 : kind === "Cloudy" || kind === "Fog" ? .85 : kind === "Windy" ? .55 : kind === "Bright" ? .2 : .3;
-  const grey = kind === "Thunderstorm" ? .75 : kind === "Heavy rain" ? .6 : rain ? .45 : snow ? .25 : kind === "Cloudy" || kind === "Fog" ? .3 : 0;
+  const grey = kind === "Thunderstorm" ? .6 : kind === "Heavy rain" ? .45 : rain ? .25 : snow ? .15 : kind === "Cloudy" || kind === "Fog" ? .18 : 0;
   const wind = kind === "Windy" ? 1 : kind === "Thunderstorm" ? .8 : kind === "Heavy rain" ? .5 : kind === "Heavy snow" ? .45 : .15;
   return { rain, snow, clouds, grey, wind, storm: kind === "Thunderstorm" };
 }
@@ -142,22 +142,27 @@ export function createWeatherFx(scene: THREE.Scene, opts: { tier: WeatherTier; f
   const cloudMat = new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: true, fog: false });
   const puff = new THREE.IcosahedronGeometry(1, 0);
   const CLOUDS = Math.round(18 * Math.max(.6, big));
-  const clouds: { g: THREE.Group; x: number; z: number; speed: number }[] = [];
+  const puffs: { cloud: number; matrix: THREE.Matrix4 }[] = [];
+  const clouds: { x: number; z: number; y: number; speed: number }[] = [];
   for (let i = 0; i < CLOUDS; i++) {
-    const g = new THREE.Group();
     const n = 3 + Math.floor(rand(i + 50) * 3);
     for (let k = 0; k < n; k++) {
-      const m = new THREE.Mesh(puff, cloudMat);
       const s = 2.2 + rand(i * 7 + k) * 2.4;
-      m.scale.set(s * 1.3, s * .75, s);
-      m.position.set((k - n / 2) * 2.6 + rand(i + k * 3) * 1.4, rand(i * 3 + k) * 1.2, rand(i * 5 + k) * 2 - 1);
-      m.rotation.set(rand(i + k) * 3, rand(i * 2 + k) * 3, 0);
-      g.add(m);
+      dummy.scale.set(s * 1.3, s * .75, s);
+      dummy.position.set((k - n / 2) * 2.6 + rand(i + k * 3) * 1.4, rand(i * 3 + k) * 1.2, rand(i * 5 + k) * 2 - 1);
+      dummy.rotation.set(rand(i + k) * 3, rand(i * 2 + k) * 3, 0);
+      dummy.updateMatrix();
+      puffs.push({ cloud: i, matrix: dummy.matrix.clone() });
     }
-    g.position.y = 30 + rand(i + 300) * 8;
-    group.add(g);
-    clouds.push({ g, x: (rand(i + 100) - .5) * 160, z: (rand(i + 200) - .5) * 160, speed: .6 + rand(i + 400) * .6 });
+    clouds.push({ x: (rand(i + 100) - .5) * 160, z: (rand(i + 200) - .5) * 160, y: 30 + rand(i + 300) * 8, speed: .6 + rand(i + 400) * .6 });
   }
+  dummy.rotation.set(0, 0, 0);
+  // The whole sky full of clouds is one draw call.
+  const sky = new THREE.InstancedMesh(puff, cloudMat, puffs.length);
+  sky.frustumCulled = false;
+  sky.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  group.add(sky);
+  const cloudAt = new THREE.Matrix4(), GREY = new THREE.Color("#a3adbd"), FLASHED = new THREE.Color("#e8eeff");
 
   // ── Sky: sun, moon and stars, seen when you look up ──
   const disc = (colour: string, size: number, soft: number) => {
@@ -240,7 +245,7 @@ export function createWeatherFx(scene: THREE.Scene, opts: { tier: WeatherTier; f
           rainPos[k + 3] = x - windX * .03 * len * 10; rainPos[k + 4] = y + len; rainPos[k + 5] = z;
         }
         rainGeo.attributes.position.needsUpdate = true;
-        rainOpacity.value = .35 + rainAmount * .35;
+        rainOpacity.value = .2 + rainAmount * .28;
       }
       splashes.visible = rain.visible && rainAmount > .25;
       if (splashes.visible) {
@@ -276,20 +281,23 @@ export function createWeatherFx(scene: THREE.Scene, opts: { tier: WeatherTier; f
       if (look.storm && !o.reduced) {
         if (o.secs > nextFlash) { flashAt = o.secs; nextFlash = o.secs + 6 + rand(Math.floor(o.secs)) * 8; }
         const t = o.secs - flashAt;
-        flash = t < .08 ? 1 : t < .18 ? .25 : t < .27 ? .85 : Math.max(0, .85 - (t - .27) * 2.5);
+        flash = t < .08 ? .6 : t < .18 ? .2 : t < .27 ? .5 : Math.max(0, .5 - (t - .27) * 1.5);
       } else flash = 0;
 
       // Clouds drift with the wind and wrap round you; they grey and thicken with bad weather.
       const shown = Math.round(CLOUDS * Math.min(1, .25 + cloudAmount));
-      cloudColour.set("#ffffff").lerp(new THREE.Color("#7d8696"), grey).multiplyScalar(1 - o.night * .7);
-      if (flash > .2) cloudColour.lerp(new THREE.Color("#e8eeff"), flash * .7);
+      cloudColour.set("#ffffff").lerp(GREY, grey).multiplyScalar(1 - o.night * .55);
+      if (flash > .2) cloudColour.lerp(FLASHED, flash * .5);
       cloudMat.color.copy(cloudColour);
-      clouds.forEach((c, i) => {
-        c.x += (windX * .9 + .3) * c.speed * dt - (o.travel ?? 0) * dt * .3;
-        c.g.visible = i < shown;
-        c.g.position.x = wrap(c.x, o.x, 80);
-        c.g.position.z = wrap(c.z, o.z, 80);
-      });
+      clouds.forEach((c) => { c.x += (windX * .9 + .3) * c.speed * dt - (o.travel ?? 0) * dt * .3; });
+      let drawn = 0;
+      for (const p of puffs) {
+        if (p.cloud >= shown) break;
+        const c = clouds[p.cloud];
+        sky.setMatrixAt(drawn++, cloudAt.copy(p.matrix).setPosition(p.matrix.elements[12] + wrap(c.x, o.x, 80), p.matrix.elements[13] + c.y, p.matrix.elements[14] + wrap(c.z, o.z, 80)));
+      }
+      sky.count = drawn;
+      sky.instanceMatrix.needsUpdate = true;
 
       // Sun and moon sit high to the south-west and north-east; stars come out on clear nights.
       const day = 1 - o.night;
@@ -305,7 +313,7 @@ export function createWeatherFx(scene: THREE.Scene, opts: { tier: WeatherTier; f
       for (const g of [rainGeo, snowGeo, splashGeo, puff, starGeo]) g.dispose();
       for (const m of [rainMat, snowMat, splashMat, cloudMat, starMat]) m.dispose();
       for (const s of [sunDisc, moonDisc]) { (s.material as THREE.SpriteMaterial).map?.dispose(); s.material.dispose(); }
-      splashes.dispose();
+      splashes.dispose(); sky.dispose();
     },
   };
 }

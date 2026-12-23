@@ -19,7 +19,7 @@ export function ambientLife(parent: THREE.Group, lamps: THREE.Vector3[], mobile:
     fragmentShader: `uniform float uGlow;varying vec2 vUv;
       void main(){float r=length((vUv-.5)*2.0);if(r>1.0)discard;
         float falloff=pow(max(0.0,1.0-r),${pool ? "2.0" : "3.0"});
-        gl_FragColor=vec4(vec3(${pool ? "1.0,.52,.16" : "2.2,1.1,.35"}),falloff*uGlow*${pool ? ".19" : ".3"});
+        gl_FragColor=vec4(vec3(${pool ? "1.0,.52,.16" : "2.2,1.1,.35"}),falloff*uGlow*${pool ? ".62" : ".42"});
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -74,7 +74,7 @@ export function ambientLife(parent: THREE.Group, lamps: THREE.Vector3[], mobile:
         pools.count=halos.count=selected.length;
         for(let i=0;i<selected.length;i++){
           const p=selected[i];dummy.position.set(p.x,.135,p.z);
-          dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(4.8,4.8,1);dummy.updateMatrix();pools.setMatrixAt(i,dummy.matrix);
+          dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(6.4,6.4,1);dummy.updateMatrix();pools.setMatrixAt(i,dummy.matrix);
         }
         pools.instanceMatrix.needsUpdate=true;
       }

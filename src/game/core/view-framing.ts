@@ -157,3 +157,42 @@ export function projectCameraGround(
     y: up / (forward * fov),
   };
 }
+
+/**
+ * The outdoor cameras. "follow" sits behind you at rooftop height and looks a few tiles ahead, so
+ * the street, the next corner and the skyline are all in view; narrow screens step back instead of
+ * cropping the sides. Distances are in tiles from the player.
+ */
+export function streetCamera(view: "follow" | "wide" | "overhead", aspect: number, zoom = 1, /** 0 open street, 1 tucked behind a tall building: look down over the roof. */ raise = 0) {
+  const base = view === "overhead"
+    ? { height: 19, back: 4.2, ahead: 0.6, look: 0.4, fov: 32 }
+    : view === "wide"
+      ? { height: 11.2, back: 17, ahead: 5, look: 0.9, fov: 34 }
+      : { height: 6.9, back: 11.4, ahead: 3.6, look: 1.05, fov: 34 };
+  const narrow = Math.min(1.45, Math.max(1, Math.sqrt(1.25 / Math.max(0.3, aspect))));
+  const scale = narrow / Math.max(0.7, Math.min(1.7, Number.isFinite(zoom) ? zoom : 1));
+  const lift = view === "overhead" ? 0 : Math.max(0, Math.min(1, raise));
+  return {
+    height: (base.height + (9.6 - base.height) * lift) * scale,
+    back: (base.back + (9.6 - base.back) * lift) * scale,
+    ahead: base.ahead * Math.min(1.2, scale) * (1 - lift * 0.4),
+    look: base.look, fov: base.fov,
+  };
+}
+
+/**
+ * How much a building between you and the camera (which sits to your south) is in the way, 0 to 1.
+ * `roofs` holds a height for each tile, row by row.
+ */
+export function roofInTheWay(roofs: Float32Array, cols: number, x: number, z: number) {
+  const rows = roofs.length / cols;
+  let most = 0;
+  for (const side of [-0.45, 0.45]) for (let d = 0.8; d < 9; d += 0.6) {
+    const tx = Math.floor(x + side), tz = Math.floor(z + d);
+    if (tx < 0 || tz < 0 || tx >= cols || tz >= rows) continue;
+    // The usual sightline climbs about 0.52 tiles for each tile it travels south.
+    const over = roofs[tz * cols + tx] - (0.9 + d * 0.52);
+    if (over > 0) most = Math.max(most, Math.min(1, over / 2.2));
+  }
+  return most;
+}

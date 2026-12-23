@@ -6,11 +6,7 @@ export function readVisualQuality(value: string | null): VisualQuality {
   return "high";
 }
 
-/**
- * Graphics tiers. "high" is the full art direction; "balanced" drops the
- * screen-space occlusion pass and halves shadow resolution; "performance"
- * drops shadow maps, bloom and occlusion but keeps the black outlines.
- */
+/** Graphics tiers; visualProfile() below says what each one draws. */
 export type GraphicsTier = "high" | "balanced" | "performance";
 export type GraphicsSetting = "auto" | GraphicsTier;
 export const GRAPHICS_KEY = "world-graphics";
@@ -35,46 +31,49 @@ export const lowerTier = (tier: GraphicsTier): GraphicsTier | null => (tier === 
 /** How many ambient residents, cyclists and lit lamps each tier can afford. */
 export function populationBudget(tier: GraphicsTier, indoors: boolean) {
   if (indoors) return { residents: tier === "performance" ? 6 : tier === "balanced" ? 9 : 12, workers: tier === "performance" ? 4 : 8, cyclists: 0, lights: 2, outfits: tier === "high" };
-  return { residents: tier === "performance" ? 28 : tier === "balanced" ? 56 : 88, workers: 8, cyclists: tier === "performance" ? 2 : tier === "balanced" ? 4 : 8, lights: tier === "high" ? 2 : 1, outfits: tier !== "performance" };
+  return { residents: tier === "performance" ? 28 : tier === "balanced" ? 56 : 88, workers: 8, cyclists: tier === "performance" ? 2 : tier === "balanced" ? 4 : 8, lights: tier === "high" ? 2 : 0, outfits: tier !== "performance" };
 }
 
-/** Keep the art direction with bounded pixel, shadow and effect budgets. */
+/**
+ * What each tier renders. All three share the same models, light and kept shadow map, so the city
+ * looks the same everywhere; the tiers differ in sharpness, moving shadows and screen effects.
+ * Balanced and performance draw straight to the screen with the display's own edge smoothing:
+ * no off-screen copies and no blur filter, which is both faster and crisper.
+ */
 export function visualProfile(dpr = 1, touch = false, tier: GraphicsTier = "high") {
-  const base = visualProfileHigh(dpr, touch);
-  // Balanced: no screen-space occlusion (the costliest pass on integrated chips), smaller
-  // shadow maps with fewer soft-shadow taps, and a lower resolution ceiling.
-  if (tier === "balanced") return { ...base, pixelRatio: Math.min(base.pixelRatio, 1.25), shadowSize: 1024, shadowTaps: 8, ambientOcclusion: false, occlusionSamples: 0, bloomStrength: 0.16 };
-  // Performance keeps the one cheap pass that defines the look: the black low-poly outlines.
-  if (tier === "performance") return { ...base, pixelRatio: 1, shadows: false, shadowSize: 256, postProcessing: true, ambientOcclusion: false, occlusionSamples: 0, bloom: false, environment: false, outlines: true };
-  return base;
-}
-function visualProfileHigh(dpr: number, touch: boolean) {
-  return {
+  const ratio = Math.max(1, Number.isFinite(dpr) ? dpr : 1);
+  const base = {
     // Sharp on high-density screens: up to 2x on desktop, 1.5x on phones and tablets.
-    pixelRatio: Math.min(
-      touch ? 1.5 : 2,
-      Math.max(1, Number.isFinite(dpr) ? dpr : 1),
-    ),
+    pixelRatio: Math.min(touch ? 1.5 : 2, ratio),
     shadows: true,
-    shadowSize: touch ? 1024 : 2048,
-    /** Soft-shadow filter taps per pixel (the blocker search uses half). */
+    shadowSize: 2048,
+    /** Smoothed shadow samples per pixel (see soft-sun-shadows.ts). */
     shadowTaps: touch ? 8 : 16,
+    /** People and vehicles cast real, moving shadows; otherwise they get soft contact shadows. */
+    liveShadows: !touch,
     postProcessing: true,
     environment: true,
-    // FXAA handles edges without multisampling and resolving the HDR framebuffer.
-    samples: 0,
-    ambientOcclusion: true,
-    occlusionSamples: touch ? 6 : 12,
+    /** Edge smoothing inside the off-screen effects target. */
+    samples: 4,
+    ambientOcclusion: !touch,
+    occlusionSamples: 12,
     depthOfField: false,
+    /** Edge smoothing on the screen itself, when nothing is drawn off-screen. */
     msaa: false,
     bloom: true,
-    bloomStrength: 0.2,
-    exposure: 1.12,
+    bloomStrength: 0.16,
+    exposure: 1,
     adaptiveResolution: true,
-    /** Black cartoon outlines (one depth pass) for the low-poly look. */
-    outlines: true,
+    outlines: false,
   };
+  const direct = { postProcessing: false, msaa: true, samples: 0, ambientOcclusion: false, occlusionSamples: 0, bloom: false, bloomStrength: 0, liveShadows: false };
+  if (tier === "balanced") return { ...base, ...direct, pixelRatio: Math.min(base.pixelRatio, 1.5), shadowTaps: 8 };
+  if (tier === "performance") return { ...base, ...direct, pixelRatio: 1, shadowSize: 1024, shadowTaps: 1, environment: false };
+  return base;
 }
+
+/** Below this the picture reads as blurred; a slower device steps down a tier instead. */
+export const SHARPNESS_FLOOR = 0.85;
 
 /** Start sharp, but permit a bounded fallback on slower devices. Asset compilation
  * and suspension do not count as slow rendering; stable frames recover detail. */
@@ -121,7 +120,7 @@ export function adaptivePixelRatio(maximum: number) {
     if (now - windowAt < 1200 || frames < 10) return ratio;
     const average = elapsed / frames;
     if (average > 17.5) {
-      ratio = Math.max(0.75, Math.round((ratio - 0.1) * 100) / 100);
+      ratio = Math.max(SHARPNESS_FLOOR, Math.round((ratio - 0.1) * 100) / 100);
       healthySince = null;
     } else if (average < 17.1) {
       healthySince ??= windowAt;

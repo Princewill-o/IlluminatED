@@ -8,14 +8,16 @@ import type { WorldMap } from "@/game/core/world";
 /**
  * The mountain ring that closes off every outdoor map (blender/terrain/build_terrain.py).
  * Roads that reach the map edge run into a tunnel mouth; the car wraps round inside it.
- * Everything is merged into one mesh per material so the ring costs a handful of draw calls.
+ * Everything shares the city material, merged into stretches, so the ring costs a handful of draw calls.
  */
 const STRIP = 24;
 /** Tunnel mouths sit this far inside the edge, so the car is in the bore when it wraps (2.5 tiles). */
 export const TUNNEL_INSET = 2.8;
 
 type Kit = { strips: THREE.Object3D[]; tunnel: THREE.Object3D };
-type Helpers = { load: (url: string) => Promise<GLTF>; bend: (m: THREE.Material) => void };
+type Helpers = { load: (url: string) => Promise<GLTF>; bend: (m: THREE.Material) => void; material: THREE.Material };
+/** The range is cut into stretches this long, so only the hills in view are drawn. */
+const STRETCH = 48;
 
 /** Placement of a model: its front edge at (x, z) along a side, facing into the map. */
 function frame(side: Side, along: number, cols: number, rows: number, inset: number) {
@@ -34,23 +36,24 @@ export async function addMountainRing(parent: THREE.Group, map: WorldMap, h: Hel
   );
   const kit: Kit = { strips: [a.scene, b.scene, c.scene], tunnel: t.scene };
   const runs = edgeRoadRuns(map);
-  const buckets = new Map<string, { material: THREE.Material; parts: THREE.BufferGeometry[] }>();
-  // One bucket per side and material: only the sides in view are drawn.
-  const addModel = (model: THREE.Object3D, matrix: THREE.Matrix4, side: Side) => {
+  const buckets = new Map<string, THREE.BufferGeometry[]>();
+  const addModel = (model: THREE.Object3D, matrix: THREE.Matrix4, side: Side, along: number) => {
     model.updateMatrixWorld(true);
     model.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const material = mesh.material as THREE.MeshStandardMaterial;
-      const key = `${side}:${material.name || material.uuid}`;
-      let bucket = buckets.get(key);
-      if (!bucket) buckets.set(key, (bucket = { material, parts: [] }));
+      const key = `${side}:${Math.floor(along / STRETCH)}`;
+      const list = buckets.get(key) ?? [];
+      buckets.set(key, list);
+      // The models store compact integers; a baked position needs real numbers.
+      const from = mesh.geometry.getAttribute("position"), position = new Float32Array(from.count * 3);
+      for (let i = 0; i < from.count; i++) position.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3);
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", mesh.geometry.getAttribute("position").clone());
-      g.setAttribute("normal", mesh.geometry.getAttribute("normal").clone());
-      if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
+      g.setAttribute("position", new THREE.BufferAttribute(position, 3));
+      g.setAttribute("color", mesh.geometry.getAttribute("color").clone());
+      g.setIndex(mesh.geometry.index!.clone());
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(matrix, mesh.matrixWorld));
-      bucket.parts.push(g.index ? g.toNonIndexed() : g);
+      list.push(g);
     });
   };
   const place = (model: THREE.Object3D, side: Side, along: number, inset: number, sx: number, sy: number, sz: number) => {
@@ -60,7 +63,7 @@ export async function addMountainRing(parent: THREE.Group, map: WorldMap, h: Hel
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f.rot),
       new THREE.Vector3(sx, sy, sz),
     );
-    addModel(model, m, side);
+    addModel(model, m, side, along);
   };
   const sides: [Side, number][] = [["n", map.cols], ["s", map.cols], ["w", map.rows], ["e", map.rows]];
   let n = 0;
@@ -89,21 +92,19 @@ export async function addMountainRing(parent: THREE.Group, map: WorldMap, h: Hel
   }
   const ring = new THREE.Group();
   ring.name = "mountain-ring";
-  for (const { material, parts } of buckets.values()) {
+  for (const parts of buckets.values()) {
     const merged = mergeGeometries(parts, false);
     parts.forEach((p) => p.dispose());
     if (!merged) continue;
-    merged.computeBoundingSphere();
-    const m = material.clone() as THREE.MeshStandardMaterial;
-    m.flatShading = true;
-    h.bend(m);
-    const mesh = new THREE.Mesh(merged, m);
+    merged.computeBoundingBox(); merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, h.material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // The bend shader moves vertices; the sphere would cull wrongly.
+    mesh.userData.keep = true;
     ring.add(mesh);
   }
   // Ground skirt under the range, so nothing past the edge shows the sky.
-  const skirt = new THREE.MeshStandardMaterial({ color: "#7aa257", roughness: 1 });
+  const skirt = new THREE.MeshLambertMaterial({ color: "#7fbd5a" });
   h.bend(skirt);
   const pad = 46;
   for (const [x0, z0, x1, z1] of [
@@ -118,24 +119,31 @@ export async function addMountainRing(parent: THREE.Group, map: WorldMap, h: Hel
     plane.position.set((x0 + x1) / 2, -0.03, (z0 + z1) / 2);
     plane.receiveShadow = true;
     plane.frustumCulled = false;
+    plane.userData.keep = true;
     ring.add(plane);
   }
   // Dark road surface running on into each bore.
-  const asphalt = new THREE.MeshStandardMaterial({ color: "#2d2f35", roughness: 1 });
+  const asphalt = new THREE.MeshLambertMaterial({ color: "#4a5160" });
   h.bend(asphalt);
+  const bores: THREE.BufferGeometry[] = [];
   for (const r of runs) {
     const long = 16, across = r.to - r.from + 1;
     const g = new THREE.PlaneGeometry(r.side === "n" || r.side === "s" ? across : long, r.side === "n" || r.side === "s" ? long : across);
     g.rotateX(-Math.PI / 2);
     const mid = (r.from + r.to) / 2;
-    const plane = new THREE.Mesh(g, asphalt);
-    plane.position.set(
+    bores.push(g.translate(
       r.side === "w" ? -long / 2 + 0.5 : r.side === "e" ? map.cols + long / 2 - 0.5 : mid,
       0.004,
       r.side === "n" ? -long / 2 + 0.5 : r.side === "s" ? map.rows + long / 2 - 0.5 : mid,
-    );
-    plane.frustumCulled = false;
-    ring.add(plane);
+    ));
+  }
+  const road = bores.length ? mergeGeometries(bores, false) : null;
+  bores.forEach((g) => g.dispose());
+  if (road) {
+    const mesh = new THREE.Mesh(road, asphalt);
+    mesh.frustumCulled = false;
+    mesh.userData.keep = true;
+    ring.add(mesh);
   }
   parent.add(ring);
   return { ring, runs };
