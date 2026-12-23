@@ -52,8 +52,14 @@ export function RoleLogo({ roleId, workplace, size = "md", className }: { roleId
   const district = roleDistrict(roleId);
   const Icon = (district && DISTRICT_ICONS[district.id]) || BriefcaseBusiness;
   return (
-    <span className={cn(box, "border-transparent")} style={{ backgroundColor: `${district?.colour ?? "#5141b5"}1f`, color: district?.colour ?? "#5141b5" }} aria-hidden>
+    <span className={cn(box, "border-transparent")} style={{ backgroundColor: `color-mix(in srgb, ${district?.colour ?? "#5141b5"} 14%, white)`, color: district?.colour ?? "#5141b5" }} aria-hidden>
       <Icon className={ICONS[size]} />
     </span>
   );
+}
+
+/** The icon for a kind of job, drawn in the surrounding text colour. */
+export function DistrictIcon({ districtId, className = "size-5" }: { districtId: string; className?: string }) {
+  const Icon = DISTRICT_ICONS[districtId] ?? BriefcaseBusiness;
+  return <Icon className={className} aria-hidden />;
 }

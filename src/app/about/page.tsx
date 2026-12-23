@@ -3,86 +3,51 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { CorrectionForm } from "@/components/correction-form";
-import { ExternalLink, PageHeader, Section } from "@/components/kit";
+import { ExternalLink, Section } from "@/components/kit";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "What IlluminatED covers, where its content comes from, and how to report a mistake.",
+    "Why IlluminatED exists, how IllumWorld works, where its content comes from and how to report a mistake.",
 };
 
 const HOW = [
-  {
-    t: "What we cover",
-    d: "GCSE (especially Year 11), A level, BTEC, T Levels and other Level 2 and 3 courses, mainly as taught in England. We also link to the boards used in Wales and Northern Ireland.",
-  },
-  {
-    t: "Where the content comes from",
-    d: "Topic guides and quiz questions are written by us, and each shows when it was last reviewed. Specifications, papers and mark schemes stay on the exam boards' own sites. We link to them rather than copying them.",
-  },
-  {
-    t: "Live information",
-    d: "Qualification details come from Ofqual's public register and statistics from the Department for Education. Background reading comes from Wikipedia and Open Library. Each result shows its source and when it was fetched.",
-  },
-  {
-    t: "How quiz scores work",
-    d: "Your score counts answers you got right first time. Retrying helps you learn but doesn't change the score. Scores are for practice, not predicted grades.",
-  },
-  {
-    t: "Finding your exam board",
-    d: "Ask your teacher, or look at the front page of a mock or past paper from school. Then use the qualification search to find the exact specification.",
-  },
-  {
-    t: "Accounts",
-    d: "Anyone aged 13+ can sign up for free. Core study is free; paid plans are optional. Schools and colleges agree licences separately. See our access and pricing page for details.",
-  },
+  { t: "Try it", d: "Live simulations put you in a job for a working day. Your team messages you, the material is realistic and every decision gets a reply." },
+  { t: "Learn it", d: "Career pathways teach the skills over several weeks, with lessons, marked practice, projects and free courses from established providers." },
+  { t: "Show it", d: "Certificates have a record number that an employer or university can check on our site." },
+];
+
+const SOURCES = [
+  { t: "Who writes the simulations", d: "We do. They use public information about each role, and every page lists its references. People, internal systems and data in them are fictional." },
+  { t: "Company names", d: "Naming a company in a simulation gives it a realistic setting. Completing one is not employment or work experience with that company." },
+  { t: "School subjects", d: "IllumMaths, IllumScience and IllumEnglish support Years 7–11. Qualification details come from Ofqual’s public register and Department for Education data." },
+  { t: "Accounts", d: "Anyone aged 13 or over can sign up free. Paid plans are optional, and schools agree licences separately." },
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <PageHeader
-        title="About IlluminatED"
-        intro="A learning game connecting subject practice, workplace simulations and saved progress. Sign up free, or discuss a school pilot."
-        crumbs={[{ label: "Home", href: "/" }, { label: "About" }]}
-      />
-      <Section rule={false}>
-        <dl className="grid gap-x-12 gap-y-10 md:grid-cols-2">
-          {HOW.map((h) => (
-            <div key={h.t}>
-              <dt className="font-semibold">{h.t}</dt>
-              <dd className="text-muted-foreground mt-2 leading-relaxed">
-                {h.d}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-muted-foreground mt-12 max-w-3xl text-sm leading-relaxed">
-          IlluminatED isn't connected to or endorsed by AQA, Pearson, OCR,
-          WJEC/Eduqas, CCEA, NCFE, City & Guilds, Ofqual or the Department for
-          Education. More in the{" "}
-          <Link className="underline underline-offset-4" href="/faq">
-            FAQ
-          </Link>
-          ,{" "}
-          <Link className="underline underline-offset-4" href="/your-data">
-            Your data
-          </Link>
-          ,{" "}
-          <Link className="underline underline-offset-4" href="/privacy">
-            privacy policy
-          </Link>{" "}
-          and our{" "}
-          <Link className="underline underline-offset-4" href="/accessibility">
-            accessibility statement
-          </Link>
-          .
-        </p>
-      </Section>
+      <div className="site-page">
+        <header className="site-wrap pt-12 pb-14 lg:pt-16 lg:pb-20">
+          <h1 className="site-h1 max-w-5xl">You shouldn’t have to choose a career you’ve never tried</h1>
+          <p className="site-lead mt-7">Most people pick subjects, courses and jobs from a description. IlluminatED lets you do some of the work first, so you can find out what suits you.</p>
+        </header>
+        <section className="bg-[#1d1a4a] text-white dark:bg-[#121036]" aria-labelledby="how-title">
+          <div className="site-wrap py-16 lg:py-20"><h2 id="how-title" className="site-h2">How it works</h2>
+            <ol className="mt-9 grid gap-10 md:grid-cols-3">{HOW.map((h) => <li key={h.t} className="border-t-4 border-[#ffd23f] pt-4"><h3 className="site-display text-3xl font-bold">{h.t}</h3><p className="mt-2 leading-relaxed text-white/85">{h.d}</p></li>)}</ol>
+            <Link href="/world/contracts" className="site-btn mt-10 !border-white !bg-white !text-[#1d1a4a] ![--site-shadow:#8b83f0]">Try a job</Link>
+          </div>
+        </section>
+        <section className="site-wrap grid gap-8 py-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-20 lg:py-20" aria-labelledby="sources-title">
+          <h2 id="sources-title" className="site-h2">Where it comes from</h2>
+          <div><dl className="border-t-2 border-[var(--site-rule)]">{SOURCES.map((h) => <div key={h.t} className="border-b-2 border-[var(--site-rule)] py-5"><dt className="text-lg font-bold">{h.t}</dt><dd className="mt-1 max-w-2xl leading-relaxed">{h.d}</dd></div>)}</dl>
+            <p className="site-soft mt-6 max-w-2xl text-[0.9375rem] leading-relaxed">IlluminatED isn’t connected to or endorsed by any exam board, Ofqual or the Department for Education. Read more in the <Link className="font-bold underline underline-offset-4" href="/faq">questions and answers</Link>, <Link className="font-bold underline underline-offset-4" href="/your-data">your data</Link>, our <Link className="font-bold underline underline-offset-4" href="/privacy">privacy policy</Link> and <Link className="font-bold underline underline-offset-4" href="/accessibility">accessibility statement</Link>.</p></div>
+        </section>
+      </div>
       <Section
         id="corrections"
         title="Report a mistake"
-        intro="If something's wrong or out of date, tell us. A link to the right page of your specification helps us fix it quickly."
+        intro="If something's wrong or out of date, tell us. A link to the right source helps us fix it quickly."
       >
         <div className="grid gap-12 lg:grid-cols-[1fr_320px]">
           <CorrectionForm />

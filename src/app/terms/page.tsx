@@ -16,6 +16,7 @@ const TOC = [
   { id: "accounts", label: "Accounts" },
   { id: "community", label: "Community rules" },
   { id: "content", label: "Our content" },
+  { id: "simulations", label: "Simulations and certificates" },
   { id: "ai", label: "AI characters" },
   { id: "premium", label: "Paid plans" },
   { id: "use", label: "Acceptable use" },
@@ -43,6 +44,10 @@ export default function TermsPage() {
           <li>
             Our notes are checked carefully but aren't official exam board
             material. Always check your own specification.
+          </li>
+          <li>
+            Simulations are educational. A certificate records learning, not employment
+            or a regulated qualification.
           </li>
           <li>
             Some characters in the game are powered by AI. They can be wrong,
@@ -126,7 +131,24 @@ export default function TermsPage() {
           You can use our content for your own study. Please don't copy it to
           sell or republish.
         </li>
-        <li>Quiz scores are for practice. They aren't predicted grades.</li>
+        <li>Practice scores help you learn. They aren't predicted grades.</li>
+      </ul>
+
+      <h2 id="simulations">Simulations and certificates</h2>
+      <ul>
+        <li>
+          Workplace simulations are <strong>educational</strong> and use fictional
+          people and data. Taking part isn't employment, work experience or a job
+          application with any company named.
+        </li>
+        <li>
+          Certificates record that you completed an activity and passed its checks.
+          They aren't regulated qualifications and have no external accreditation.
+        </li>
+        <li>
+          Certificates must be earned with your own work. We may withdraw one that
+          wasn't.
+        </li>
       </ul>
 
       <h2 id="ai">AI characters</h2>

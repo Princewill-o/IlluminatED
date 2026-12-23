@@ -47,19 +47,13 @@ export default function SafeguardingPage() {
         </li>
         <li>
           <strong>No private contact details.</strong> Email addresses and phone
-          numbers are blocked on the forum and in tutor messages, so nobody can
+          numbers are blocked on the forum, so nobody can
           move a conversation somewhere we can't see.
         </li>
         <li>
-          <strong>Tutoring messages can be reviewed.</strong> All messages
-          between learners and tutors stay on IlluminatED, and our team can read
-          them if there's a concern. Tutors are checked before they join,
-          including an enhanced DBS check for anyone working with under-18s.
-        </li>
-        <li>
-          <strong>Parent or guardian consent.</strong> Learners under 18 need a
-          parent or guardian's agreement before any tutor can take on their
-          request.
+          <strong>Employer contact is controlled.</strong> Learners under 18 can
+          only message an employer after a parent or carer approves. Those chats
+          are checked, and moderators can see them.
         </li>
         <li>
           <strong>Blocking.</strong> You can block any member from their profile
@@ -69,8 +63,7 @@ export default function SafeguardingPage() {
 
       <h2 id="report">How to report a concern</h2>
       <p>
-        You can tell us about a worrying post, another member, a tutor, or
-        anything else that makes you feel unsafe. You don't need to be sure
+        You can tell us about a worrying post, another member, an employer, or anything else that makes you feel unsafe. You don't need to be sure
         something's wrong.
       </p>
       <ul>
@@ -80,7 +73,7 @@ export default function SafeguardingPage() {
           risk".
         </li>
         <li>
-          <strong>A member, a tutor or anything else:</strong>{" "}
+          <strong>A member, an employer or anything else:</strong>{" "}
           <HowToContact topic="safeguarding" /> and choose "Safeguarding or
           safety concern". Tell us what happened, when, and the username or a
           link if you have one.
@@ -119,7 +112,7 @@ export default function SafeguardingPage() {
           services or CEOP. We only share what's needed to keep them safe.
         </li>
         <li>
-          If a tutor is involved, we'll stop them working with learners while we
+          If an adult we work with is involved, we'll stop their contact with learners while we
           investigate, and report to the Disclosure and Barring Service where
           the law requires.
         </li>

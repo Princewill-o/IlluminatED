@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 const POINTS = [
   {
     t: "Keyboard",
-    d: "Everything works with a keyboard. Every page starts with a “Skip to content” link. Quizzes use 1 to 4 to answer, Enter for next, S to skip and R to retry. Flashcards use Space to flip, K and R to mark, and the arrow keys to move.",
+    d: "Everything works with a keyboard. Every page starts with a “Skip to content” link.  Simulations and pathway practice can be completed without a mouse, and motion can be paused.",
   },
   {
     t: "Screen readers",
-    d: "Headings are in a logical order, form fields have labels, and search results and quiz feedback are announced as they appear.",
+    d: "Headings are in a logical order, form fields have labels, and search results and answer feedback are announced as they appear.",
   },
   {
     t: "Colour and contrast",

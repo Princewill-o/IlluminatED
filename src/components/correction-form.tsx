@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import Link from "next/link";
+
 import { Copy, Mail } from "lucide-react";
 
 import { fieldCls, labelCls } from "@/components/kit";
@@ -87,7 +89,7 @@ export function CorrectionForm() {
           maxLength={300}
         />
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-sm">
         Please don't include your name, school or other personal details.
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -101,9 +103,9 @@ export function CorrectionForm() {
             </a>
           </Button>
         ) : (
-          <span className="bg-muted rounded-full border px-3 py-1.5 text-xs font-medium">
-            Corrections inbox coming later
-          </span>
+          <Button asChild>
+            <Link href="/contact?topic=correction">Send it with the contact form</Link>
+          </Button>
         )}
         <Button
           variant="outline"

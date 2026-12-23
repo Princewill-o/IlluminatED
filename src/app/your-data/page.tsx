@@ -29,8 +29,7 @@ export default function YourDataPage() {
           <div className="text-muted-foreground space-y-5 text-sm leading-relaxed">
             <p>
               <strong className="text-foreground">In this browser</strong> we
-              save things like your revision planner, flashcard marks and
-              recently viewed pages and a local copy of syllabus checklists,
+              save your simulation progress, unfinished pathway work and recently viewed pages, and a local copy of syllabus checklists,
               next-step preferences and saved opportunities. Guest choices stay
               on this device. Signed-in choices sync to your account; offline
               edits retry when connected. The browser panel clears local copies
@@ -40,8 +39,8 @@ export default function YourDataPage() {
               <strong className="text-foreground">In your account</strong> we
               store your email (to sign you in, never shown to anyone), your
               username, age range, year group, subjects, the topics you want
-              help with, quiz results, syllabus revision ticks, career choices,
-              saved opportunities, tutor requests and messages, friend requests and any forum
+              help with, practice results, certificates, pathway progress, syllabus ticks, career choices,
+              saved opportunities, friend requests and any forum
               posts. You can optionally save your school privately; it is never shown on Social. We don't ask for your real name. You can change
               your details or{" "}
               <Link
@@ -53,9 +52,7 @@ export default function YourDataPage() {
               at any time, which removes all of it.
             </p>
             <p>
-              <strong className="text-foreground">Tutoring.</strong> If you're
-              under 18 and request a tutor, we also store a parent or guardian's
-              email, which only our team can see.
+              <strong className="text-foreground">Retired tutoring.</strong> We no longer offer tutoring. If you asked for a tutor in the past, that request, its messages and any guardian email stay private to our team until you delete your account.
             </p>
             <p>
               <strong className="text-foreground">Searches.</strong> When you

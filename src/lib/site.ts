@@ -13,7 +13,7 @@ export const CONTACT_EMAIL =
 export const DSL_NAME =
   process.env.NEXT_PUBLIC_DSL_NAME?.trim() || "Our safeguarding lead";
 
-export const LEGAL_LAST_UPDATED = "1 October 2026";
+export const LEGAL_LAST_UPDATED = "23 December 2026";
 
 export const LEGAL_LINKS = [
   { href: "/privacy", title: "Privacy" },
