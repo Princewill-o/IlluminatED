@@ -125,7 +125,7 @@ def build(g):
             V = np.concatenate(V); D = np.zeros((len(V), len(NAMES))); D[:, hj] = 1
             store(f"{k}:{name}", V, D, np.full(len(V), S[slot]), np.concatenate(Fc).reshape(-1).astype(np.uint32), 42)
         rig.face.update(mid=mid.round(4).tolist(), radius=R.round(4).tolist(), half=U, faceZ=float(front(X, ey)))
-        solid("scalp", [cap(1.05)]); solid("skull", [cap(1.0)], "skin")
+        solid("scalp", [cap(1.085)]); solid("skull", [cap(1.0)], "skin")
         solid("hair-afro", [blob(mid+[0, R[1]*.42, -R[2]*.22], np.array([R[0]*1.3, R[1]*1.12, R[2]*1.12]), 11, 8, jit=.035)])
         bun = lambda s: blob(mid+[s*R[0]*.72, R[1]*.98, -R[2]*.12], np.array([.4, .4, .4])*U, 8, 5)
         solid("hair-buns", [bun(1), bun(-1)])

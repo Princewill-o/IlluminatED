@@ -8,7 +8,7 @@ import { type Avatar, DEFAULT_AVATAR } from "@/game/core/cosmetics";
 import { HAIR_LOOK } from "@/game/core/looks";
 import { outfitColours, outfitVariants } from "@/game/core/outfits";
 
-/** Small avatars use snapshots of the same supplied Blocky models as the 3D world.
+/** Small avatars use snapshots of the same people kit as the 3D world.
  * Legacy sprite helpers remain available to existing callers and tests. */
 
 export type Mood = "happy" | "sad" | "wow" | "cool" | "cross";

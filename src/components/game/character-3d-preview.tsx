@@ -93,7 +93,7 @@ export function Character3DPreview({
     const previewState = state.current;
     previewState.stage = turntable;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const eye = new THREE.Vector3(0, 1.0, 4.3), look = new THREE.Vector3(0, 0.64, 0), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3();
+    const eye = new THREE.Vector3(0, 0.95, 3.5), look = new THREE.Vector3(0, 0.64, 0), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3();
     const fit = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
@@ -136,7 +136,7 @@ export function Character3DPreview({
         st.char.update(dt, still.matches);
       }
       // Lean in for hair and faces, step back for clothes.
-      if (st.focus === "head") { wantEye.set(0, 1.08, 1.75); wantLook.set(0, 1.0, 0); } else { wantEye.set(0, 1.0, 4.3); wantLook.set(0, 0.64, 0); }
+      if (st.focus === "head") { wantEye.set(0, 1.08, 1.75); wantLook.set(0, 1.0, 0); } else { wantEye.set(0, 0.95, 3.5); wantLook.set(0, 0.64, 0); }
       const ease = still.matches ? 1 : 1 - Math.exp(-dt * 7);
       camera.position.copy(eye.lerp(wantEye, ease)); camera.lookAt(look.lerp(wantLook, ease));
       st.pop = Math.max(0, st.pop - dt * 3.2);
