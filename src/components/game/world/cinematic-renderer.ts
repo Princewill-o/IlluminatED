@@ -25,7 +25,7 @@ export function cinematicRenderer(
   profile: Profile,
   phase: EnvironmentPhase = "day",
 ) {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = profile.exposure;
   let environment: THREE.WebGLRenderTarget | null = null;
   const outside = !!scene.fog;

@@ -27,19 +27,19 @@ export function riverSurface(phase: "day" | "dusk" | "night", cols: number, rows
   const ctx=canvas.getContext("2d")!;
   // Keep the albedo neutral: time-of-day belongs to live lighting/material tint.
   // Baking a night colour here would leave the river dark after sunrise.
-  ctx.fillStyle="#c2d0c9";
+  ctx.fillStyle="#d2dcdd";
   ctx.fillRect(0,0,256,256);
   // Broken, horizontal ripples stay quiet at the normal game camera distance.
   for(let i=0;i<80;i++) {
     const x=(i*67)%256,y=(i*31)%256;
-    ctx.fillStyle="rgba(218,237,224,.12)";
+    ctx.fillStyle="rgba(255,255,255,.35)";
     ctx.fillRect(x,y,3+i%13,1+i%2);
   }
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
   texture.repeat.set(cols/9,rows/9);
-  const material=new THREE.MeshStandardMaterial({roughness:.3,metalness:.12,envMapIntensity:.65,color:phase==="night"?"#63848b":"#a3c7bf",map:texture});
+  const material=new THREE.MeshStandardMaterial({roughness:.3,metalness:.12,envMapIntensity:.65,color:phase==="night"?"#5f86c8":"#7fd3e6",map:texture});
   const time = { value: 0 };
   const rain = { value: 0 };
   material.roughness = 0.22;
@@ -70,7 +70,7 @@ export function riverSurface(phase: "day" | "dusk" | "night", cols: number, rows
         vec2 rainCentre=vec2(.25)+vec2(rainSeed,riverHash(rainCell+17.0))*.5;
         float rainDistance=length(rainUv-rainCentre);
         float rainRing=(1.0-smoothstep(.012,.032,abs(rainDistance-rainAge*.42)))*(1.0-rainAge)*uRiverRain*.22;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.85,.78),clamp(foam+rainRing,0.0,.8));`);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.96,.97),clamp(foam+rainRing,0.0,.8));`);
   };
   material.customProgramCacheKey = () => "river-shore-rain-v2";
   return {material,texture,update:(seconds:number,rainAmount=0)=>{time.value=Number.isFinite(seconds)?seconds:0;rain.value=THREE.MathUtils.clamp(Number.isFinite(rainAmount)?rainAmount:0,0,1);},dispose:()=>{texture.dispose();material.dispose();}};

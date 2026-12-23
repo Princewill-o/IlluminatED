@@ -13,8 +13,8 @@ export function addMeadow(world: THREE.Group, map: WorldMap, mobile: boolean) {
   world.add(group);
   const positions: number[] = [],
     colours: number[] = [];
-  const bottom = new THREE.Color("#537144"),
-    tip = new THREE.Color("#c4cc79");
+  const bottom = new THREE.Color("#6fae45"),
+    tip = new THREE.Color("#bfe86f");
   for (let blade = 0; blade < 5; blade++) {
     const angle = blade * 2.39996;
     const x = Math.cos(angle) * 0.065,
@@ -42,10 +42,9 @@ export function addMeadow(world: THREE.Group, map: WorldMap, mobile: boolean) {
   );
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshLambertMaterial({
     vertexColors: true,
     side: THREE.DoubleSide,
-    roughness: 1,
   });
   const breezeTime = { value: 0 };
   vegetationShader(material, breezeTime, true);
@@ -54,7 +53,7 @@ export function addMeadow(world: THREE.Group, map: WorldMap, mobile: boolean) {
   };
   const flowers = wildflowers(breezeTime, mobile ? 48 : 160);
   group.add(flowers.mesh);
-  const maximum = mobile ? 2400 : 7000;
+  const maximum = mobile ? 1400 : 3200;
   const dummy = new THREE.Object3D();
   const mesh = new THREE.InstancedMesh(geometry, material, maximum);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -100,7 +99,7 @@ export function addMeadow(world: THREE.Group, map: WorldMap, mobile: boolean) {
           dummy.updateMatrix();
           flowers.mesh.setMatrixAt(flowerCount++, dummy.matrix);
         }
-      for (let i = 0; i < (mobile ? 8 : 22) && count < maximum; i++) {
+      for (let i = 0; i < (mobile ? 5 : 9) && count < maximum; i++) {
         dummy.position.set(
           x + 0.08 + ((seed + i * 137) % 839) / 1000,
           0.052,

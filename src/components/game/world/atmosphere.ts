@@ -2,18 +2,20 @@ import * as THREE from "three";
 
 import { environmentPalette, type EnvironmentPhase } from "./environment-palette";
 
-// Share the radial palette between the background and standard-material fog.
-// A screen-space gradient follows the reference without an extra full-screen pass.
+// One sky gradient for the backdrop and the fog, so distant streets melt into the sky behind them.
 const atmosphere = {
   centre: { value: new THREE.Color() },
   edge: { value: new THREE.Color() },
   resolution: { value: new THREE.Vector2(1280, 720) },
 };
+/** Where distant streets start to fade, and where they are gone (tiles). */
+export const FOG = { near: 36, far: 74 };
 const declarations = `uniform vec3 uHazeCentre,uHazeEdge; uniform vec2 uHazeResolution;
 vec3 cityHazeColour(){
   vec2 p=gl_FragCoord.xy/max(uHazeResolution,vec2(1.0));
-  float radial=smoothstep(.15,.85,length((p-vec2(.5,.38))*vec2(1.05,.8)));
-  return mix(uHazeCentre,uHazeEdge,radial);
+  // Bright at the horizon, deepening overhead, with a slight dip towards the corners.
+  float rise=smoothstep(.5,1.12,p.y+.05*(1.0-abs(p.x-.5)*2.0)-.05);
+  return mix(uHazeCentre,uHazeEdge,rise);
 }`;
 
 export function atmosphereShader(shader: THREE.WebGLProgramParametersWithUniforms) {
@@ -38,7 +40,7 @@ export function createAtmosphere(scene: THREE.Scene, phase: EnvironmentPhase) {
     }`,
   });
   const sky = new THREE.Mesh(geometry, material);
-  sky.name = "Radial atmospheric backdrop";
+  sky.name = "Sky gradient";
   sky.frustumCulled = false; sky.renderOrder = -10000;
   scene.add(sky);
   const colour = new THREE.Color();
@@ -52,8 +54,8 @@ export function createAtmosphere(scene: THREE.Scene, phase: EnvironmentPhase) {
     if (scene.background instanceof THREE.Color) scene.background.copy(atmosphere.centre.value);
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(atmosphere.centre.value);
-      scene.fog.near = 34 - haze*16;
-      scene.fog.far = 70 - haze*24;
+      scene.fog.near = FOG.near - haze*18;
+      scene.fog.far = FOG.far - haze*26;
     }
   };
   update(phase,0,Infinity);

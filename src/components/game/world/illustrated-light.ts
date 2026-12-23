@@ -80,9 +80,11 @@ export function illustratedLightShader(
     );
 }
 
-// Sunlit and shaded tones per time of day. Night is properly dark so lamps and windows glow.
-const SHADOW = { day: "#8f86d0", dusk: "#7a4fa8", night: "#262f5c" };
-const SUN = { day: "#fff0dc", dusk: "#ffae80", night: "#5b6db4" };
+// Sunlit and shaded tones per time of day. Shade is a clear blue, never grey or black.
+const SHADOW = { day: "#b7bfd0", dusk: "#b08fc6", night: "#5a69b0" };
+const SUN = { day: "#fff1d8", dusk: "#ffbf8c", night: "#8fa3e6" };
+const GREY = { day: "#c3ccd8", dusk: "#c3ccd8", night: "#5a67a0" }, SNOW_LIT = "#f2f6ff", SNOW_SHADE = "#a9b6e0", FLASH = "#eef2ff";
+const mixer = new THREE.Color();
 const lit = new THREE.Color(), shade = new THREE.Color(), grey = new THREE.Color();
 /**
  * `gloom` (0..1) flattens the light on grey, wet days; `snow` brightens and cools it
@@ -97,10 +99,10 @@ export function updateIllustratedLight(
   illustratedLight.strength.value = indoors ? 0 : 0.62;
   lit.set(SUN[phase]); shade.set(SHADOW[phase]);
   // Overcast: sun and shade converge on a soft grey (no hard sunny contrast).
-  grey.copy(lit).lerp(shade, .55).lerp(new THREE.Color(phase === "night" ? "#2a3150" : "#a7adbd"), .5);
-  lit.lerp(grey, gloom * .75); shade.lerp(grey, gloom * .45);
-  if (snow) { lit.lerp(new THREE.Color(phase === "night" ? "#7d8fc8" : "#f2f6ff"), snow * .5); shade.lerp(new THREE.Color(phase === "night" ? "#3b4878" : "#a9b6e0"), snow * .5); }
-  if (flash) { lit.lerp(new THREE.Color("#eef2ff"), flash); shade.lerp(new THREE.Color("#c9d2f5"), flash); }
+  grey.copy(lit).lerp(shade, .55).lerp(mixer.set(GREY[phase]), .5);
+  lit.lerp(grey, gloom * .7); shade.lerp(grey, gloom * .55);
+  if (snow) { lit.lerp(mixer.set(phase === "night" ? "#9fb0ea" : SNOW_LIT), snow * .5); shade.lerp(mixer.set(phase === "night" ? "#5767a6" : SNOW_SHADE), snow * .5); }
+  if (flash) { lit.lerp(mixer.set(FLASH), flash * .6); shade.lerp(mixer.set("#c9d2f5"), flash * .6); }
   illustratedLight.shadow.value.copy(shade);
   illustratedLight.lit.value.copy(lit);
 }

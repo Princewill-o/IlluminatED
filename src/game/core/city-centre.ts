@@ -57,6 +57,9 @@ export function buildCityCentre(core: Built): Built {
   // A red phone box and a post box on the south pavement.
   add({ kind: "phonebox", id: `square-phonebox-${n++}`, x: 137, y: 99 }, "X");
   add({ kind: "postbox", id: `square-postbox-${n++}`, x: 156, y: 99 }, "X");
+  // Two stalls either side of the fountain: coffee on the west, ice cream on the east.
+  add({ kind: "kiosk", id: "square-kiosk-coffee", model: "kiosk-cafe", label: "Coffee stall", x: 137, y: 90, w: 3, h: 2 }, "X");
+  add({ kind: "kiosk", id: "square-kiosk-ices", model: "kiosk-ice-cream", label: "Ice cream stall", x: 155, y: 90, w: 3, h: 2 }, "X");
   // Keep the town hall's front steps and the approach to the doors clear.
   fill(TOWN_HALL.x, TOWN_HALL.y + TOWN_HALL.h, TOWN_HALL.w, 1, "-");
 

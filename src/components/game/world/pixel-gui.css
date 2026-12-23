@@ -16,7 +16,7 @@
   --pixel-purple: #a779e2;
   --pixel-orange: #ffb64b;
 }
-.illumed-pixel-world .pixel-panel {
+.illumed-pixel-world .pixel-panel:not(.hud-item *) {
   color: var(--pixel-ink);
   background: var(--pixel-paper);
   border: 3px solid var(--pixel-edge);
@@ -173,57 +173,7 @@
     #ffffff32 13px
   );
 }
-.illumed-pixel-world .pixel-energy {
-  border-top: 6px solid #7dcb46;
-}
-.illumed-pixel-world .pixel-needs {
-  border-top: 6px solid #b296e5;
-}
-.illumed-pixel-world .pixel-level {
-  border-left: 7px solid #ffb64b;
-}
-.illumed-pixel-world .pixel-level-number {
-  border: 2px solid #356e7b;
-  border-radius: 0;
-  background: #48bfdd;
-  color: #133e4b;
-}
 
-/* Existing HUD compositions receive the same squared pixel controls, without
-   styling the game phone or geometry-positioned player labels. */
-.illumed-pixel-world
-  .hud-item
-  :is(button, a[role="button"], summary):not(.iphone *):not(.pixel-task-title) {
-  border-radius: 3px !important;
-  text-shadow: none;
-}
-.illumed-pixel-world .hud-item :is(button, a)[class*="jelly"]:not(.iphone *) {
-  animation: none !important;
-  border: 2px solid #2c5966 !important;
-  border-radius: 2px !important;
-  box-shadow:
-    inset 0 2px 0 #ffffff55,
-    inset 0 -3px 0 #122e4b55,
-    2px 3px 0 #173e49 !important;
-  backdrop-filter: none !important;
-}
-.illumed-pixel-world
-  .hud-item
-  :is(button, a)[class*="jelly"]:not(.iphone *)::before,
-.illumed-pixel-world
-  .hud-item
-  :is(button, a)[class*="jelly"]:not(.iphone *)::after {
-  display: none !important;
-}
-.illumed-pixel-world
-  .hud-item
-  > :is(div, details)[class*="rounded"]:not(.iphone):not([role="img"]) {
-  border-radius: 3px !important;
-  backdrop-filter: none !important;
-  box-shadow:
-    inset 0 2px 0 #ffffff55,
-    3px 3px 0 #173e49 !important;
-}
 @media (max-width: 639px) {
   .illumed-pixel-world .pixel-menu .pixel-menu-body {
     padding: 18px;
@@ -314,9 +264,6 @@
   font-size: 24px;
 }
 
-.illumed-pixel-world .hud-item :is(button, a)[class*="jelly"]:not(.iphone *) {
-  background-image: none !important;
-}
 .illumed-pixel-world
   .pixel-menu
   .pixel-button:not(.pixel-button--green):not(.pixel-button--purple):not(

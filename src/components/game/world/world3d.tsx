@@ -11,20 +11,23 @@ import { placeRealisticCar } from "./realistic-car3d";
 import { type Character3D, buildCharacter, npcLook } from "../char3d";
 import type { TechEvent } from "../event-ads";
 import { ambientLife } from "./ambient-life";
-import { finishArchitecture } from "./architecture-finish3d";
 import { BENCH_SEAT, GARAGE, LIFT_CABIN, OFFICE_WORK, BUS_ROUTE_CODES, CAMERA_VIEW, WEATHER_NOW, type CameraMode, CAR_PAINT, JOB_CLIENTS, JOB_STATIONS, PET, DELIVERY_SCENE, COURIER, NPC_SPOTS, PLAYER, SHOVE, POLICE_CAR, COURT, LAW_STATUS, PANIC, PATROL, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, VISITOR, WORLD_RULES, cityRoadPaint, citySignalPosts, type VisitorKind } from "./art";
 import { atmosphereShader, createAtmosphere } from "./atmosphere";
 import { buildingVisibility } from "./building-visibility";
 import { addCarParks3D } from "./car-parks3d";
 import { cinematicRenderer } from "./cinematic-renderer";
+import { batchCity } from "./city-batches";
 import { CityBroadcast, useCityNews } from "./city-broadcast";
+import { dressCity } from "./city-dressing";
+import { cityGround } from "./city-ground";
+import { CITY_LIGHT, aimSightline, createCityMaterial } from "./city-material";
+import { contactPool, sunShadows } from "./city-shadows";
 import { coachModel } from "./coach3d";
 import { type Door, type DoorSpot, doorSpot, makeDoor, tubeEntrance } from "./door3d";
 import { driftingLeaves } from "./drifting-leaves";
 import { createEmergencyVehicle } from "./emergency-vehicle3d";
 import { weatherLighting } from "./environment-palette";
 import { ukPhase } from "./fx";
-import { applyGroundStyle } from "./ground-style3d";
 import { homeFurniture, kitFurnitureAsset, kitFurnitureFor } from "./home-furniture";
 import { HudSlot } from "./hud";
 import { illustratedLightShader, updateIllustratedLight } from "./illustrated-light";
@@ -36,11 +39,12 @@ import { createNavigationTrail } from "./navigation-trail";
 import { type Pet3D, makePet } from "./pet3d";
 import { presentSceneFrame } from "./present-frame";
 import { registerSceneCapture } from "./scene-continuity";
-import { createLighting, createRenderer, followSun, skyColours } from "./scene-setup";
+import { createLighting, createRenderer, skyColours } from "./scene-setup";
 import { curvedView, sceneryCulling } from "./scenery-culling";
 import { setShadowTaps, shadowTaps, softSunShadowsChunk } from "./soft-sun-shadows";
 import { attachWorldBatch, mergeSolidScenery, mergeStaticScenery, registerSolidSceneryMaterial, solidScenerySignature, staticScenerySignature } from "./static-scenery-batches";
 import { createStaticShadowBatch, staticShadowEligible } from "./static-shadow-batches";
+import { foldVehicle, streetVehicle } from "./street-vehicles";
 import { addStreetscape } from "./streetscape3d";
 import { addMountainRing } from "./terrain3d";
 import { RIDE, TRAIN_CALL } from "./train-state";
@@ -61,7 +65,7 @@ import { COACHES, COACH_LENGTH, COACH_WIDTH } from "@/game/core/coaches";
 import { COMPANIES, type Company } from "@/game/core/companies";
 import type { Avatar } from "@/game/core/cosmetics";
 import { look } from "@/game/core/cosmetics";
-import { crayonBuildingAsset, pixelTreePlans, pixelAsset, natureAsset, NATURE_BEDS } from "@/game/core/crayon-vegetation";
+import { crayonBuildingAsset } from "@/game/core/crayon-vegetation";
 import { displayFrames } from "@/game/core/frame-budget";
 import { furnitureById, type HomeAction } from "@/game/core/homes";
 import { assetSeed, cityBuildingAsset, highlandBuildingAsset, interiorAsset, interiorPropLayout, interiorFloor, kaykitAsset, kaykitTool, platformTile } from "@/game/core/kaykit-world-assets";
@@ -94,7 +98,7 @@ import { ukTrafficRoutes, ukTrafficOffset, ukAmbientPeople, ukTrafficCount } fro
 import { buildUKScene, UK_GATEWAYS } from "@/game/core/uk-world";
 import { universityById } from "@/game/core/universities";
 import { BUS_LENGTH, BUS_WIDTH, CAR_LENGTH, CAR_WIDTH, ROAD_LANE_OFFSET } from "@/game/core/vehicles";
-import { frameMapCamera, followPlayerCamera } from "@/game/core/view-framing";
+import { frameMapCamera, followPlayerCamera, roofInTheWay, streetCamera } from "@/game/core/view-framing";
 import { adaptivePixelRatio, curvedVertexShader, immersiveMotion, lowerTier, physicalSurface, populationBudget, visualProfile, type GraphicsTier } from "@/game/core/visual-quality";
 import { ROLE_TOP, workforceFor } from "@/game/core/workforce";
 import { STATION_PLATFORM_Y } from "@/game/core/world";
@@ -134,6 +138,15 @@ const FOCUS = { value: new THREE.Vector3() };
 const BEND = { value: new THREE.Vector2(0.0055, 0.0012) };
 /** ?weather= on the local showcase route, for screenshots of every kind. */
 const PREVIEW_WEATHER: Record<string, string> = { clear: "Sunny", sunny: "Sunny", cloudy: "Cloudy", windy: "Windy", fog: "Fog", drizzle: "Drizzle", rain: "Light rain", "heavy-rain": "Heavy rain", storm: "Thunderstorm", snow: "Snow", "heavy-snow": "Heavy snow" };
+/** Longest wait behind the loading screen before showing whatever has arrived. */
+const PATIENCE_MS = 9000;
+/** How long the arrival shot takes to settle. */
+const ARRIVAL_MS = 2600;
+/** Name tags move by transform alone, so following someone never makes the page re-lay itself out. */
+function moveLabel(label: HTMLElement, x: number, y: number) {
+  const next = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+  if (label.dataset.at !== next) { label.dataset.at = next; label.style.left = label.style.top = "0"; label.style.transform = next; }
+}
 const VIEWS: CameraMode[] = ["follow", "wide", "overhead", "behind", "first"];
 const VIEW_NAMES: Record<CameraMode, string> = { follow: "Follow", wide: "Wide", overhead: "Top-down", behind: "Behind", first: "First person" };
 const VIEW_HINTS: Record<CameraMode, string> = { follow: "The usual angled view", wide: "Further out, see more around you", overhead: "Look straight down on the streets", behind: "Over your shoulder, steer by looking", first: "Through your own eyes" };
@@ -149,6 +162,7 @@ function bend(m: THREE.Material) {
   if ((m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial) && !m.userData.smooth) m.flatShading = true;
   const prepare = m.onBeforeCompile;
   const programKey = m.customProgramCacheKey();
+  m.userData.ownProgram = programKey;
   m.onBeforeCompile = (sh, renderer) => {
     prepare.call(m, sh, renderer);
     sh.uniforms.uFocus = FOCUS;
@@ -160,7 +174,15 @@ function bend(m: THREE.Material) {
       surfaceWeatherShader(sh);
     }
     atmosphereShader(sh);
-    sh.vertexShader = curvedVertexShader(sh.vertexShader);
+    sh.vertexShader = curvedVertexShader(sh.vertexShader)
+      // Slimmed models ship without normals (facets come from the shader): give the shadow offset one.
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nif ( dot( objectNormal, objectNormal ) < 0.01 ) objectNormal = vec3( 0.0, 1.0, 0.0 );")
+      // Shadows are drawn and looked up in the flat world, before the curve. That keeps the map valid
+      // while you walk, so it doesn't have to be redrawn on every frame.
+      .replace("#include <shadowmap_vertex>", `#if defined( USE_SHADOWMAP )
+        worldPosition.y += curveZ * curveZ * uBend.x + curveX * curveX * uBend.y;
+      #endif
+      #include <shadowmap_vertex>`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <shadowmap_pars_fragment>", softSunShadowsChunk());
     // Low-poly facets: each flat face takes a slightly different tone, like hand-cut paper.
     sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
@@ -170,18 +192,19 @@ function bend(m: THREE.Material) {
       diffuseColor.rgb *= 0.94 + 0.12 * fract(sin(dot(floor(normal * 6.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
       #endif`);
   };
-  m.customProgramCacheKey = () => `${programKey}:rolling-world-atmosphere-v7:s${shadowTaps()}${m.userData.weatherProof ? ":dry" : ""}`;
+  m.customProgramCacheKey = () => `${programKey}:rolling-world-atmosphere-v8:s${shadowTaps()}${m.userData.weatherProof ? ":dry" : ""}`;
   m.needsUpdate = true;
 }
-const CURVED_DEPTH = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
-bend(CURVED_DEPTH);
+/** The shadow map is drawn in the flat world (see bend). */
+const FLAT_DEPTH = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+/** Every solid, flat-coloured thing in the city shares these two. */
+const CITY = createCityMaterial(bend), CITY_DOUBLE = createCityMaterial(bend, THREE.DoubleSide);
 const bendAll = (o: THREE.Object3D) =>
   o.traverse((c) => {
     const mesh = c as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.castShadow = !(Array.isArray(mesh.material)?mesh.material:[mesh.material]).some(m=>m.transparent||m instanceof THREE.MeshBasicMaterial);
-    if (mesh.customDepthMaterial) bend(mesh.customDepthMaterial);
-    else mesh.customDepthMaterial = CURVED_DEPTH;
+    if (!mesh.customDepthMaterial) mesh.customDepthMaterial = FLAT_DEPTH;
     mesh.receiveShadow = !mesh.userData.foliage;
     (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(bend);
   });
@@ -338,10 +361,12 @@ function sign(text: string, o: { bg: string; fg: string; w: number; h: number; f
   const H = 128;
   const W = Math.round((o.w / o.h) * H);
   const c = document.createElement("canvas");
-  c.width = W * 2;
-  c.height = H * 2;
+  // 96px tall is as sharp as a board gets on screen; double-size canvases cost megabytes per shop.
+  const K = Math.min(1536 / W, Math.max(0.5, Math.min(0.75, 0.5 + o.h * 0.4)));
+  c.width = Math.round(W * K);
+  c.height = Math.round(H * K);
   const ctx = c.getContext("2d")!;
-  ctx.scale(2, 2);
+  ctx.scale(K, K);
   ctx.fillStyle = o.bg;
   ctx.fillRect(0, 0, W, H);
   let x = H * 0.18;
@@ -396,7 +421,9 @@ function sign(text: string, o: { bg: string; fg: string; w: number; h: number; f
   tex.anisotropy = 4;
   const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   bend(m);
-  return new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), m);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), m);
+  board.userData.sign = JSON.stringify([text, o]);
+  return board;
 }
 
 // ── Kenney models ──
@@ -406,7 +433,7 @@ const load = (url: string) => {
   let p = CACHE.get(url);
   if (!p) {
     // Some slimmed kits ship without normals (the city shades flat); give them some so lighting still works.
-    p = loader.loadAsync(url).then((gltf) => { gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }); return gltf; });
+    p = loader.loadAsync(url).then((gltf) => { gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if ((m.material as THREE.Material).name === "city-flat") m.material = CITY; else if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); }); return gltf; });
     CACHE.set(url, p);
   }
   return p;
@@ -505,6 +532,13 @@ async function placeCar(g: THREE.Group, car: string) {
   g.userData.vehicleRig=rigVehicle(fitted,1);
   return fitted;
 }
+
+/** The same car folded into one mesh, for traffic and parked vans. */
+const streetCar = (car: string) => streetVehicle(car, CITY, FLAT_DEPTH, async () => {
+  const root = new THREE.Group();
+  await placeCar(root, car);
+  return { root, done: () => disposeVehicle(root) };
+});
 
 /** Respray a car's body panels (the materials named in PAINT_MATERIALS), leaving glass, tyres and lights alone. */
 function repaint(car: THREE.Object3D, hex: string) {
@@ -659,43 +693,63 @@ function roadMarkings(map: WorldMap) {
   return new THREE.Mesh(geometry, material);
 }
 
-type Signal3D = { post: ReturnType<typeof citySignalPosts>[number]; lamps: THREE.MeshBasicMaterial[]; pedestrian: THREE.MeshBasicMaterial; phase: string };
-function streetSignals(world: THREE.Group): Signal3D[] {
-  const sphere = new THREE.SphereGeometry(.12, 12, 8);
-  const materials = new Map<string, { lamps: THREE.MeshBasicMaterial[]; pedestrian: THREE.MeshBasicMaterial }>();
-  return citySignalPosts().map(post => {
-    const key = `${post.junction.id}-${post.axis}`;
-    let lighting = materials.get(key);
-    if (!lighting) {
-      lighting = { lamps: ["#53272c", "#54472c", "#244736"].map(color => { const m = new THREE.MeshBasicMaterial({ color, toneMapped: false }); bend(m); return m; }), pedestrian: new THREE.MeshBasicMaterial({ color: "#ff4b52", toneMapped: false }) };
-      bend(lighting.pedestrian); materials.set(key, lighting);
-    }
+type Signal3D = { posts: ReturnType<typeof citySignalPosts>; lights: THREE.InstancedMesh; phases: string[] };
+/** Traffic lights: the posts join the city batches, and every bulb in town is one instanced mesh. */
+function streetSignals(world: THREE.Group): Signal3D {
+  const posts = citySignalPosts();
+  const material = new THREE.MeshBasicMaterial({ toneMapped: false });
+  bend(material);
+  // Three lamps, then the walking figure's head and body.
+  const bulbs: [number, number, number, number, number][] = [[0, 2.82, .25, .12, .12], [0, 2.47, .25, .12, .12], [0, 2.12, .25, .12, .12], [0, 1.4, .24, .065, .065], [0, 1.22, .22, .06, .12]];
+  const lights = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), material, Math.max(1, posts.length * bulbs.length));
+  lights.name = "Traffic lamps"; lights.frustumCulled = false; lights.userData.keep = true;
+  const holder = new THREE.Object3D(), bulb = new THREE.Object3D();
+  holder.add(bulb);
+  posts.forEach((post, p) => {
     const g = new THREE.Group(); g.position.set(post.x, 0, post.y);
     // Each head faces the driver approaching its stop line. Opposite and
     // perpendicular signals show their housing backs/sides, not another lane's green.
     g.rotation.y = post.approach === "north" ? 0 : post.approach === "south" ? Math.PI : post.approach === "east" ? -Math.PI / 2 : Math.PI / 2;
     world.add(g);
-    cyl(g, "#28353e", 0, 0, .12, 2.85, .055, 8);
-    box(g, "#52616c", -.33, 1.88, -.15, .33, 3.06, .21);
-    box(g, "#17232b", -.29, 1.92, -.17, .29, 3.02, .235);
-    lighting.lamps.forEach((material, i) => { const light = new THREE.Mesh(sphere, material); light.position.set(0, 2.82 - i * .35, .25); g.add(light); });
-    box(g, "#17232b", -.22, .95, -.13, .22, 1.54, .21);
-    // Small pedestrian icon: head and body glow green only during all-red.
-    const walker = new THREE.Mesh(new THREE.SphereGeometry(.065, 8, 6), lighting.pedestrian);
-    walker.position.set(0, 1.4, .24); g.add(walker);
-    const torso = new THREE.Mesh(BOX, lighting.pedestrian); torso.scale.set(.1, .21, .035); torso.position.set(0, 1.22, .24); g.add(torso);
-    return { post, lamps: lighting.lamps, pedestrian: lighting.pedestrian, phase: "" };
+    cyl(g, "#3d4c58", 0, 0, .12, 2.85, .055, 8);
+    box(g, "#5d6e7b", -.33, 1.88, -.15, .33, 3.06, .21);
+    box(g, "#26343e", -.29, 1.92, -.17, .29, 3.02, .235);
+    box(g, "#26343e", -.22, .95, -.13, .22, 1.54, .21);
+    holder.position.copy(g.position); holder.rotation.copy(g.rotation);
+    bulbs.forEach(([x, y, z, wide, tall], i) => {
+      bulb.position.set(x, y, z); bulb.scale.set(wide, tall, wide * .6);
+      holder.updateMatrixWorld(true);
+      lights.setMatrixAt(p * bulbs.length + i, bulb.matrixWorld);
+      lights.setColorAt(p * bulbs.length + i, SIGNAL_TINT.set("#53272c"));
+    });
   });
+  world.add(lights);
+  return { posts, lights, phases: posts.map(() => "") };
 }
-function updateStreetSignals(signals: Signal3D[], now: number) {
-  const colours = ["#ff4b52", "#ffd04a", "#46f09c"], dark = ["#53272c", "#54472c", "#244736"];
-  for (const signal of signals) {
-    const state = signalAt(signal.post.junction, now), colour = state[signal.post.axis], phase = `${colour}-${state.pedestrian}`;
-    if (signal.phase === phase) continue;
-    signal.phase = phase;
-    signal.lamps.forEach((lamp, i) => lamp.color.set(["red", "amber", "green"][i] === colour ? colours[i] : dark[i]));
-    signal.pedestrian.color.set(state.pedestrian === "walk" ? "#46f09c" : "#ff4b52");
-  }
+const SIGNAL_TINT = new THREE.Color();
+const SIGNAL_ON = ["#ff4b52", "#ffd04a", "#46f09c"], SIGNAL_OFF = ["#53272c", "#54472c", "#244736"];
+function updateStreetSignals(signals: Signal3D | null, now: number) {
+  if (!signals) return;
+  let changed = false;
+  signals.posts.forEach((post, p) => {
+    const state = signalAt(post.junction, now), colour = state[post.axis], phase = `${colour}-${state.pedestrian}`;
+    if (signals.phases[p] === phase) return;
+    signals.phases[p] = phase; changed = true;
+    for (let i = 0; i < 3; i++) signals.lights.setColorAt(p * 5 + i, SIGNAL_TINT.set(["red", "amber", "green"][i] === colour ? SIGNAL_ON[i] : SIGNAL_OFF[i]));
+    // The walking figure glows green only during all-red.
+    SIGNAL_TINT.set(state.pedestrian === "walk" ? SIGNAL_ON[2] : SIGNAL_ON[0]);
+    signals.lights.setColorAt(p * 5 + 3, SIGNAL_TINT); signals.lights.setColorAt(p * 5 + 4, SIGNAL_TINT);
+  });
+  if (changed && signals.lights.instanceColor) signals.lights.instanceColor.needsUpdate = true;
+}
+
+/** Swap a small prop's parts for one mesh in the shared city material. */
+function foldProp(g: THREE.Group) {
+  g.updateMatrixWorld(true);
+  const mesh = new THREE.Mesh(foldVehicle(g), CITY);
+  mesh.customDepthMaterial = FLAT_DEPTH; mesh.castShadow = mesh.receiveShadow = true;
+  g.clear(); g.add(mesh);
+  return g;
 }
 
 // ── Buildings ──
@@ -1877,17 +1931,18 @@ export function rideableBike(look?: string) {
 
 /** London double-decker, modelled in Blender (art/blender/bus.py); route blinds drawn here. */
 let BUS_KIT: Promise<THREE.Object3D> | null = null;
-function busModel(route: string) {
+/** `ride`: a bus you can board, with clear windows, seats and passengers. Street buses skip the inside. */
+function busModel(route: string, ride = true) {
   const g = new THREE.Group();
   BUS_KIT ??= new GLTFLoader().loadAsync("/world3d/bus.glb").then((m) => m.scene);
-  void BUS_KIT.then((kit) => {
+  g.userData.ready = BUS_KIT.then((kit) => {
     if (g.userData.vehicleRemoved) return;
     const body = kit.clone(true);
     g.userData.vehicleRig = rigVehicle(body, g.scale.y, "x");
     bendAll(body);
     body.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     // Windows: only the glass is clear, so the decks and people show through it.
-    seeThrough(body, 0.2);
+    if (ride) seeThrough(body, 0.2);
     g.add(body);
   });
   // Model units: 2.8 long (front at +x), 0.66 wide, 1.14 tall.
@@ -1900,6 +1955,7 @@ function busModel(route: string) {
     s.position.set(0.7, 0.995, side * 0.337); s.rotation.y = side > 0 ? 0 : Math.PI; g.add(s);
   }
   g.scale.set(BUS_LENGTH / 2.8, 2.4, BUS_WIDTH / 0.66);
+  if (!ride) return g;
   // The inside, in tiles (undo the body's stretch): two decks of seats, the stairs, the driver and passengers.
   const inside = new THREE.Group();
   inside.scale.set(1 / g.scale.x, 1 / g.scale.y, 1 / g.scale.z);
@@ -2640,7 +2696,7 @@ export function World3D({
     const releaseCapture = registerSceneCapture(()=>null);
     const sky = highland ? "#c8e2ef" : "#dce6df";
     scene.background = new THREE.Color(sky);
-    scene.fog = new THREE.Fog(sky, 34, 70);
+    scene.fog = new THREE.Fog(sky, 36, 74);
     // Outdoor fog is fully opaque by 70 units; don't draw hidden city blocks
     // out to 200 units behind it. Interiors have no fog and retain more range.
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, indoors ? 120 : 80);
@@ -2655,9 +2711,9 @@ export function World3D({
     // Ambient + sky fill + a shadow-casting sun (scene-setup.ts).
     const { ambient, hemi, sun } = createLighting(scene, { phase, indoors, visual });
     if (phase !== "day" && !indoors) {
-      const atmosphere=phase==="night"?"#17293f":"#d6b1a0";
+      const atmosphere=skyColours(phase).fog;
       scene.background = new THREE.Color(atmosphere);
-      scene.fog = new THREE.Fog(atmosphere, 32, 66);
+      scene.fog = new THREE.Fog(atmosphere, 36, 74);
     }
     if (indoors) {
       scene.background = new THREE.Color(map.kind === "home" ? "#e7dfd0" : "#1d1a2b");
@@ -2670,6 +2726,9 @@ export function World3D({
       sun.intensity = 1.35;
     }
     const atmosphere = !indoors ? createAtmosphere(scene,phase) : null;
+    const shadows = sunShadows(renderer, sun, visual.liveShadows, culling ? () => culling.reveal() : undefined);
+    const contacts = contactPool(bend);
+    scene.add(contacts.mesh);
 
     let presentation: ReturnType<typeof cinematicRenderer>;
     try { presentation=cinematicRenderer(renderer,scene,camera,visual,phase); }
@@ -2681,23 +2740,26 @@ export function World3D({
     scene.add(world);
     const tiles = map.tiles;
     let disposeGroundStyle=()=>{};
-    let disposeArchitecture=()=>{};
-    let updateArchitecture: (phase: "day" | "dusk" | "night", wetness: number, dt: number) => void = () => {};
     let groundSurface: THREE.MeshStandardMaterial | null = null;
     let updateUKScenery: (x:number,z:number,overview?:boolean)=>void = () => {};
     const stationHoles=new Set<string>();
     if(london) for(const thing of buildLondon().things) if(thing.kind==="station")
       for(let y=thing.y;y<thing.y+thing.h;y++) for(let x=thing.x;x<thing.x+thing.w;x++) stationHoles.add(`${x},${y}`);
     if (!indoors) {
+      if(london){
+        const ground=cityGround(map,stationHoles,bend);
+        disposeGroundStyle=ground.dispose;
+        world.add(ground.group);cullingRoots.push(...ground.group.children);
+      } else {
       const ground=groundMesh(tiles, highland,stationHoles);
       if(ground.material instanceof THREE.MeshStandardMaterial) groundSurface=ground.material;
-      const disposeTexture=london?applyGroundStyle(ground):()=>{};
-      disposeGroundStyle=()=>{disposeTexture();ground.material.dispose();};
+      disposeGroundStyle=()=>ground.material.dispose();
       // Big outdoor maps: draw only the chunks in view.
       if(tiles.length*(tiles[0]?.length??0)>4096){const chunks=chunkGround(ground);world.add(chunks);cullingRoots.push(...chunks.children);}
       else world.add(ground);
+      }
     }
-    const signals = london ? streetSignals(world) : [];
+    const signals = london ? streetSignals(world) : null;
     if (!indoors && !ukScene && !london) {
       // A landscaped apron keeps the following camera above scenery at the edge.
       box(world, "#63765b", -40, -0.7, -40, map.cols + 40, -0.35, map.rows + 40);
@@ -2708,13 +2770,14 @@ export function World3D({
         box(world, "#c9bea5", x0 - 0.03, 0.65, z0 - 0.03, x1 + 0.03, 0.74, z1 + 0.03);
       }
     }
-    if (london) world.add(roadMarkings(map));
+    // Lane paint and water, cut into chunks so only the streets in view are drawn.
+    const chunked = (mesh: THREE.Mesh, name: string) => { const g = chunkGround(mesh); g.name = name; g.userData.keep = true; cullingRoots.push(...g.children); world.add(g); return g; };
+    if (london) chunked(roadMarkings(map), "road paint");
     updateStreetSignals(signals, Date.now());
     const river=riverSurface(phase,map.cols,map.rows);
-    const water = new THREE.Mesh(riverGeometry(tiles), river.material);
-    bend(water.material);
+    bend(river.material);
+    const water = chunked(new THREE.Mesh(riverGeometry(tiles), river.material), "water");
     water.position.set(0, -0.3, 0);
-    world.add(water);
 
     const spinners: THREE.Object3D[] = [];
     const lamps: THREE.Vector3[] = [];
@@ -2722,7 +2785,7 @@ export function World3D({
     // Mountains all round, with a tunnel mouth over every road that leaves the map.
     let cullParked:((visible:(b:THREE.Box3)=>boolean)=>void)|null=null;
     if (london && map.id === "city") jobs.push(addCarParks3D(world, cityCarParks(), map.tiles, { load, bend, sign }).then(cull=>{cullParked=cull??null;}).catch(() => null));
-    if (!indoors && map.id !== "rotherhithe") jobs.push(addMountainRing(world, map, { load, bend }).then(({ring})=>{for(const part of ring.children)if((part as THREE.Mesh).geometry?.boundingSphere)cullingRoots.push(part);}).catch(() => null));
+    if (!indoors && map.id !== "rotherhithe") jobs.push(addMountainRing(world, map, { load, bend, material: CITY }).then(({ring})=>{for(const part of ring.children)if((part as THREE.Mesh).geometry?.boundingSphere)cullingRoots.push(part);}).catch(() => null));
     const registerLamp = (model: Promise<THREE.Object3D>, position: THREE.Vector3) => {
       lamps.push(position);
       jobs.push(model.then(object => {
@@ -2733,6 +2796,7 @@ export function World3D({
           const materials=Array.isArray(child.material)?child.material:[child.material];
           if(materials.some(material=>material.name==="lit")) glass.union(new THREE.Box3().setFromObject(child));
         });
+        if(glass.isEmpty()){const whole=new THREE.Box3().setFromObject(object);whole.getCenter(position);position.y=whole.max.y-.32;return;}
         // Use the modelled bulb, rather than an assumed height at the pole's base.
         if(!glass.isEmpty()) glass.getCenter(position);
       }));
@@ -2933,10 +2997,8 @@ export function World3D({
         } else if (t.kind === "landmark") {
           landmark(g, t);
           g.traverse((c) => c.userData.spin && spinners.push(c));
-        } else if (t.kind === "tree") {
-          // Rounded planted trees are supplied in one shared scenery batch below.
-        } else if (t.kind === "blossom") {
-          jobs.push(place(g, `${LONDON_KIT}blossom.glb`, t.x - 0.8, t.y - 0.8, 2.6, 2.6));
+        } else if (t.kind === "tree" || t.kind === "blossom") {
+          // Trees are planted all together by the streetscape below.
         }
         else if (t.kind === "lamp") {
           if((t.x+t.y)%8===0)jobs.push(kaykitInteriorProp(g,freeCityAsset('streetLight'),t.x,t.y,1,2.9,false,0,.13));
@@ -2944,6 +3006,8 @@ export function World3D({
           if((t.x+t.y)%13===0)jobs.push(kaykitInteriorProp(g,freeCityAsset('garbageBin'),t.x+.05,t.y+.52,.4,.6,false,0,.13,.4));
           if((t.x+t.y)%19===0)jobs.push(kaykitInteriorProp(g,freeCityAsset('fireHydrant'),t.x+.58,t.y+.58,.35,.55,false,0,.13,.35));
           lamps.push(new THREE.Vector3(t.x+.5,2,t.y+.5));
+        } else if (t.kind === "kiosk") {
+          jobs.push(place(g, `/world3d/lowpoly-city/${t.model}.glb`, t.x + .05, t.y + .05, t.w - .1, t.h - .1, .12));
         } else if (t.kind === "phonebox") {
           telephoneBox(g, t.x, t.y);
         } else if (t.kind === "postbox") cyl(g, "#c8322d", t.x + 0.5, t.y + 0.5, 0.1, 1.15, 0.24, 14);
@@ -2999,18 +3063,9 @@ export function World3D({
     const weatherFx = createWeatherFx(scene, { tier: graphics, focus: FOCUS, bend: BEND });
     if (indoors && WEATHER_NOW.outdoors) { WEATHER_NOW.outdoors = false; window.dispatchEvent(new Event("illumed:weather")); }
     let weatherKind = "Sunny";
-    const pixelTrees=london?pixelTreePlans(map):[];
-    for(const detail of pixelTrees){
-      const imported=new THREE.Group();world.add(imported);
-      // Leafy kit trees keep their natural proportions: the canopy spreads past the tile, the trunk stays on it.
-      jobs.push(placeKitDetail(imported,detail.asset.includes('/stylized-nature/')?{...detail,x:detail.x-.4,z:detail.z-.4,w:detail.w+.8,d:detail.d+.8}:detail));
-      if(assetSeed(detail.id)%3===0)jobs.push(placeKitDetail(imported,{asset:natureAsset(NATURE_BEDS[assetSeed(detail.id)%NATURE_BEDS.length]),x:detail.x+.02,z:detail.z+.5,y:.13,w:.4,d:.4,height:.42}));
-      if(assetSeed(detail.id)%5===0)jobs.push(placeKitDetail(imported,{asset:pixelAsset('grass'),x:detail.x+.6,z:detail.z+.58,y:.13,w:.22,d:.22,height:.3}));
-    }
-    const streetscape=london?addStreetscape(world,map,phase,new Set(pixelTrees.map(t=>t.id))):null;
-    if(streetscape) {
-      bendAll(streetscape);
-    }
+    const streetscape=london?addStreetscape(world,map,CITY):null;
+    if(streetscape) bendAll(streetscape);
+    const dressing=london?dressCity(world,map,{material:CITY,cloth:CITY_DOUBLE,sign}):null;
     const meadow = !indoors ? addMeadow(world, map, mobile) : null;
     if (meadow) {
       bendAll(meadow);
@@ -3171,7 +3226,8 @@ export function World3D({
     const headPoint = new THREE.Vector3();
     const playerGlow = new THREE.PointLight("#fff2de", 0, 3.4, 1.6);
     playerGlow.position.set(0.25, 1.9, 1.1);
-    me.root.add(playerGlow);
+    // Every real light is paid for by every pixel: only the high tier keeps this one.
+    if (graphics === "high") me.root.add(playerGlow);
     const pizzaParcel = new THREE.Group();
     box(pizzaParcel, "#f1dcc0", -0.32, 0.8, 0.28, 0.32, 0.92, 0.92);
     box(pizzaParcel, "#cb4c36", -0.33, 0.92, 0.27, 0.33, 0.95, 0.93);
@@ -3264,7 +3320,7 @@ export function World3D({
     let busSeated = false;
     let rideBike: THREE.Group | null = null;
 
-    const others = new Map<string, Body & { x: number; z: number; lookKey: string; label: HTMLDivElement }>();
+    const others = new Map<string, Body & { x: number; z: number; lookKey: string; label: HTMLDivElement; avatarRef: Avatar; badgeRef: string | null; affiliationRef: Mover3D["affiliation"] }>();
     const homeScreens: THREE.Mesh[] = [];
     world.traverse(object => { if (object.userData.homeScreen) homeScreens.push(object as THREE.Mesh); });
     const homeProps = new THREE.Group();
@@ -3288,19 +3344,21 @@ export function World3D({
         const route = i % (ukScene ? ((map.id==="m25"||map.id.startsWith("road-"))?L.routes.length:L.routes.length*2) : 3);
         const g = new THREE.Group();
         if (k === "bus") {
-          const b = busModel(BUS_ROUTE_CODES[route]);
-          g.add(b);
-          g.userData.label = BUS_ROUTE_CODES[route];
-        } else void placeCar(g, k).then(() => {
-          // A driver behind the wheel (UK: on the right), visible through the glass.
-          if (london && !g.userData.vehicleRemoved) { const driver = seatedPerson(i * 37 + 11, k.startsWith("box-van") || k.startsWith("pickup") ? "top-hivis" : undefined, bendAll); driver.position.set(0.15, 0.62, 0.36); g.add(driver); }
-        }).catch(() => {});
+          const code = BUS_ROUTE_CODES[route], signs = busModel(code, false);
+          g.userData.label = code;
+          void streetVehicle(`bus:${code}`, CITY, FLAT_DEPTH, async () => { const root = busModel(code, false); await root.userData.ready; const holder = new THREE.Group(); holder.add(root); return { root: holder, done: () => disposeVehicle(holder) }; }).then((mesh) => {
+            // The destination blinds stay real boards on the folded body.
+            for (const o of [...signs.children]) if (!o.userData.sign) o.removeFromParent();
+            signs.userData.vehicleRemoved = true;
+            g.add(mesh, signs);
+          }).catch(() => {});
+        } else void streetCar(k).then((mesh) => { g.add(mesh); }).catch(() => {});
         scene.add(g);
         traffic.push({ obj: g, route, at: ukScene ? Math.floor(i/((map.id==="m25"||map.id.startsWith("road-"))?L.routes.length:2))/(kinds.length/((map.id==="m25"||map.id.startsWith("road-"))?L.routes.length:2)) : (Math.floor(i / 3) / Math.ceil(kinds.length / 3) + route * 0.11) % 1, distance: 0, speed: ukScene ? ((map.id==="m25"||map.id.startsWith("road-"))||map.id.startsWith("road-")?15+(i%5)*1.5:map.id==="rotherhithe"?5:3.6) : [2.6, 2.8, 2.5][route] });
       });
       for (const coach of london ? COACHES.slice(0, 1) : []) {
-        // See-through coaches: the cabin, the driver and passengers show through the glass.
-        const obj=coachModel(coach.id);obj.add(coachInterior(COACH_LENGTH,COACH_WIDTH,coach.id.length*13));seeThrough(obj,0.2);bendAll(obj);scene.add(obj);
+        // One touring coach on the ring.
+        const obj=coachModel(coach.id);bendAll(obj);scene.add(obj);
         traffic.push({obj,route:coach.route,at:coach.at,distance:0,speed:2.4});
       }
     }
@@ -3426,7 +3484,7 @@ export function World3D({
         const band = new THREE.Mesh(BOX, mat(job.stripe)); band.scale.set(0.39, 0.06, 0.41); band.position.set(-0.5, 0.8, 0); bike.add(band);
         const rack = new THREE.Mesh(BOX, mat("#2b2b2e")); rack.scale.set(0.42, 0.03, 0.3); rack.position.set(-0.5, 0.61, 0); bike.add(rack);
       }
-      bendAll(bike);
+      foldProp(bike);
       scene.add(body.root, bike);
       return { body, bike, route: i % paths.length, at: i * 0.217, distance: 0, moving: false };
     }) : [];
@@ -3444,9 +3502,7 @@ export function World3D({
         const stall = new THREE.Mesh(BOX, mat(role === "fisher" ? "#2b5fd9" : "#d6452a")); stall.scale.set(1.2, 0.8, 0.5); stall.position.set(0, 0.4, 0.7); g.add(stall);
         const top = new THREE.Mesh(BOX, mat("#f4efe6")); top.scale.set(1.25, 0.05, 0.55); top.position.set(0, 0.82, 0.7); g.add(top);
       }
-      g.traverse((o) => { o.castShadow = true; });
-      bendAll(g);
-      return g;
+      return g.children.length ? foldProp(g) : g;
     };
     const cityCrew: { spot: CityWorker & { y?: number }; body: Body; phase: number; working: string }[] = london && !ukScene ? cityWorkers(map, budget.residents >= 40 ? 24 : 12).map((spot, i) => {
       const body = makeBody({ ...npcLook(120 + i), ...(ROLE_UNIFORMS[spot.role] as Partial<Avatar> | undefined) }, null, true);
@@ -3485,10 +3541,7 @@ export function World3D({
       if (work.vehicle) {
         const v = work.vehicle, g = new THREE.Group();
         g.position.set(v.x, 0, v.z); g.rotation.y = v.heading;
-        void placeCar(g, v.kind).then(() => {
-          // Someone in the driving seat of the delivery vans (UK: on the right).
-          if (work.kind === "delivery") { const driver = seatedPerson(assetSeed(work.id), "top-hivis", bendAll); driver.position.set(0.15, 0.62, 0.36); g.add(driver); }
-        }).catch(() => {});
+        jobs.push(streetCar(v.kind).then((mesh) => { g.add(mesh); }).catch(() => {}));
         worksProps.add(g);
       }
     }
@@ -3629,7 +3682,7 @@ export function World3D({
     };
     if (london) for (let i = 0; i < 2; i++) {
       const obj = new THREE.Group();
-      void placeCar(obj, ["sedan", "suv", "taxi"][i]);
+      void streetCar(["sedan", "suv", "taxi"][i]).then((mesh) => { obj.add(mesh); }).catch(() => {});
       const body = makeBody(npcLook(40 + i), null, true);
       scene.add(obj, body.root);
       traffic.push({ obj, route: i, at: 0.12 + i * 0.19, distance: 0, speed: 2.1, commuter: { body, offset: i * 13 } });
@@ -4027,6 +4080,11 @@ export function World3D({
     renderer.domElement.addEventListener("touchend", onTouchEnd);
 
     let viewportWidth = el.clientWidth, viewportHeight = el.clientHeight;
+    shadows.setMoving(() => [...Array.from(bodies, (b) => b.root), ...traffic.map((v) => v.obj), ...Array.from(otherCars.values(), (v) => v.root), carHolder, responseCar]);
+    // Roof heights by tile, so the camera can rise over a building you walk behind.
+    const roofs = london ? new Float32Array(map.cols * map.rows) : null;
+    if (roofs) for (const t of buildLondon().things) if (t.kind === "building" || (t.kind === "landmark" && t.name !== "fountain"))
+      for (let z = t.y; z < t.y + t.h; z++) for (let x = t.x; x < t.x + t.w; x++) roofs[z * map.cols + x] = t.kind === "building" ? Math.max(4.8, t.height) : 9;
     const fit = () => {
       const w = viewportWidth = el.clientWidth;
       const h = viewportHeight = el.clientHeight;
@@ -4050,6 +4108,8 @@ export function World3D({
     const weatherTint = new THREE.Color();
     let ambientBase = ambient.intensity, hemiBase = hemi.intensity;
     let first = true;
+    let streetFov = 30, arrivedAt = Infinity, raise = 0;
+    const lean = new THREE.Vector2();
     let lastView: CameraMode = viewRef.current;
     let cameraZoom = zoomRef.current;
     let raf = 0;
@@ -4098,7 +4158,8 @@ export function World3D({
       navigationTrail.update(navigationRef.current,secs,reduce);
       { const wl = weatherLighting(weatherKind); updateIllustratedLight(phase, indoors, { gloom: wl.overcast ? Math.min(1, (1 - wl.sun) * 1.6) : 0, snow: weatherFx.snowCover, flash: weatherFx.flash }); }
       river.update(reduce ? 0 : secs, reduce ? 0 : weatherLighting(weatherKind).rain);
-      streetscape?.userData.update?.(reduce ? 0 : secs);
+      CITY_LIGHT.time.value = reduce ? 0 : secs;
+      dressing?.update(reduce ? 12 : secs, dt, PLAYER.x / TILE, PLAYER.y / TILE);
       meadow?.userData.animate?.(reduce ? 0 : secs);
       if (newsroom && now >= nextBroadcast) {
         nextBroadcast = now + (reduce ? 8_000 : 250);
@@ -4134,6 +4195,7 @@ export function World3D({
         playerGlow.intensity += ((night ? 2.6 : phase === "dusk" ? 1.6 : 0.9) - playerGlow.intensity) * blend;
         const weather = weatherLighting(weatherKind);
         const tone = skyColours(phase);
+        CITY_LIGHT.night.value += (tone.glow - CITY_LIGHT.night.value) * (blend || 1);
         atmosphere?.update(phase,weather.haze,dt,isSnow(weatherKind)?{colour:phase==="night"?"#3a4566":"#e6ecf3",amount:.55}:weather.overcast&&!weather.haze?{colour:phase==="night"?"#1d2333":"#b9c0ca",amount:(1-weather.sun)*.8}:weatherKind==="Fog"?{colour:phase==="night"?"#2a3044":"#d3d8dc",amount:.6}:undefined);
         atmosphere?.resize(viewportWidth*renderer.getPixelRatio(),viewportHeight*renderer.getPixelRatio());
         presentation.setAtmosphere(phase,weather.overcast);
@@ -4153,9 +4215,8 @@ export function World3D({
         // Lamps glow brighter on wet or snowy evenings (light bouncing off puddles and snow).
         lampLights.forEach(light => { light.intensity = Math.max(0, light.intensity + (tone.glow * (weather.rain || isSnow(weatherKind) ? 15 : 12) - light.intensity) * blend); });
         ambience?.update(secs,mx,mz,camera,tone.glow,reduce,dt);
-        updateArchitecture(phase,weather.wetness,dt);
         if(groundSurface) groundSurface.roughness += ((weather.wetness>.5?.3:.86)-groundSurface.roughness)*blend;
-        river.material.color.lerp(lightingColour.set(night ? "#63848b" : "#a3c7bf"), blend);
+        river.material.color.lerp(lightingColour.set(night ? "#5f86c8" : phase === "dusk" ? "#9fc3ea" : "#7fd3e6"), blend);
       }
       if (!indoors && now >= nextWeather) {
         nextWeather = now + 10_000;
@@ -4294,9 +4355,31 @@ export function World3D({
       const framing = frameMapCamera(focus.x, focus.z, map.cols, map.rows, camera.aspect, indoors && map.kind !== "prison" && map.id !== "tutorial" && !onTrain, { x: camX, z: camZ }, map.kind === "hospital" ? cameraZoom * 0.62 : busSeated && carLoaded?.startsWith("bus:") ? cameraZoom * 0.6 : cameraZoom, true, map.kind === "hospital");
       FOCUS.value.set(framing.x, 0, framing.z);
       const view=viewRef.current;
-      // Follow sits a little closer than before so your character is easy to pick out.
-      camera.position.set(framing.x, framing.height*(view==="overhead"?1.7:view==="wide"?1.2:.84) + meZ, framing.z + framing.distance*(view==="overhead"?.25:view==="wide"?1.3:.84));
-      camera.lookAt(framing.x, framing.target + meZ, framing.z);
+      if (indoors) {
+        // Follow sits a little closer than before so your character is easy to pick out.
+        camera.position.set(framing.x, framing.height*(view==="overhead"?1.7:view==="wide"?1.2:.84) + meZ, framing.z + framing.distance*(view==="overhead"?.25:view==="wide"?1.3:.84));
+        camera.lookAt(framing.x, framing.target + meZ, framing.z);
+        streetFov = 30;
+      } else {
+        const blockedBy = roofs ? roofInTheWay(roofs, map.cols, mx, mz) : 0;
+        raise += ((blockedBy > (raise > 0.5 ? 0.12 : 0.3) ? 1 : 0) - raise) * (dt > 0 ? 1 - Math.exp(-dt * 3.2) : 0);
+        const shot = streetCamera(view === "overhead" || view === "wide" ? view : "follow", camera.aspect, busSeated && carLoaded?.startsWith("bus:") ? cameraZoom * 0.75 : cameraZoom, raise);
+        // Lean a little the way you're heading, so there is always more street in front than behind.
+        const pace = dt > 0 && !reduce ? Math.min(1, dt * 1.6) : 1;
+        const vx = dt > 0 ? THREE.MathUtils.clamp(dx / dt, -9, 9) : 0, vz = dt > 0 ? THREE.MathUtils.clamp(dz / dt, -9, 9) : 0;
+        lean.x += ((reduce ? 0 : vx * 0.24) - lean.x) * pace;
+        lean.y += ((reduce ? 0 : vz * 0.26) - lean.y) * pace;
+        // Arrival: drop in from above the rooftops and settle behind you.
+        const arrive = reduce || overview || firstPaint ? 0 : Math.max(0, 1 - (now - arrivedAt) / ARRIVAL_MS);
+        const high = arrive * arrive * (3 - 2 * arrive);
+        camera.position.set(
+          framing.x + lean.x * 0.55 - high * 5,
+          shot.height + meZ + high * 11,
+          framing.z + lean.y * 0.4 + shot.back + high * 13,
+        );
+        camera.lookAt(framing.x + lean.x, shot.look + meZ + high * 2.2, framing.z + lean.y - shot.ahead - high * 7);
+        streetFov = shot.fov;
+      }
       const motion=immersiveMotion(secs,p.walking,p.speed??0,immersiveRef.current&&!overview,reduce);
       const looking=(view==="behind"||view==="first")&&!overview;
       if(looking&&lastView!==view&&lastView!=="behind"&&lastView!=="first")CAMERA_VIEW.yaw=me.root.rotation.y;
@@ -4323,7 +4406,7 @@ export function World3D({
         if(me.char)me.char.object.visible=view!=="first";
       }else{
         if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
-        if(camera.fov!==30&&!overview||camera.near!==0.5){camera.fov=30;camera.near=0.5;camera.updateProjectionMatrix();}
+        if(camera.fov!==streetFov&&!overview||camera.near!==0.5){camera.fov=streetFov;camera.near=0.5;camera.updateProjectionMatrix();}
         if(me.char&&!me.char.object.visible)me.char.object.visible=true;
         camera.position.y+=motion.rise;camera.rotation.z+=motion.bank;
       }
@@ -4349,27 +4432,26 @@ export function World3D({
       if (headBone) { headBone.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + (want ? 0.9 : 0.32), headPoint.z); }
       else bentPoint(projectedPoint, mx, (want ? 1.5 : 1.3) + meZ, mz);
       const screen = projectedPoint.project(camera);
-      streetscape?.userData.focus((screen.x + 1) / 2, (screen.y + 1) / 2,
-        viewportWidth * renderer.getPixelRatio(), viewportHeight * renderer.getPixelRatio());
       const sx = (screen.x + 1) * viewportWidth / 2;
       const sy = (1 - screen.y) * viewportHeight / 2;
-      playerLabel.style.left = `${Math.max(42, Math.min(viewportWidth - 42, sx))}px`;
-      playerLabel.style.top = `${Math.max(120, Math.min(viewportHeight - 170, sy))}px`;
+      moveLabel(playerLabel, Math.max(42, Math.min(viewportWidth - 42, sx)), Math.max(120, Math.min(viewportHeight - 170, sy)));
       // The nameplate's own classes already centre it above the point (no second translate).
       playerLabel.style.visibility = overview || getHomeAction?.() || viewRef.current === "first" ? "hidden" : "visible";
-      followSun(sun,focus);
+      shadows.update(focus);
+      aimSightline(camera, mx, bentPoint(projectedPoint, mx, meZ + 0.8, mz).y, mz, indoors || overview || looking ? 0 : Math.max(0.002, THREE.MathUtils.smoothstep(raise, 0.15, 0.6)));
 
       // Other players.
       const seen = new Set<string>();
       for (const o of getOthers()) {
         seen.add(o.id);
         let b = others.get(o.id);
-        const lookKey = JSON.stringify([o.avatar,o.badge,o.username,o.affiliation]);
+        // Serialising every player on every frame adds up in a full room: only when their record changes.
+        const lookKey = b && b.avatarRef === o.avatar && b.badgeRef === (o.badge ?? null) && b.affiliationRef === o.affiliation ? b.lookKey : JSON.stringify([o.avatar,o.badge,o.username,o.affiliation]);
         if (b && b.lookKey !== lookKey) { b.dispose(); b.label.remove(); others.delete(o.id); b = undefined; }
         if (!b) {
           const label = makeNameplate(o.username ?? "player", o.affiliation);
           el.appendChild(label);
-          b = Object.assign(makeBody(o.avatar, o.badge ?? null), { x: o.x / TILE, z: o.y / TILE, lookKey, label });
+          b = Object.assign(makeBody(o.avatar, o.badge ?? null), { x: o.x / TILE, z: o.y / TILE, lookKey, label, avatarRef: o.avatar, badgeRef: o.badge ?? null, affiliationRef: o.affiliation });
           others.set(o.id, b);
           scene.add(b.root);
         }
@@ -4388,7 +4470,7 @@ export function World3D({
         const labelPoint = projectedPoint.project(camera);
         const labelX = (labelPoint.x + 1) * viewportWidth / 2;
         const labelY = (1 - labelPoint.y) * viewportHeight / 2;
-        b.label.style.left = `${labelX}px`; b.label.style.top = `${labelY}px`;
+        moveLabel(b.label, labelX, labelY);
         let bubble = b.label.querySelector<HTMLElement>("[data-chat]");
         if (o.chat) {
           if (!bubble) {
@@ -4751,7 +4833,7 @@ export function World3D({
         v.distance += advance.distance;
         const q = trafficPose(v), len = Math.hypot(q.dx, q.dz) || 1;
         v.obj.position.set(q.x, .004, q.z);
-        v.obj.visible = Math.hypot(q.x-mx,q.z-mz)<75;
+        v.obj.visible = Math.hypot(q.x-mx,q.z-mz)<44;
         own.x = q.x; own.y = q.z; own.heading = Math.atan2(q.dz, q.dx);
         if (v.commuter && commuter) {
           const driver = v.commuter.body;
@@ -4998,7 +5080,7 @@ export function World3D({
         let door = doors.get(id);
         if (!door && d < 22) {
           door = makeDoor(spot, doorAccents[Math.abs(Math.round(spot.x * 7 + spot.z * 13)) % doorAccents.length], bend);
-          door.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; m.customDepthMaterial = CURVED_DEPTH; } });
+          door.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; m.customDepthMaterial = FLAT_DEPTH; } });
           world.add(door.root);
           doors.set(id, door);
         } else if (door && d > 30) { door.dispose(); doors.delete(id); door = undefined; }
@@ -5020,13 +5102,10 @@ export function World3D({
         body.char.object.visible=indoors||overview||bodyView.intersects(bodyBounds,{x:mx,z:mz},.5);
       }
       updateStumbles(performance.now());
-      // Only people near you cast shadows: the shadow pass redraws every caster, and a crowd of
-      // distant residents is the biggest part of that cost on integrated graphics.
-      // (Rechecked about once a second, which also catches characters that finished loading.)
-      if (visual.shadows && ++shadowSweep % 60 === 0) {
-        const reach = (graphics === "high" ? 30 : 18) ** 2;
+      // Real moving shadows (high tier) only from people near you; everyone gets a soft contact shadow.
+      if (visual.liveShadows && ++shadowSweep % 60 === 0) {
         for (const body of bodies) {
-          const near = body === me || body.root.position.distanceToSquared(me.root.position) < reach;
+          const near = body === me || body.root.position.distanceToSquared(me.root.position) < 18 ** 2;
           body.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = near; });
         }
       }
@@ -5131,10 +5210,22 @@ export function World3D({
       updateDisputes();
       updatePassengers(dt, secs);
       groundBodies();
-      presentSceneFrame(renderer,presentation,releaseCapture,fit,visual.adaptiveResolution?adaptResolution(now,true,!firstPaint):null);
+      contacts.begin();
+      for (const body of bodies) {
+        if (body.shadow) body.shadow.visible = false;
+        const at = body.root.position;
+        if (!body.char || !body.root.visible || !body.char.object.visible || body.root.parent !== scene || at.y > 0.9) continue;
+        if ((at.x - mx) ** 2 + (at.z - mz) ** 2 < 900) contacts.put(at.x, surfaceTop(at.x, at.z) + 0.02, at.z, 0.86, 0.72);
+      }
+      for (const v of traffic) if (v.obj.visible) contacts.put(v.obj.position.x, 0.03, v.obj.position.z, (v.obj.userData.coach ? COACH_LENGTH : v.obj.userData.label ? BUS_LENGTH : CAR_LENGTH) * 1.22, 2, v.obj.rotation.y);
+      for (const v of otherCars.values()) contacts.put(v.root.position.x, 0.03, v.root.position.z, CAR_LENGTH * 1.22, 2, v.root.rotation.y);
+      if (want) contacts.put(carHolder.position.x, 0.03, carHolder.position.z, (want.startsWith("bus:") ? BUS_LENGTH : CAR_LENGTH) * 1.22, 2, carHolder.rotation.y);
+      contacts.end();
+      // Nothing is on show until the city is ready: leave the processor to the loading.
+      if(!firstPaint||(sightlinesReady&&me.char)||now-start>=PATIENCE_MS)presentSceneFrame(renderer,presentation,releaseCapture,fit,visual.adaptiveResolution?adaptResolution(now,true,!firstPaint):null);
       watchSlow(now);
       if(process.env.NODE_ENV === "development") { monitorUpdate+=renderStarted-workStarted;monitorRender+=performance.now()-renderStarted; }
-      if(firstPaint&&((sightlinesReady&&me.char)||now-start>=5000)){firstPaint=false;releaseCapture.ready(map.id);readyCallback.current?.();}
+      if(firstPaint&&((sightlinesReady&&me.char)||now-start>=PATIENCE_MS)){firstPaint=false;arrivedAt=now;releaseCapture.ready(map.id);readyCallback.current?.();}
       if (process.env.NODE_ENV === "development" && ++monitorFrames && now - monitorAt >= 2000) {
         Object.assign(renderer.domElement.dataset, {
           graphicsFps: (monitorFrames * 1000 / (now - monitorAt)).toFixed(1),
@@ -5157,15 +5248,25 @@ export function World3D({
     // Spatial batches retain useful frustum culling across the city.
     void Promise.allSettled(jobs).then(async () => {
       if (disposed) return;
-      if(london) { const architecture=finishArchitecture(world,phase); disposeArchitecture=architecture; updateArchitecture=architecture.update; }
+      if (london) {
+        // The whole city, folded into one mesh per block and material (city-batches.ts).
+        const city = await batchCity({
+          roots: [world], into: scene, material: CITY, doubleMaterial: CITY_DOUBLE, style: bend, depth: FLAT_DEPTH,
+          skip: (mesh) => rings.includes(mesh),
+          pause: async () => { await new Promise<void>((resolve) => setTimeout(resolve, 0)); return disposed; },
+        });
+        if (!city || disposed) { city?.dispose(); return; }
+        shadowBatches.push(city.dispose);
+        cullableBatches.push(...city.meshes);
+      }
       const buildingOwners=new Set<THREE.Object3D>(sightlineBuildings);
       const owners=new Map<THREE.Mesh,THREE.Object3D>();
       world.updateMatrixWorld(true);
       const groups = new Map<string, THREE.Mesh[]>();
       world.traverse((o) => {
         const m = o as THREE.Mesh;
-        if(m.isMesh&&m.castShadow&&!m.customDepthMaterial)m.customDepthMaterial=CURVED_DEPTH;
-        if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m === water || m.userData.homeScreen || rings.includes(m) || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return;
+        if(m.isMesh&&m.castShadow&&!m.customDepthMaterial)m.customDepthMaterial=FLAT_DEPTH;
+        if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m.parent === water || m.userData.homeScreen || rings.includes(m) || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return;
         let owner:THREE.Object3D|null=null;
         for(let parent=m.parent;parent;parent=parent.parent)if(buildingOwners.has(parent)){owner=parent;break;}
         if(owner)owners.set(m,owner);
@@ -5193,7 +5294,7 @@ export function World3D({
           if(meshes.every(mesh=>mesh.geometry===meshes[0].geometry && mesh.material===meshes[0].material)) {
             const mesh = new THREE.InstancedMesh(meshes[0].geometry, meshes[0].material, meshes.length);
             meshes.forEach((source, i) => { mesh.setMatrixAt(i, source.matrixWorld); source.removeFromParent(); });
-            mesh.castShadow=meshes[0].castShadow;mesh.receiveShadow=meshes[0].receiveShadow;mesh.customDepthMaterial=meshes[0].customDepthMaterial ?? CURVED_DEPTH;
+            mesh.castShadow=meshes[0].castShadow;mesh.receiveShadow=meshes[0].receiveShadow;mesh.customDepthMaterial=meshes[0].customDepthMaterial ?? FLAT_DEPTH;
             mesh.customDistanceMaterial=meshes[0].customDistanceMaterial;
             mesh.renderOrder=meshes[0].renderOrder;mesh.layers.mask=meshes[0].layers.mask;
             mesh.visible=meshes[0].visible;mesh.frustumCulled=meshes[0].frustumCulled;
@@ -5223,28 +5324,35 @@ export function World3D({
       const shadowBounds=new THREE.Box3(),shadowCenter=new THREE.Vector3();
       const collectShadow=(object:THREE.Object3D)=>{
         const mesh=object as THREE.Mesh;
-        if(!mesh.isMesh||!staticShadowEligible(mesh,CURVED_DEPTH))return;
+        if(!mesh.isMesh||!staticShadowEligible(mesh,FLAT_DEPTH))return;
         let parent:THREE.Object3D=scene;
         for(let owner=mesh.parent;owner;owner=owner.parent)if(buildingOwners.has(owner)){parent=owner;break;}
         shadowBounds.setFromObject(mesh);shadowBounds.getCenter(shadowCenter);
         const key=`${parent.uuid}:${mesh.layers.mask}:${Math.floor(shadowCenter.x/16)}:${Math.floor(shadowCenter.z/16)}`;
         const entry=shadowGroups.get(key)??{parent,meshes:[]};entry.meshes.push(mesh);shadowGroups.set(key,entry);
       };
-      world.traverse(collectShadow);
-      for(const mesh of cullableBatches)collectShadow(mesh);
+      // London's batches are already one mesh a block; the other maps still gain from depth-only copies.
+      if(!london){world.traverse(collectShadow);for(const mesh of cullableBatches)collectShadow(mesh);}
       for(const entry of shadowGroups.values()){
         if(disposed)return;
-        const batch=createStaticShadowBatch(entry.meshes,CURVED_DEPTH);
+        const batch=createStaticShadowBatch(entry.meshes,FLAT_DEPTH);
         if(batch){
           shadowBatches.push(batch.dispose);
           if(entry.parent===scene){scene.add(batch.mesh);cullableBatches.push(batch.mesh);}else attachWorldBatch(batch.mesh,entry.parent);
         }
         if(performance.now()-batchStart>4){await new Promise<void>(resolve=>setTimeout(resolve,0));batchStart=performance.now();}
       }
-      for (const group of sightlineBuildings) visibility.register(group);
-      sightlinesReady=true;
+      // In London the city material opens its own window onto the player; elsewhere buildings fade.
+      if(!london)for (const group of sightlineBuildings) visibility.register(group);
       // Only authored static roots: ambient lights, leaves and meadows follow the player.
-      for(const object of [...cullingRoots,...cullableBatches,...rings])culling?.register(object);
+      for(const object of [...cullingRoots,...cullableBatches,...rings])if(object.parent)culling?.register(object);else culling?.forget(object);
+      shadows.refresh();
+      // Compile every shader behind the loading screen, so the first steps don't stutter.
+      const restore=culling?.reveal();
+      await Promise.race([renderer.compileAsync(scene,camera).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4000))]);
+      if(disposed)return;
+      restore?.();
+      sightlinesReady=true;
     });
 
     return () => {
@@ -5282,6 +5390,7 @@ export function World3D({
       window.removeEventListener("illuminated:jump", onJump);
       renderer.domElement.removeEventListener("webglcontextlost",contextLost);
       presentation.dispose();
+      shadows.dispose(); contacts.dispose();
       atmosphere?.dispose();
       ambience?.dispose();
       motionPreference.removeEventListener("change",motionChanged);
@@ -5291,8 +5400,8 @@ export function World3D({
       weatherFx.dispose();
       river.dispose();
       disposeGroundStyle();
-      disposeArchitecture();
       streetscape?.userData.dispose?.();
+      dressing?.dispose();
       meadow?.userData.dispose?.();
       leafDrift?.dispose();
       for (const spinner of spinners) spinner.userData.dispose?.();
@@ -5301,7 +5410,7 @@ export function World3D({
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (o instanceof THREE.InstancedMesh) o.dispose();
-        if (m.isMesh && m.geometry !== BOX) geometryToDispose.add(m.geometry);
+        if (m.isMesh && m.geometry !== BOX && !m.geometry.userData.shared) geometryToDispose.add(m.geometry);
       });
       geometryToDispose.forEach(geometry=>geometry.dispose());
       retiredSceneryGeometry.clear();
@@ -5348,9 +5457,12 @@ export function World3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adKey, map]);
 
-  return <><div ref={host} className="absolute inset-0" aria-label={`${map.name} in 3D`} role="img" />{!overview&&<HudSlot area="tr-tools" order={1}><div className="flex items-center gap-1 rounded-full border border-white/20 bg-[#102434]/95 p-1 text-xs font-bold text-white shadow-lg" aria-label="Camera controls"><div className="relative"><button type="button" onClick={()=>setViewMenu(o=>!o)} aria-expanded={viewMenu} aria-label={`Camera view: ${VIEW_NAMES[view]}. Change view (V)`} className="flex min-h-9 items-center gap-1.5 rounded-full px-3 hover:bg-white/15"><Camera className="size-3.5" aria-hidden/>{VIEW_NAMES[view]}</button>{viewMenu&&<div role="menu" className="absolute top-full right-0 z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-white/15 bg-[#102434] p-1 shadow-2xl">{VIEWS.map(v=><button key={v} type="button" role="menuitemradio" aria-checked={v===view} onClick={()=>{setView(v);setViewMenu(false);}} className={`flex w-full flex-col rounded-xl px-3 py-2 text-left hover:bg-white/10 ${v===view?"bg-white/15":""}`}><span className="font-black">{VIEW_NAMES[v]}</span><span className="text-[11px] font-semibold text-white/60">{VIEW_HINTS[v]}</span></button>)}<p className="px-3 py-1.5 text-[10px] text-white/50">Press V to switch views</p></div>}</div>
-    <button type="button" aria-label="Zoom camera out" disabled={zoom<=0.75} onClick={()=>setZoom(v=>Math.max(.75,v-.15))} className="size-9 rounded-full hover:bg-white/15 disabled:opacity-30">−</button>
-    <button type="button" aria-label="Reset camera zoom" onClick={()=>setZoom(1)} className="min-w-12 py-2">{Math.round(zoom*100)}%</button>
-    <button type="button" aria-label="Zoom camera in" disabled={zoom>=1.65} onClick={()=>setZoom(v=>Math.min(1.65,v+.15))} className="size-9 rounded-full hover:bg-white/15 disabled:opacity-30">+</button>
-  </div></HudSlot>}{!overview && map.art === "london" && <CityBroadcast {...news} />}{!overview&&view==="first"&&<div className="pointer-events-none absolute top-1/2 left-1/2 z-[5] -translate-x-1/2 -translate-y-1/2" aria-hidden><div className="relative size-5"><span className="absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 bg-white shadow-[0_0_2px_#000]"/><span className="absolute top-0 left-1/2 h-5 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_2px_#000]"/></div></div>}{!overview&&viewHint&&(view==="first"||view==="behind")&&<div className="pointer-events-none absolute inset-x-0 top-24 z-[5] flex justify-center px-4" role="status"><p className="rounded-full bg-black/70 px-4 py-2 text-center text-xs font-bold text-white">{coarse?"Drag to look around · joystick to move":"Click to look around · Esc frees the mouse · WASD to move · ← → to turn · V to switch view"}</p></div>}</>;
+  return <><div ref={host} className="absolute inset-0" aria-label={`${map.name} in 3D`} role="img" />{!overview&&<HudSlot area="tr-tools" order={2} className="static"><button type="button" onClick={()=>setViewMenu(o=>!o)} aria-expanded={viewMenu} aria-label={`Camera: ${VIEW_NAMES[view]}, ${Math.round(zoom*100)}%. Change view (V)`} title="Camera (V)" className="hud-btn"><Camera className="size-[18px]" aria-hidden/></button>{viewMenu&&<div className="hud-pop top-[calc(100%+8px)] right-0 w-60 p-1.5" aria-label="Camera controls">
+    <div role="menu">{VIEWS.map(v=><button key={v} type="button" role="menuitemradio" aria-checked={v===view} onClick={()=>{setView(v);setViewMenu(false);}} className={`flex w-full flex-col rounded-xl px-3 py-1.5 text-left hover:bg-[#eef3fb] ${v===view?"bg-[#e3ecfd]":""}`}><span className="text-sm font-black">{VIEW_NAMES[v]}</span><span className="text-[11px] font-semibold text-[#5b6980]">{VIEW_HINTS[v]}</span></button>)}</div>
+    <div className="mt-1 flex items-center justify-between border-t border-black/10 pt-1 text-sm font-bold">
+      <button type="button" aria-label="Zoom camera out" disabled={zoom<=0.75} onClick={()=>setZoom(v=>Math.max(.75,v-.15))} className="hud-btn disabled:opacity-30">−</button>
+      <button type="button" aria-label="Reset camera zoom" onClick={()=>setZoom(1)} className="hud-btn">{Math.round(zoom*100)}%</button>
+      <button type="button" aria-label="Zoom camera in" disabled={zoom>=1.65} onClick={()=>setZoom(v=>Math.min(1.65,v+.15))} className="hud-btn disabled:opacity-30">+</button>
+    </div>
+  </div>}</HudSlot>}{!overview && map.art === "london" && <CityBroadcast {...news} />}{!overview&&view==="first"&&<div className="pointer-events-none absolute top-1/2 left-1/2 z-[5] -translate-x-1/2 -translate-y-1/2" aria-hidden><div className="relative size-5"><span className="absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 bg-white shadow-[0_0_2px_#000]"/><span className="absolute top-0 left-1/2 h-5 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_2px_#000]"/></div></div>}{!overview&&viewHint&&(view==="first"||view==="behind")&&<div className="pointer-events-none absolute inset-x-0 top-24 z-[5] flex justify-center px-4" role="status"><p className="rounded-full bg-black/70 px-4 py-2 text-center text-xs font-bold text-white">{coarse?"Drag to look around · joystick to move":"Click to look around · Esc frees the mouse · WASD to move · ← → to turn · V to switch view"}</p></div>}</>;
 }
