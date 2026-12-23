@@ -134,3 +134,19 @@ test("Camera keeps a moving driver visible while following into each boundary", 
       }
     }
 });
+
+test("the street camera sees ahead, steps back on narrow screens and rises behind a tall building", () => {
+  const { streetCamera, roofInTheWay } = projectData("src/game/core/view-framing.ts");
+  const wide = streetCamera("follow", 16 / 9), phone = streetCamera("follow", 390 / 844);
+  assert.ok(phone.back > wide.back && phone.height > wide.height);
+  assert.ok(wide.ahead > 2, "looks up the street, not at your feet");
+  assert.ok(streetCamera("follow", 1.6, 1.6).back < wide.back && streetCamera("follow", 1.6, NaN).back > 0);
+  const tucked = streetCamera("follow", 16 / 9, 1, 1);
+  assert.ok(tucked.height > wide.height && tucked.back < wide.back);
+  const cols = 20, roofs = new Float32Array(cols * 20);
+  assert.equal(roofInTheWay(roofs, cols, 10, 5), 0);
+  for (let z = 7; z < 10; z++) for (let x = 6; x < 14; x++) roofs[z * cols + x] = 6;
+  assert.equal(roofInTheWay(roofs, cols, 10.5, 5.5), 1, "a building just south of you is in the way");
+  assert.equal(roofInTheWay(roofs, cols, 10.5, 12), 0, "one to the north is not");
+  assert.equal(roofInTheWay(roofs, cols, 0, 19.5), 0, "map edges are safe");
+});

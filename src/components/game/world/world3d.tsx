@@ -51,7 +51,7 @@ import { RIDE, TRAIN_CALL } from "./train-state";
 import { addUKGateways, addUKScenery, regionalTrafficClearance } from "./uk-scenery";
 import { universityLandmark } from "./university3d";
 import { animateVehicle, disposeVehicle, rigVehicle } from "./vehicle-animation";
-import { coachInterior, seatRows, seatedPerson, seeThrough } from "./vehicle-xray";
+import { seatRows, seatedPerson, seeThrough } from "./vehicle-xray";
 import { riverGeometry, riverSurface } from "./water-style3d";
 import { createWeatherFx, isRain, isSnow, surfaceWeatherShader } from "./weather-fx";
 
@@ -142,6 +142,13 @@ const PREVIEW_WEATHER: Record<string, string> = { clear: "Sunny", sunny: "Sunny"
 const PATIENCE_MS = 9000;
 /** How long the arrival shot takes to settle. */
 const ARRIVAL_MS = 2600;
+/** A hundred residents carry thousands of bones. While someone is out of sight, skip theirs. */
+function restBones(figure: THREE.Object3D, root: THREE.Object3D) {
+  if (figure.userData.rests) return;
+  figure.userData.rests = true;
+  const update = figure.updateMatrixWorld;
+  figure.updateMatrixWorld = function (force) { if (this.visible && root.visible) update.call(this, force); };
+}
 /** Name tags move by transform alone, so following someone never makes the page re-lay itself out. */
 function moveLabel(label: HTMLElement, x: number, y: number) {
   const next = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
@@ -3358,7 +3365,9 @@ export function World3D({
       });
       for (const coach of london ? COACHES.slice(0, 1) : []) {
         // One touring coach on the ring.
-        const obj=coachModel(coach.id);bendAll(obj);scene.add(obj);
+        const obj=coachModel(coach.id);bendAll(obj);
+        // Fold the bodywork; the livery logos keep their own pictures.
+        const logos=obj.children.filter(o=>((o as THREE.Mesh).material as THREE.MeshBasicMaterial)?.map);logos.forEach(o=>o.removeFromParent());foldProp(obj);if(logos.length)obj.add(...logos);scene.add(obj);
         traffic.push({obj,route:coach.route,at:coach.at,distance:0,speed:2.4});
       }
     }
@@ -3826,11 +3835,13 @@ export function World3D({
 
     // A responding car and its officers are tied to the actual pursuit simulation.
     const responseCar = new THREE.Group();
+    let callPolice = () => {};
     let policeRig: Awaited<ReturnType<typeof createEmergencyVehicle>> | null = null;
     let wasTased = false;
     const responders = [makeBody({...npcLook(51),head:"head-blocky-hero",top:"top-blocky-police-navy",topColor:"topcol-auto",hat:"hat-cap"}),makeBody({...npcLook(52),head:"head-blocky-classic-hero",top:"top-blocky-police-navy",topColor:"topcol-auto",hat:"hat-cap"})];
     if (london || highland || ukScene && map.id !== "m25" && map.id !== "rotherhithe") {
-      void createEmergencyVehicle("police",load,bendAll).then(rig=>{if(disposed){rig.dispose();return;}policeRig=rig;responseCar.add(rig.root);}).catch(()=>{});
+      // Only fetched the first time the police are after you.
+      callPolice=()=>{callPolice=()=>{};void createEmergencyVehicle("police",load,bendAll).then(rig=>{if(disposed){rig.dispose();return;}policeRig=rig;responseCar.add(rig.root);}).catch(()=>{});};
       scene.add(responseCar);
     }
     scene.add(...responders.map(body=>body.root));
@@ -4536,6 +4547,7 @@ export function World3D({
       if (tased && !wasTased) me.char?.play("die");
       if (!tased && wasTased) me.char?.play("idle");
       wasTased = Boolean(tased);
+      if (pursuit) callPolice();
       policeRig?.update(secs,!!pursuit);
       // While the arrest plays live, the chasing car becomes the transport car (drawn by the rescue crew).
       responseCar.visible = !!pursuit && (london || highland || !!ukScene) && RESCUES.get("me")?.vehicle !== "police";
@@ -5100,6 +5112,7 @@ export function World3D({
         bodyBounds.min.set(position.x-1.5,position.y-.5,position.z-1.5);
         bodyBounds.max.set(position.x+1.5,position.y+3,position.z+1.5);
         body.char.object.visible=indoors||overview||bodyView.intersects(bodyBounds,{x:mx,z:mz},.5);
+        restBones(body.char.object,body.root);
       }
       updateStumbles(performance.now());
       // Real moving shadows (high tier) only from people near you; everyone gets a soft contact shadow.

@@ -7,10 +7,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
 
-import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
 import { AreaTitle } from "./area-title";
+import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
 import { BankDialog, type BankLoan } from "./bank";
 import type { BusTrip } from "./bus-stop";
 import { CarRadio, type RadioStation, savedStation } from "./car-radio";
@@ -2125,11 +2125,11 @@ export function WorldApp({
           </div>
         </div>
       )}
+      {phoneLayout && !mobileLife && !busy && !menu && <HudSlot area="tl" order={-1}><button type="button" onClick={returnToLife} className="hud-card flex min-h-11 items-center gap-1.5 px-3 text-sm font-bold text-[#2457cb]"><ArrowLeft className="size-4" aria-hidden /> My life</button></HudSlot>}
     </HudLayout>
     {mobileWork && workplaceById(mobileWork) && <WorkplaceDoor workplace={workplaceById(mobileWork)!} job={job} avatar={me.avatar}
       station={job?.workplace === mobileWork ? "terminal" : "reception"}
       onClose={() => { setMobileWork(null); router.refresh(); }} />}
-    {phoneLayout && !mobileLife && !busy && !menu && <button type="button" onClick={returnToLife} className="absolute top-[max(12px,env(safe-area-inset-top))] left-1/2 z-[100003] min-h-11 -translate-x-1/2 rounded-full border border-white/60 bg-white/90 px-4 text-sm font-semibold text-[#0766ed] shadow-lg backdrop-blur-xl">← My life</button>}
     </div>
   );
 }

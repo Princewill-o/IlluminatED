@@ -76,12 +76,12 @@ export function groundChunks(tiles: string[], holes: ReadonlySet<string> = new S
       const n = at(nx, nz), low = n ? n.y : -0.55;
       return low < s.y - 0.001 ? { high: s.y, low, water: !n, kerb: n?.kind === "road" && s.y >= 0.1 } : null;
     };
-    const runs = (length: number, of: (i: number) => ReturnType<typeof drop>, draw: (from: number, to: number, d: NonNullable<ReturnType<typeof drop>>) => void) => {
+    const runs = (length: number, of: (i: number) => ReturnType<typeof drop>, draw: (from: number, to: number, d: NonNullable<ReturnType<typeof drop>>) => void, step = STEP_X) => {
       for (let i = 0; i < length; ) {
         const d = of(i);
         if (!d) { i++; continue; }
         let to = i + 1;
-        while (to < length && to - i < STEP_X && (to % STEP_X)) { const e = of(to); if (!e || e.high !== d.high || e.low !== d.low || e.kerb !== d.kerb) break; to++; }
+        while (to < length && to % step) { const e = of(to); if (!e || e.high !== d.high || e.low !== d.low || e.kerb !== d.kerb) break; to++; }
         draw(i, to, d); i = to;
       }
     };
@@ -91,8 +91,8 @@ export function groundChunks(tiles: string[], holes: ReadonlySet<string> = new S
       runs(xEnd - cx, (i) => drop(cx + i, z, cx + i, z - 1), (a, b, d) => { wall(cx + b, z, cx + a, z, d.low, d.high, d.water ? bank : stone); if (d.kerb || d.water) quad(cx + a, z, cx + b, z + K, d.high + LIP, kerb, KIND.plain); });
     }
     for (let x = cx; x < xEnd; x++) {
-      runs(zEnd - cz, (i) => drop(x, cz + i, x + 1, cz + i), (a, b, d) => { wall(x + 1, cz + b, x + 1, cz + a, d.low, d.high, d.water ? bank : stone); if (d.kerb || d.water) quad(x + 1 - K, cz + a, x + 1, cz + b, d.high + LIP, kerb, KIND.plain); });
-      runs(zEnd - cz, (i) => drop(x, cz + i, x - 1, cz + i), (a, b, d) => { wall(x, cz + a, x, cz + b, d.low, d.high, d.water ? bank : stone); if (d.kerb || d.water) quad(x, cz + a, x + K, cz + b, d.high + LIP, kerb, KIND.plain); });
+      runs(zEnd - cz, (i) => drop(x, cz + i, x + 1, cz + i), (a, b, d) => { wall(x + 1, cz + b, x + 1, cz + a, d.low, d.high, d.water ? bank : stone); if (d.kerb || d.water) quad(x + 1 - K, cz + a, x + 1, cz + b, d.high + LIP, kerb, KIND.plain); }, STEP_Z);
+      runs(zEnd - cz, (i) => drop(x, cz + i, x - 1, cz + i), (a, b, d) => { wall(x, cz + a, x, cz + b, d.low, d.high, d.water ? bank : stone); if (d.kerb || d.water) quad(x, cz + a, x + K, cz + b, d.high + LIP, kerb, KIND.plain); }, STEP_Z);
     }
     if (!position.length) continue;
     const geometry = new THREE.BufferGeometry();

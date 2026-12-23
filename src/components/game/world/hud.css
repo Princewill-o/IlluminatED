@@ -71,6 +71,11 @@
     min-height: 44px;
   }
 }
+@media (max-width: 639px) {
+  .hud-tools[data-open="false"] {
+    display: none;
+  }
+}
 .hud-rail :is(button, a, summary):focus-visible {
   outline: 3px solid #ffb703;
   outline-offset: 2px;

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { Ellipsis, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
@@ -63,6 +64,7 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
       ]),
     ) as Record<HudArea, (el: HTMLElement | null) => void>,
   );
+  const [tools, setTools] = useState(false);
   return (
     <HudContext.Provider value={rails}>
       {children}
@@ -79,8 +81,14 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
           {Object.entries(ROWS)
             .filter(([, row]) => row.rail === area)
             .map(([id, row]) => (
-              <div key={id} ref={refs[id as HudArea]} data-hud-rail={id} className={cn("hud-row max-w-full empty:hidden", row.className)} style={{ order: row.order }} />
+              <div key={id} ref={refs[id as HudArea]} data-hud-rail={id} data-open={id === "tr-tools" ? tools : undefined} className={cn("hud-row max-w-full empty:hidden", row.className)} style={{ order: row.order }} />
             ))}
+          {/* Phones: the small tools fold away behind one button. */}
+          {area === "tr" && (
+            <button type="button" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={tools ? "Hide tools" : "More tools: people, camera, music, news"} className="hud-card pointer-events-auto grid size-11 place-items-center sm:hidden" style={{ order: 61 }}>
+              {tools ? <X className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
+            </button>
+          )}
         </div>
       ))}
     </HudContext.Provider>
