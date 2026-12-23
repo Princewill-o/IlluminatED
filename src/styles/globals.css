@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @import "tw-animate-css";
+@import "./site.css";
 @plugin '@tailwindcss/typography';
 
 @variant dark (&:is(.dark *));
@@ -1030,71 +1031,6 @@ html.dark body:has(.app-theme) {
 @keyframes agent-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .agent-rise, .agent-dots span { animation: none; } }
 
-/* Landing sky (plyxl-style hero): drifting mascots and a soft starfield. */
-@keyframes landing-float {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-14px) rotate(2deg); }
-}
-.landing-float { animation: landing-float 6s ease-in-out infinite; }
-.landing-stars {
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 46% 22%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 63% 12%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 81% 26%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 92% 6%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 7% 40%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 72% 38%, #fff 50%, transparent 51%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .landing-float { animation: none; }
-}
-
-/* Night-sky landing page: deep navy with a tiled, gently twinkling starfield. */
-.landing-night {
-  background: linear-gradient(180deg, #05051a 0%, #0b0a2e 30%, #14114a 70%, #1d1863 100%);
-}
-.landing-stars-tile {
-  background-image:
-    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 140px 80px, rgba(255,255,255,0.8) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 260px 160px, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 380px 40px, rgba(255,255,255,0.7) 50%, transparent 51%),
-    radial-gradient(2px 2px at 470px 220px, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 90px 260px, rgba(255,255,255,0.7) 50%, transparent 51%),
-    radial-gradient(1px 1px at 330px 300px, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 560px 110px, rgba(255,255,255,0.85) 50%, transparent 51%);
-  background-size: 600px 340px;
-  animation: landing-twinkle 7s ease-in-out infinite alternate;
-}
-@keyframes landing-twinkle { from { opacity: 0.55; } to { opacity: 0.95; } }
-@media (prefers-reduced-motion: reduce) { .landing-stars-tile { animation: none; } }
-
-/* Landing sky: a cartoon day sky in light mode, the night sky in dark mode. */
-.landing-sky {
-  --sky-ink: #14123a;
-  --sky-soft: rgba(20, 18, 58, 0.72);
-  --sky-card: rgba(255, 255, 255, 0.72);
-  --sky-ring: rgba(29, 26, 74, 0.14);
-  --sky-accent: #4b45c2;
-  background: linear-gradient(180deg, #6fbcff 0%, #a9dcff 22%, #d7efff 42%, #fff6e4 70%, #fff1d6 100%);
-}
-.dark .landing-sky {
-  --sky-ink: #ffffff;
-  --sky-soft: rgba(255, 255, 255, 0.72);
-  --sky-card: rgba(255, 255, 255, 0.06);
-  --sky-ring: rgba(255, 255, 255, 0.12);
-  --sky-accent: #b3afff;
-  background: linear-gradient(180deg, #05051a 0%, #0b0a2e 30%, #14114a 70%, #1d1863 100%);
-}
-@keyframes landing-drift { from { transform: translateX(0); } to { transform: translateX(-60px); } }
-.landing-drift { animation: landing-drift 20s ease-in-out infinite alternate; }
-@keyframes landing-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
-.landing-bob { animation: landing-bob 4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .landing-drift, .landing-bob { animation: none; } }
-
-
 /* In-app look, matching the landing page: a pale day sky by day and the starry
    night sky in dark mode, cartoon-outlined cards and Geist headings. */
 .app-theme {
@@ -1131,43 +1067,22 @@ html.dark body:has(.app-theme) {
 }
 
 
-/* Website pages share the landing look: a pale day sky in light mode and the
-   starry night sky in dark mode (the app shell and landing set their own). */
+/* Website pages open under a day sky that settles into a plain ground. In dark
+   mode the same sky is night. (The app shell sets its own background.) */
 body:not(:has(.social, .arcade)) {
-  background-image: linear-gradient(180deg, #dcecff 0%, #eef5ff 28%, #fbf8f1 100%);
-  background-attachment: fixed;
+  background-color: var(--site-ground);
+  background-image: linear-gradient(180deg, #cfe6ff 0, rgb(207 230 255 / 0%) 640px);
+  background-repeat: no-repeat;
 }
 .dark body:not(:has(.social, .arcade)) {
-  background-image:
-    radial-gradient(1.5px 1.5px at 20px 30px, rgba(255,255,255,0.9) 50%, transparent 51%),
-    radial-gradient(1px 1px at 140px 80px, rgba(255,255,255,0.7) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 260px 160px, rgba(255,255,255,0.85) 50%, transparent 51%),
-    radial-gradient(1px 1px at 380px 40px, rgba(255,255,255,0.6) 50%, transparent 51%),
-    radial-gradient(1px 1px at 470px 220px, rgba(255,255,255,0.8) 50%, transparent 51%),
-    linear-gradient(180deg, #05051a 0%, #0b0a2e 40%, #16124f 100%);
-  background-size: 600px 340px, 600px 340px, 600px 340px, 600px 340px, 600px 340px, 100% 100%;
-  background-attachment: fixed;
+  background-image: linear-gradient(180deg, #05051a 0, rgb(5 5 26 / 0%) 640px);
 }
-body :where(main h1, main h2) {
-  font-family: var(--font-geist-sans), var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.03em;
-}
-
-/* Scroll reveal, site-wide: sections rise and un-blur as they enter the view.
-   Browsers without scroll-driven animations simply show everything. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    body:not(:has(.app-theme)) main > :where(section, article, div) > :where(section, div, article, figure, ul, ol, h2, p):not(:first-child),
-    body:not(:has(.app-theme)) main > :where(section, article):not(:first-of-type) {
-      animation: site-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-  }
-}
-@keyframes site-reveal {
-  from { opacity: 0; transform: translateY(28px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
+body:not(:has(.app-theme, .social, .arcade)) :where(main h1, main h2, .site-display) {
+  font-family: var(--font-archivo), var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 112%;
+  font-weight: 750;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
 }
 
 /* Magic UI keyframes (marquee, shimmer button). */
@@ -1185,23 +1100,6 @@ body :where(main h1, main h2) {
   15%, 35% { transform: translateZ(0) rotate(90deg); }
   65%, 85% { transform: translateZ(0) rotate(270deg); }
   100% { transform: translateZ(0) rotate(360deg); }
-}
-
-/* Landing extras: moving gradient word, a light sweep across the main button and collage pop-ins. */
-@keyframes landing-hue { to { background-position: 300% 0; } }
-.landing-shine::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
-  transform: translateX(-120%); animation: landing-sweep 3.2s ease-in-out infinite;
-}
-@keyframes landing-sweep { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-@keyframes landing-pop-in { from { opacity: 0; transform: translateY(60px) scale(0.85); } to { opacity: 1; transform: none; } }
-.landing-pop { animation: landing-pop-in 0.8s cubic-bezier(.34,1.56,.64,1) both; }
-.landing-pop:nth-of-type(1) { animation-delay: 0.45s; }
-.landing-pop:nth-of-type(2) { animation-delay: 0.6s; }
-.landing-pop:nth-of-type(3) { animation-delay: 0.3s; }
-@media (prefers-reduced-motion: reduce) {
-  .landing-shine::after, .landing-pop { animation: none; }
 }
 
 /* Hero Rush: the villain wobbles when hit and damage numbers float up. */
@@ -1366,24 +1264,4 @@ body :where(main h1, main h2) {
 @media (prefers-reduced-motion: reduce) {
   .htp-root, .htp-sweep, .htp-rise, .htp-art, .htp-pop, .htp-slide, .htp-tick, .htp-orbit, .htp-press, .htp-walker, .htp-coin, .htp-need, .htp-phone, .htp-glow { animation: none !important; }
   .htp-sweep, .htp-coin { display: none; }
-}
-
-/* The original IlluminatED sky and ink-outlined cards, shared by the new products. */
-.learning-hero-gradient {
-  background: linear-gradient(90deg, #493fab, #a83c72, #845400, #493fab);
-  background-size: 300% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: landing-hue 8s linear infinite;
-}
-.dark .learning-hero-gradient {
-  background-image: linear-gradient(90deg, #b3afff, #ff9cc6, #ffd36b, #b3afff);
-}
-.learning-home :focus-visible {
-  outline: 3px solid var(--sky-ink);
-  outline-offset: 5px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .learning-hero-gradient { animation: none; }
 }

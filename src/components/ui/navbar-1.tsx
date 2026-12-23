@@ -7,9 +7,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ChevronDown, Menu, X } from "lucide-react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
+import * as m from "motion/react-m";
 
 import { cn } from "@/lib/utils";
+
+/** The animation code loads after the page; the bar itself is visible without it. */
+const loadFeatures = () => import("@/components/ui/motion-features").then((mod) => mod.default);
 
 export interface Navbar1Link {
   title: string;
@@ -130,16 +134,13 @@ export function Navbar1({
     pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
   return (
-    <MotionConfig reducedMotion="user">
+    <LazyMotion features={loadFeatures}><MotionConfig reducedMotion="user">
       <div className="pointer-events-none sticky top-0 z-50 flex w-full justify-center px-3 pt-3 pb-2 sm:px-4 sm:pt-4">
         <div
           ref={barRef}
-          className="bg-background pointer-events-auto relative flex w-full max-w-7xl items-center justify-between gap-3 rounded-full border py-2 pr-2 pl-3 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.25)] sm:pl-4"
+          className="bg-background pointer-events-auto relative flex w-full max-w-7xl items-center justify-between gap-3 rounded-2xl border-2 !border-[#1d1a4a] py-1.5 pr-2 pl-3 shadow-[0_4px_0_#1d1a4a] sm:pl-4 dark:!border-[var(--site-line)] dark:shadow-[0_4px_0_var(--site-shadow)]"
         >
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.3 }}
+          <m.div
             className="flex shrink-0 items-center"
           >
             <Link prefetch={false}
@@ -149,7 +150,7 @@ export function Navbar1({
             >
               {logo}
             </Link>
-          </motion.div>
+          </m.div>
 
           {/* Desktop navigation */}
           <nav aria-label="Main" className="hidden shrink-0 items-center gap-1 xl:flex">
@@ -158,11 +159,8 @@ export function Navbar1({
               const open = openGroup === group.label;
               const panelId = `nav-panel-${i}`;
               return (
-                <motion.div
+                <m.div
                   key={group.label}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: i * 0.04 }}
                   className="relative"
                 >
                   <button
@@ -171,7 +169,7 @@ export function Navbar1({
                     aria-controls={panelId}
                     onClick={() => setOpenGroup(open ? null : group.label)}
                     className={cn(
-                      "hover:bg-muted flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+                      "hover:bg-muted flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold transition-colors",
                       (active || open) && "text-primary",
                       open && "bg-muted",
                     )}
@@ -188,7 +186,7 @@ export function Navbar1({
                   <AnimatePresence>
                     {open && (
                       <div className="absolute top-[calc(100%+14px)] left-1/2 w-[480px] -translate-x-1/2">
-                        <motion.div
+                        <m.div
                           id={panelId}
                           initial={{ opacity: 0, y: -6, scale: 0.98 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -213,7 +211,7 @@ export function Navbar1({
                                     {item.title}
                                   </span>
                                   {item.description && (
-                                    <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
+                                    <span className="text-muted-foreground mt-0.5 block text-sm leading-snug">
                                       {item.description}
                                     </span>
                                   )}
@@ -222,11 +220,11 @@ export function Navbar1({
                               </li>
                             ))}
                           </ul>
-                        </motion.div>
+                        </m.div>
                       </div>
                     )}
                   </AnimatePresence>
-                </motion.div>
+                </m.div>
               );
             })}
           </nav>
@@ -234,17 +232,14 @@ export function Navbar1({
           <div className="flex shrink-0 items-center gap-2">
             {actions}
             {cta && (
-              <motion.div
+              <m.div
                 className={cn(groups.length ? "hidden xl:block" : "block")}
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.2 }}
               >
                 {cta}
-              </motion.div>
+              </m.div>
             )}
             {/* Phone and tablet menu button */}
-            <motion.button
+            <m.button
               type="button"
               className={cn(
                 "hover:bg-muted flex size-11 items-center justify-center rounded-full xl:hidden",
@@ -258,7 +253,7 @@ export function Navbar1({
               aria-label="Open menu"
             >
               <Menu className="size-5" aria-hidden />
-            </motion.button>
+            </m.button>
           </div>
         </div>
       </div>
@@ -266,7 +261,7 @@ export function Navbar1({
       {/* Phone and tablet menu */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
             id="mobile-menu"
             ref={menuRef}
             role="dialog"
@@ -278,7 +273,7 @@ export function Navbar1({
             exit={{ opacity: 0, x: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 300 }}
           >
-            <motion.button
+            <m.button
               type="button"
               className="hover:bg-muted absolute top-5 right-5 flex size-11 items-center justify-center rounded-full"
               onClick={toggleMenu}
@@ -290,16 +285,16 @@ export function Navbar1({
               ref={closeRef}
             >
               <X className="size-6" aria-hidden />
-            </motion.button>
+            </m.button>
             <nav aria-label="Mobile" className="mx-auto max-w-md space-y-7">
               {groups.map((group, i) => (
-                <motion.div
+                <m.div
                   key={group.label}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.06 + 0.08 }}
                 >
-                  <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+                  <p className="text-muted-foreground mb-1 text-sm font-semibold">
                     {group.label}
                   </p>
                   <ul className={cn("grid gap-x-4 gap-y-1",group.items.some(item=>Boolean(item.icon)) ? "grid-cols-1 min-[420px]:grid-cols-2" : "grid-cols-2")}>
@@ -319,22 +314,22 @@ export function Navbar1({
                       </li>
                     ))}
                   </ul>
-                </motion.div>
+                </m.div>
               ))}
               {mobileCta && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4 }}
                   className="border-t pt-6"
                 >
                   {mobileCta}
-                </motion.div>
+                </m.div>
               )}
             </nav>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
-    </MotionConfig>
+    </MotionConfig></LazyMotion>
   );
 }

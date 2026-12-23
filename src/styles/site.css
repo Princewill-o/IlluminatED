@@ -1,0 +1,136 @@
+/* The public website's look. The idea: a working day. The sky moves from
+   morning to evening, times of day are the page's structure, and only real
+   "objects" (the workday screen, tickets, certificates, buttons) get the ink
+   outline and hard shadow. Everything else is type, rules and space. */
+:root {
+  --site-ground: #f5f8ff;
+  --site-ink: #1d1a4a;
+  --site-soft: #4c4a72;
+  --site-accent: #5141b5;
+  --site-line: #1d1a4a;
+  --site-rule: rgb(29 26 74 / 16%);
+  --site-panel: #ffffff;
+  --site-tint: #e9e8ff;
+  --site-shadow: #1d1a4a;
+  --site-sun: #ffd23f;
+}
+.dark {
+  --site-ground: #0b0a2e;
+  --site-ink: #f3f2ff;
+  --site-soft: #c3c1e6;
+  --site-accent: #bdb6ff;
+  --site-line: rgb(214 210 255 / 72%);
+  --site-rule: rgb(214 210 255 / 20%);
+  --site-panel: #17153f;
+  --site-tint: #242159;
+  --site-shadow: rgb(139 131 240 / 55%);
+}
+
+@layer components {
+  .site-page { color: var(--site-ink); }
+  .site-wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1.25rem; }
+  .site-h1 { font-size: clamp(2.6rem, 1.6rem + 4.2vw, 4.9rem); line-height: 1; }
+  .site-h1-sm { font-size: clamp(2.3rem, 1.6rem + 2.9vw, 3.75rem); line-height: 1.03; }
+  .site-h2 { font-size: clamp(1.9rem, 1.35rem + 2.2vw, 3.1rem); line-height: 1.06; }
+  .site-h3 { font-size: 1.375rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.012em; }
+  .site-lead { font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.6; color: var(--site-soft); max-width: 38rem; text-wrap: pretty; }
+  .site-soft { color: var(--site-soft); }
+  .site-accent { color: var(--site-accent); }
+
+  .site-btn {
+    display: inline-flex; min-height: 3rem; align-items: center; justify-content: center; gap: 0.55rem;
+    border: 2px solid var(--site-line); border-radius: 0.75rem; padding: 0.7rem 1.35rem;
+    background: var(--site-panel); color: var(--site-ink); font-weight: 700; line-height: 1.2; text-align: center;
+    box-shadow: 0 4px 0 var(--site-shadow); transition: transform 120ms ease, box-shadow 120ms ease, background-color 160ms ease;
+  }
+  .site-btn:hover { transform: translateY(1px); box-shadow: 0 3px 0 var(--site-shadow); }
+  .site-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--site-shadow); }
+  .site-btn:disabled { opacity: 0.55; pointer-events: none; }
+  .site-btn-primary { background: #5141b5; color: #fff; }
+  .site-btn-primary:hover { background: #4637a3; }
+  .site-link {
+    display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; font-weight: 700; color: var(--site-accent);
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .site-link:hover { text-decoration-color: currentColor; }
+
+  /* An object you could pick up: the workday screen, a ticket, a certificate. */
+  .site-object { border: 2px solid var(--site-line); border-radius: 1.125rem; background: var(--site-panel); box-shadow: 0 6px 0 var(--site-shadow); }
+  .site-rule { border-color: var(--site-rule); }
+  .site-field {
+    min-height: 3rem; width: 100%; border: 2px solid color-mix(in srgb, var(--site-ink) 45%, transparent); border-radius: 0.75rem;
+    background: var(--site-panel); color: var(--site-ink); padding-inline: 0.9rem; font-size: 1rem;
+  }
+  .site-chip {
+    display: inline-flex; min-height: 2.75rem; align-items: center; border: 2px solid var(--site-rule); border-radius: 0.75rem;
+    padding-inline: 0.95rem; font-size: 0.9375rem; font-weight: 600; transition: background-color 140ms ease;
+  }
+  .site-chip:hover { background: var(--site-tint); }
+  .site-chip[aria-current="page"], .site-chip[aria-pressed="true"] { background: #1d1a4a; border-color: #1d1a4a; color: #fff; }
+  .dark .site-chip[aria-current="page"], .dark .site-chip[aria-pressed="true"] { background: #d6d1ff; border-color: #d6d1ff; color: #1d1a4a; }
+  .site-row { transition: background-color 140ms ease; }
+  .site-row:hover { background: var(--site-tint); }
+  .site-row .site-go { transition: transform 180ms ease; }
+  .site-row:hover .site-go, .site-row:focus-visible .site-go { transform: translateX(4px); }
+}
+@media (width >= 640px) { .site-wrap { padding-inline: 2rem; } }
+
+/* ── Hero: a day of work ─────────────────────────────────────────────────── */
+.day-hero { position: relative; isolation: isolate; overflow: clip; margin-top: -6rem; padding-top: 6rem; }
+.day-sky { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 1400ms ease; mask-image: linear-gradient(#000 72%, transparent); }
+.day-hero[data-moment="0"] .day-sky-0, .day-hero[data-moment="1"] .day-sky-1, .day-hero[data-moment="2"] .day-sky-2,
+.day-hero[data-moment="3"] .day-sky-3, .day-hero[data-moment="4"] .day-sky-4 { opacity: 1; }
+.day-sky-0 { background: linear-gradient(180deg, #8ec9ff 0%, #c9e4ff 45%, #ffe9c9 100%); }
+.day-sky-1 { background: linear-gradient(180deg, #7cc2ff 0%, #bfe1ff 60%, #f2f8ff 100%); }
+.day-sky-2 { background: linear-gradient(180deg, #62b6ff 0%, #a9dbff 60%, #eaf6ff 100%); }
+.day-sky-3 { background: linear-gradient(180deg, #7fbdf5 0%, #cfe0f7 50%, #ffe2ab 100%); }
+.day-sky-4 { background: linear-gradient(180deg, #a9a6ee 0%, #e2bfe0 48%, #ffc99a 100%); }
+.dark .day-sky-0 { background: linear-gradient(180deg, #0c1540 0%, #1b2a66 60%, #5a4170 100%); }
+.dark .day-sky-1 { background: linear-gradient(180deg, #0c1a4c 0%, #1c3676 100%); }
+.dark .day-sky-2 { background: linear-gradient(180deg, #0d1f59 0%, #1f4086 100%); }
+.dark .day-sky-3 { background: linear-gradient(180deg, #101a50 0%, #2a3476 60%, #6b4a5f 100%); }
+.dark .day-sky-4 { background: linear-gradient(180deg, #05051a 0%, #17124d 55%, #5b2f62 100%); }
+
+.day-stack { display: grid; }
+.day-stack > * { grid-area: 1 / 1; min-width: 0; }
+.day-layer { opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; }
+.day-layer[data-on="true"] { opacity: 1; visibility: visible; transition: opacity 360ms ease 120ms, visibility 0s; }
+@keyframes day-arrive { from { translate: 0 14px; } to { translate: 0 0; } }
+.day-layer[data-on="true"] .day-arrive { animation: day-arrive 480ms cubic-bezier(.2, .9, .3, 1.15) both; animation-delay: var(--d, 0ms); }
+
+.day-track { position: relative; }
+.day-track::before { content: ""; position: absolute; left: 10%; right: 10%; top: 1.375rem; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--site-ink) 22%, transparent); }
+.day-fill { position: absolute; left: 10%; top: 1.375rem; height: 4px; width: 80%; border-radius: 4px; background: var(--site-ink); transform-origin: left; transform: scaleX(var(--p)); transition: transform 900ms cubic-bezier(.3, .8, .3, 1); }
+.day-sun { position: absolute; top: 1.5rem; left: calc(10% + 80% * var(--p)); width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; border-radius: 50%; background: var(--site-sun); border: 3px solid #1d1a4a; box-shadow: 0 0 0 8px rgb(255 210 63 / 34%); transition: left 900ms cubic-bezier(.3, .8, .3, 1), background-color 900ms ease; pointer-events: none; }
+.day-hero[data-moment="4"] .day-sun { background: #ff9f5a; }
+
+/* ── Certificates ────────────────────────────────────────────────────────── */
+@keyframes cert-stamp { 0% { transform: rotate(-28deg) scale(1.7); } 60% { transform: rotate(-9deg) scale(.94); } 100% { transform: rotate(-12deg) scale(1); } }
+@keyframes cert-sign { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
+@keyframes cert-unroll { from { clip-path: inset(0 0 62% 0 round 14px); translate: 0 18px; } to { clip-path: inset(-12px -12px -12px -12px round 14px); translate: 0 0; } }
+.cert-stamp { transform: rotate(-12deg); }
+.cert-sign { stroke-dasharray: 320; }
+.cert-play { animation: cert-unroll 700ms cubic-bezier(.2, .8, .2, 1) both; }
+.cert-play .cert-stamp { animation: cert-stamp 520ms cubic-bezier(.3, 1.2, .4, 1) 620ms both; }
+.cert-play .cert-sign { animation: cert-sign 900ms ease-out 700ms both; }
+
+/* ── Simulation and progress ─────────────────────────────────────────────── */
+@keyframes sim-arrive { from { translate: 0 10px; scale: .98; } to { translate: 0 0; scale: 1; } }
+.sim-arrive { animation: sim-arrive 320ms cubic-bezier(.2, .9, .3, 1.1); }
+.sim-fill { transform-origin: left; transition: transform 700ms cubic-bezier(.3, .8, .3, 1); }
+@keyframes sim-tick { from { translate: 0 60%; } to { translate: 0 0; } }
+.sim-tick { display: inline-block; animation: sim-tick 380ms cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes hours-grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.hours-bar { transform-origin: bottom; }
+/* Scroll-linked touches move things a little and never hide them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hours-bar { animation: hours-grow linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .site-settle { animation: site-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@keyframes site-settle { from { translate: 0 28px; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .day-layer, .day-layer[data-on="true"], .day-sky, .day-fill, .day-sun { transition: none; }
+  .day-layer .day-arrive, .cert-play, .cert-play *, .sim-arrive, .sim-tick { animation: none !important; }
+}
