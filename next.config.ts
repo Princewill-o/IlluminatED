@@ -77,7 +77,8 @@ const nextConfig: NextConfig = {
       ...retire(["/quizzes", "/flashcards", "/revision", "/exam-mode", "/calculator", "/tutors", "/jobs"], "/pathways"),
       ...retire(["/tiggy", "/agent", "/revision-games"], "/world"),
       { source: "/social", destination: "/games/world", permanent: false },
-      { source: "/social/:path((?!guidelines).*)", destination: "/games/world", permanent: false },
+      // Moderation stays: contact and safeguarding messages are read there.
+      { source: "/social/:path((?!guidelines|moderation).*)", destination: "/games/world", permanent: false },
     ];
   },
   async headers() {

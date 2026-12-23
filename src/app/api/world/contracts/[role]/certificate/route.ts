@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 
+import { emailCertificate } from "@/lib/illum-world/certificate-email";
 import { assessCourseWork } from "@/lib/illum-world/course-work";
 import { liveHref, liveScenario } from "@/lib/illum-world/live";
 import { makeRoleCertificate } from "@/lib/illum-world/role-certificate";
@@ -74,6 +75,7 @@ export async function POST(
       p_answers: Object.fromEntries(course.shifts.map(shift => [shift.id, submission.answers && typeof submission.answers === "object" ? (submission.answers as Record<string, unknown>)[shift.id] : null])),
     });
     if (saveError || !record) return NextResponse.json({ error: "Account completion saving is unavailable. Your answers remain on this device." }, { status: 503 });
+    emailCertificate(user.email, record, { kind: "simulation", title: `${course.title} · ${course.workplace}`, path: "/world/my-work" });
     const logo = await readFile(
       join(process.cwd(), "public/brand/wordmark-navy-pdf.png"),
     );
