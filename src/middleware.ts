@@ -3,65 +3,16 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 import { localPreviewPath } from "@/lib/game/local-preview";
-import { isLearningDestination, productForPath, productRewrite, sharedCookieOptions } from "@/lib/learning/products";
+import { isLearningDestination, productRewrite, sharedCookieOptions } from "@/lib/learning/products";
 import { isNativeIOS, nativeMembershipPath, NATIVE_MEMBERSHIP_PATH } from "@/lib/native-ios";
+import { isPublicPath } from "@/lib/public-paths";
 import {
   SUPABASE_KEY,
   SUPABASE_URL,
   socialConfigured,
 } from "@/lib/social/config";
 
-/** Pages anyone can open. Everything else needs an account. */
-const PUBLIC_PATHS = [
-  "/",
-  "/sign-in",
-  "/auth/callback",
-  "/about",
-  "/faq",
-  "/accessibility",
-  "/your-data",
-  "/privacy",
-  "/terms",
-  "/cookies",
-  "/contact",
-  "/safeguarding",
-  "/guardian/confirm",
-  "/robots.txt",
-  "/sitemap.xml",
-  "/opengraph-image",
-  "/opengraph-image.png",
-  "/twitter-image",
-  "/twitter-image.png",
-  "/social/guidelines",
-  "/social/sign-in",
-  "/social/welcome",
-  "/social/auth/callback",
-  "/employers",
-  "/guardian/messages",
-  "/creators",
-  "/book",
-  "/schools",
-  "/pricing",
-  "/investors",
-  "/ios/membership",
-];
-
-/** Metadata image routes (e.g. /opengraph-image or /social/opengraph-image-abc123), which link previews fetch without signing in. */
-const METADATA_IMAGE =
-  /(^|\/)(opengraph-image|twitter-image)(-[\w-]+)?(\.\w+)?$/;
-
-/** Shared game challenge cards, so a friend can see the challenge before signing up. */
-const GAME_CHALLENGE = /^\/games\/challenge\/[A-Za-z0-9]{6}\/?$/;
-
-const isPublic = (path: string) =>
-  (process.env.NODE_ENV !== "production" && (path.startsWith("/dev/") || path.startsWith("/reader/"))) ||
-  path.startsWith("/learning-resources/") ||
-  (Boolean(productForPath(path)) && !path.startsWith("/world/my-work")) ||
-  path === "/curriculum" || path.startsWith("/curriculum/") ||
-  PUBLIC_PATHS.some((p) => path === p || path === `${p}/`) ||
-  METADATA_IMAGE.test(path) ||
-  GAME_CHALLENGE.test(path) ||
-  /^\/r\/[A-Za-z0-9_.-]{2,30}\/?$/.test(path);
+const isPublic = (path: string) => isPublicPath(path, process.env.NODE_ENV !== "production");
 
 /**
  * Keeps the Supabase session fresh, sends signed-out visitors to sign in,

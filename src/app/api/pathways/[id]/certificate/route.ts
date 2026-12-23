@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { emailCertificate } from "@/lib/illum-world/certificate-email";
 import { makePathwayCertificate } from "@/lib/illum-world/pathway-certificate";
 import { pathwayById } from "@/lib/illum-world/pathways";
 import { getSupabase } from "@/lib/social/server";
@@ -28,6 +29,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const known = error && Object.entries(MESSAGES).find(([k]) => error.message.includes(k));
     return NextResponse.json({ error: known ? known[1] : "The certificate is unavailable right now. Try again shortly." }, { status: known ? 409 : 503 });
   }
+  emailCertificate(user.email, record, { kind: "pathway", title: pathway.title, path: `/pathways/${pathway.id}` });
   const logo = await readFile(join(process.cwd(), "public/brand/wordmark-navy-pdf.png"));
   const bytes = await makePathwayCertificate(pathway, record, logo);
   return new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": `attachment; filename="IllumWorld-${pathway.id}-career-pathway.pdf"` } });

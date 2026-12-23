@@ -1,12 +1,19 @@
 /** Configuration checks are not evidence that a provider works in production. */
+const LIVE_KEY = /^(sk|rk)_live_/;
+const PRICES = ["STRIPE_PREMIUM_PRICE_ID", "STRIPE_PLUS_ANNUAL_PRICE_ID", "STRIPE_PLUS_EXPERIENCE_PRICE_ID", "STRIPE_PLUS_EXPERIENCE_ANNUAL_PRICE_ID"];
+
 export function launchReadiness(env: Record<string,string|undefined>) {
   const present = (key:string) => Boolean(env[key]?.trim());
+  const signed = (env.BILLING_CALLBACK_SECRET?.trim().length ?? 0)>=32;
+  const missingPrices = PRICES.filter(p=>!present(p));
   return [
     {id:"account",label:"Account service configured",ready:present("NEXT_PUBLIC_SUPABASE_URL") && (present("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || present("NEXT_PUBLIC_SUPABASE_ANON_KEY")),action:"Verify production sign-in, invitation activation, recovery and persistence with a fresh account."},
     {id:"identity",label:"Operator and safeguarding contact configured",ready:present("NEXT_PUBLIC_OPERATOR_NAME") && present("NEXT_PUBLIC_CONTACT_EMAIL") && present("NEXT_PUBLIC_DSL_NAME"),action:"Publish the responsible operator and safeguarding lead; confirm the support inbox is monitored."},
-    {id:"signing",label:"Server signing secret configured",ready:(env.BILLING_CALLBACK_SECRET?.trim().length ?? 0)>=32,action:"Configure the server secret and matching private database setting. Apply and test verified-career migration before enabling rewards."},
-    {id:"email",label:"Transactional email configured",ready:present("RESEND_API_KEY") && present("EMAIL_FROM"),action:"Deliver a real support notification. Separately test authentication email delivery and password recovery."},
-    {id:"billing",label:"Live Premium configuration present",ready:/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY ?? "") && present("STRIPE_PREMIUM_PRICE_ID") && present("STRIPE_WEBHOOK_SECRET") && present("HF_TOKEN") && (env.BILLING_CALLBACK_SECRET?.trim().length ?? 0)>=32,action:"Optional for a free beta. Before charging, verify checkout, webhook entitlements, cancellation and refund handling."},
+    {id:"signing",label:"Server signing secret configured",ready:signed,action:"Configure the server secret and matching private database setting. Apply and test verified-career migration before enabling rewards."},
+    {id:"email",label:"App email configured (Resend)",ready:present("RESEND_API_KEY") && present("EMAIL_FROM"),action:"Sends welcome, demo, certificate, receipt, employer-code and guardian emails. Request a demo with your own address and check both emails arrive. Account emails (confirm, reset) are sent by Supabase and need its own SMTP settings."},
+    {id:"alerts",label:"Safeguarding alerts have a recipient",ready:present("RESEND_API_KEY") && present("EMAIL_FROM") && present("MODERATOR_EMAILS"),action:"Set MODERATOR_EMAILS to the people who read safeguarding messages. Without it, urgent contact-form messages wait in /social/moderation and nobody is told."},
+    {id:"billing",label:"Live payments configured (Stripe)",ready:LIVE_KEY.test(env.STRIPE_SECRET_KEY ?? "") && missingPrices.length===0 && present("STRIPE_WEBHOOK_SECRET") && signed,action:`Optional for a free launch. ${missingPrices.length ? `Missing: ${missingPrices.join(", ")}. ` : ""}Run scripts/setup-stripe.mjs, then verify checkout, plan access, cancellation and a refund.`},
+    {id:"portal",label:"Customer portal configured (Stripe)",ready:present("STRIPE_PORTAL_CONFIGURATION_ID"),action:"Learners cancel and change cards here. scripts/setup-stripe.mjs makes it."},
   ];
 }
 export const MANUAL_RELEASE_GATES = [

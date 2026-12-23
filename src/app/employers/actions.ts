@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { createHash, randomInt } from "node:crypto";
 
 import { emailEnabled, sendEmail } from "@/lib/email";
+import { employerCodeEmail } from "@/lib/email-messages";
 import { SECTORS, myMembership } from "@/lib/employers/server";
 import { getSupabase, getViewer } from "@/lib/social/server";
 
@@ -35,7 +36,7 @@ export async function requestEmployerCode(_: EmployerState, fd: FormData): Promi
   const sb = await getSupabase();
   const viewer = await getViewer();
   if (!sb || !viewer) return { error: "Please sign in first." };
-  if (!emailEnabled) return { error: "Email sending isn't set up yet, so we can't send your code. (The site owner needs to add RESEND_API_KEY and EMAIL_FROM.)" };
+  if (!emailEnabled) return { error: "We can't email codes just now, so companies can't be verified online yet. Request a demo at illumed.co.uk/book and we'll set you up." };
 
   if (!viewer.profile) {
     const username = String(fd.get("username") ?? "").trim();
@@ -69,11 +70,7 @@ export async function requestEmployerCode(_: EmployerState, fd: FormData): Promi
     p_secret: SECRET(),
   });
   if (error) return { error: explain(error.message) };
-  const sent = await sendEmail({
-    to: email,
-    subject: `Your IlluminatED employer code: ${code}`,
-    text: `Your code to verify ${name} on IlluminatED is ${code}.\n\nIt expires in 15 minutes. If you didn't ask for this, you can ignore this email.`,
-  });
+  const sent = await sendEmail({ to: email, ...employerCodeEmail(name, code) });
   if (!sent) return { error: "We couldn't send the email. Check the address and try again." };
   return { step: "code", email };
 }

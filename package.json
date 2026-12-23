@@ -14,6 +14,8 @@
     "sync:opportunities": "node scripts/sync-opportunities.mjs",
     "test:education": "node --test tests/education.test.mjs",
     "test:learning": "node --test tests/learning-products.test.mjs tests/learning-subjects.test.mjs tests/illumworld-repair.test.mjs tests/auth-redirects.test.mjs tests/live-scenarios.test.mjs tests/pathways.test.mjs tests/role-logos.test.mjs",
+    "test:accounts": "node --test tests/emails.test.mjs tests/sign-in.test.mjs tests/public-paths.test.mjs tests/billing.test.mjs tests/checkout-confirmation.test.mjs",
+    "emails:build": "node scripts/build-email-templates.mjs",
     "test:study": "node --test tests/study-room.test.mjs tests/learning-awards.test.mjs && node scripts/build-study-bank.mjs --check",
     "test:study:db": "node tests/run-study-database.mjs",
     "test:world:load": "node scripts/benchmark-world.mjs",

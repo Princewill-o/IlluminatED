@@ -402,7 +402,10 @@ export default function PrivacyPage() {
           </tr>
           <tr>
             <td>Resend (only if we switch on email notifications)</td>
-            <td>Sending emails, such as sign-in links and tutoring updates</td>
+            <td>
+              Sending emails, such as account links, a welcome, certificates and
+              payment receipts. We send your email address and the message
+            </td>
             <td>With approved safeguards</td>
           </tr>
         </tbody>

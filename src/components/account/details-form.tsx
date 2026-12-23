@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { Status, Submit } from "./forms-common";
 
@@ -48,7 +48,7 @@ export function DetailsForm({
   courses: SlimCourse[];
   topics: SlimTopic[];
 }) {
-  const [state, action] = useActionState(saveDetails, null);
+  const [state, action, saving] = useActionState(saveDetails, null);
   const stepped = mode === "onboarding";
   const [step, setStep] = useState(0);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -126,11 +126,14 @@ export function DetailsForm({
     <form
       action={action}
       onSubmit={(e) => {
+        // Submitting by hand keeps every answer if the server finds a problem
+        // (React empties a form after its action runs).
+        e.preventDefault();
         const err = validate(0) ?? validate(1);
-        if (err) {
-          e.preventDefault();
-          setStepError(err);
-        } else setStepError(null);
+        setStepError(err);
+        if (err) return;
+        const answers = new FormData(e.currentTarget);
+        startTransition(() => action(answers));
       }}
       noValidate
     >
@@ -170,7 +173,7 @@ export function DetailsForm({
           <p className="mt-5 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950">
             {step === 0 && "We’re learning your year group and goals so your next steps fit you."}
             {step === 1 && "Your subjects and exam boards help us show the right topics and official papers."}
-            {step === 2 && "The topics you pick will appear first in your personal revision plan."}
+            {step === 2 && "The topics you pick will appear first on your dashboard."}
           </p>
         </div>
       )}
@@ -249,9 +252,9 @@ export function DetailsForm({
               ))}
             </div>
             <p className="text-muted-foreground mt-1.5 text-xs">
-              If you're under 18, we'll ask for a parent or guardian's email
-              before a tutor can take your request. You can't change this after
-              you save it, so make sure it's right.
+              If you're under 18, a parent or guardian has to agree before you
+              can message an employer. You can't change this after you save it,
+              so make sure it's right.
             </p>
           </fieldset>
         )}
@@ -555,8 +558,8 @@ export function DetailsForm({
             Continue
           </button>
         ) : (
-          <Submit>
-            {stepped ? "Save my choices and start the tour" : "Save changes"}
+          <Submit busy={saving}>
+            {stepped ? "Finish setting up" : "Save changes"}
           </Submit>
         )}
         {stepError ? (

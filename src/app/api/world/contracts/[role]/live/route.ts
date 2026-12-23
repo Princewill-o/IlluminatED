@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { emailCertificate } from "@/lib/illum-world/certificate-email";
 import { liveScenario } from "@/lib/illum-world/live";
 import { markScenario, normaliseAnswers } from "@/lib/illum-world/live/marking";
 import { makeRoleCertificate } from "@/lib/illum-world/role-certificate";
@@ -31,6 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   const { data: record, error } = await sb.rpc("complete_world_scenario", { p_role: role, p_answers: answers });
   if (error || !record) return NextResponse.json({ error: "Saving is unavailable right now. Your progress stays on this device; try again shortly." }, { status: 503 });
 
+  emailCertificate(user.email, record, { kind: "simulation", title: `${course.title} · ${course.workplace}`, path: "/world/my-work" });
   const logo = await readFile(join(process.cwd(), "public/brand/wordmark-navy-pdf.png"));
   const bytes = await makeRoleCertificate(course, answers, record.learner, logo, { id: `IW-${record.id}`, date: record.completed_at, live: true });
   return new Response(Buffer.from(bytes), {

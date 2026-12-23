@@ -64,8 +64,6 @@ export const STARTER_PROMPTS: { label: string; text: string; send: boolean }[] =
     },
   ];
 
-export { PREMIUM_MONTHLY_LABEL as PREMIUM_PRICE_LABEL } from "@/lib/campaign";
-
 export interface TiggyStatus {
   plan: TiggyPlan;
   used: number;

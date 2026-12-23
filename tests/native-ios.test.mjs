@@ -67,6 +67,7 @@ test("middleware blocks iOS checkout before any auth request, including client n
     "@/lib/native-ios": native,
     "@/lib/game/local-preview": projectData("src/lib/game/local-preview.ts"),
     "@/lib/learning/products": projectData("src/lib/learning/products.ts"),
+    "@/lib/public-paths": projectData("src/lib/public-paths.ts"),
     "@/lib/social/config": { socialConfigured: true },
   }).middleware;
   const makeRequest = (path, agent) => ({
@@ -119,12 +120,10 @@ test("checkout actions stop before touching accounts, Stripe or the database in 
     "@/lib/stripe": {
       getStripe: () => assert.fail("must not create a checkout"),
     },
-    "@/lib/campaign": {},
     "@/lib/site": {},
   });
   for (const name of [
     "startSubscriptionCheckout",
-    "startPremiumCheckout",
     "openBillingPortal",
   ]) {
     await assert.rejects(
