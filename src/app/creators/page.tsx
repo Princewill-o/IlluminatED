@@ -18,7 +18,7 @@ const IDEAS = [
   ["A day at work", "Play an in-game shift at Google or the pizza shop and show how you solved the task."],
   ["Room tour", "Show off your home, the furniture you bought and how you earned it."],
   ["Beat my score", "Post your Arcade best and challenge your followers to beat it."],
-  ["Study with me", "Revise with IlluminatED for 25 minutes, then show what you learned."],
+  ["Day in the job", "Do a live simulation and show the decision you found hardest."],
   ["Explain it", "Teach one thing you learned in a job shift: SQL, GDPR, giving change."],
 ];
 
@@ -39,17 +39,16 @@ export default async function CreatorsPage() {
 
   return (
     <div className="container max-w-5xl pt-8 pb-16">
-      <p className="text-sm font-bold tracking-widest text-primary uppercase">Creator scheme</p>
-      <h1 className="mt-3 text-4xl tracking-tight text-balance md:text-6xl">Post about IlluminatED. Get paid.</h1>
+            <h1 className="mt-3 site-h1-sm">Post about IlluminatED. Get paid.</h1>
       <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-        Make short videos on TikTok, Instagram Reels, YouTube Shorts or Snapchat showing how you revise with IlluminatED. Send us the link: we pay for every video we
+        Make short videos on TikTok, Instagram Reels, YouTube Shorts or Snapchat showing you trying a job or exploring the city in IllumWorld. Send us the link: we pay for every video we
         approve, and you earn 150 Clout for every new player who joins with your link.
       </p>
 
       <ol className="mt-10 grid gap-4 md:grid-cols-3">
         {[
           ["1", "Get your link", "Sign in and copy your personal link. Put it in your bio and captions."],
-          ["2", "Post a video", "Film something real: a game run, a job shift, your room or a study session."],
+          ["2", "Post a video", "Film something real: a game run, a job shift or your room."],
           ["3", "Send it to us", "Submit the post link below. We review every video and email you about payment."],
         ].map(([n, t, d]) => (
           <li key={n} className="rounded-3xl border bg-card p-6">

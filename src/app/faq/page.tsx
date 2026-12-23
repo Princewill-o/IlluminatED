@@ -2,224 +2,58 @@ import Link from "next/link";
 
 import type { Metadata } from "next";
 
-import { PageHeader, Section } from "@/components/kit";
+import { LIVE_SCENARIOS, scenarioMinutes } from "@/lib/illum-world/live";
 
 export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    "Answers about GCSEs, A levels, BTECs, T Levels, Level 2/3, past papers, data sources and accounts.",
+  title: "Questions and answers",
+  description: "How IllumWorld simulations, career pathways, certificates, accounts and school access work.",
+  alternates: { canonical: "/faq" },
 };
 
-const FAQ: { group: string; items: { q: string; a: React.ReactNode }[] }[] = [
-  {
-    group: "GCSE",
-    items: [
-      {
-        q: "How do I know which exam board I'm doing?",
-        a: (
-          <>
-            Ask your teacher, or check a past paper or mock your school gave
-            you. Then use the{" "}
-            <Link href="/qualifications">qualification search</Link> to find the
-            specification.
-          </>
-        ),
-      },
-      {
-        q: "Should I revise for Foundation or Higher?",
-        a: "Your teacher decides your tier entry. Revise the content for the tier you're entered for, and ask if you're unsure.",
-      },
-      {
-        q: "When are my exams?",
-        a: (
-          <>
-            Exam dates depend on your board and subject and are published in
-            your school's timetable. You can add your own date to the{" "}
-            <Link href="/gcse#plan">GCSE countdown</Link>.
-          </>
-        ),
-      },
-    ],
-  },
-  {
-    group: "A level",
-    items: [
-      {
-        q: "How is Year 13 different from Year 12?",
-        a: "In most subjects, A level exams at the end of Year 13 cover content from both years, so keep revisiting Year 12 topics.",
-      },
-      {
-        q: "What's the practical endorsement?",
-        a: "In A level sciences in England, practical skills are reported separately as a pass or not classified, alongside your grade.",
-      },
-    ],
-  },
-  {
-    group: "BTEC",
-    items: [
-      {
-        q: "How are BTECs assessed?",
-        a: "Through a mix of internally assessed assignments and external assessments (exams or set tasks). The mix depends on your qualification size and version.",
-      },
-      {
-        q: "Where do I find sample assessments?",
-        a: (
-          <>
-            On your qualification's page on the Pearson website. See the{" "}
-            <Link href="/btec">BTEC hub</Link>.
-          </>
-        ),
-      },
-    ],
-  },
-  {
-    group: "T Levels",
-    items: [
-      {
-        q: "What is a T Level?",
-        a: "A two-year Level 3 technical qualification with a core component, an occupational specialism and an industry placement of at least 315 hours.",
-      },
-      {
-        q: "Who awards my T Level?",
-        a: (
-          <>
-            Each T Level has one awarding organisation. It's shown on the{" "}
-            <Link href="/t-levels">T Levels hub</Link> and on the DfE subject
-            pages.
-          </>
-        ),
-      },
-    ],
-  },
-  {
-    group: "Level 2 and Level 3",
-    items: [
-      {
-        q: "Is my qualification still available?",
-        a: (
-          <>
-            Availability and funding change. Check its status in the{" "}
-            <Link href="/qualifications">qualification search</Link> and ask
-            your college.
-          </>
-        ),
-      },
-      {
-        q: "What are Functional Skills?",
-        a: "Practical English and maths qualifications from Entry Level to Level 2, often taken alongside college courses and apprenticeships.",
-      },
-    ],
-  },
-  {
-    group: "Past papers",
-    items: [
-      {
-        q: "Why can't I find the most recent papers?",
-        a: "Boards often restrict recent papers to teachers for a time after the exam. We link to the official finders and follow their release schedules.",
-      },
-      {
-        q: "Does IlluminatED host past papers?",
-        a: "No. Papers, mark schemes and examiner reports stay on the exam boards' websites, under their terms.",
-      },
-    ],
-  },
-  {
-    group: "Data and sources",
-    items: [
-      {
-        q: "Where does qualification data come from?",
-        a: "Ofqual's public Register of Regulated Qualifications (England). It lists qualifications, not their full teaching content.",
-      },
-      {
-        q: "Can the statistics predict my grades?",
-        a: "No. DfE statistics describe groups of pupils. They can't predict an individual result.",
-      },
-      {
-        q: "Is Wikipedia content reliable for exams?",
-        a: "Use it as background only. Your specification and course materials decide what you need to know.",
-      },
-    ],
-  },
-  {
-    group: "Accounts and your data",
-    items: [
-      {
-        q: "Do I need an account?",
-        a: "Primary and secondary pupils can open the IllumED Slides library without an account. Anyone aged 13+ can create a free account at illumed.co.uk to save progress and use account features. Core study is free, with optional Plus (£5.99/month) and Plus+ Experience (£12.99/month) plans. School licences are agreed separately.",
-      },
-      {
-        q: "Will my progress sync to my phone?",
-        a: (
-          <>
-            Yes. Quiz scores are saved to your account, so they follow you when
-            you <Link href="/sign-in">sign in</Link> on another device. A few
-            things, like your revision planner, are saved in each browser
-            separately. You can clear them on the{" "}
-            <Link href="/your-data">Your data</Link> page.
-          </>
-        ),
-      },
-      {
-        q: "Can I still book a tutor?",
-        a: (
-          <>
-            No. We&apos;ve retired one-to-one tutoring. Use the <Link href="/practice">question bank</Link> to practise, and{" "}
-            <Link href="/pathways">career pathways</Link> to build job skills over several weeks.
-          </>
-        ),
-      },
-    ],
-  },
+const minutes = LIVE_SCENARIOS.map(scenarioMinutes);
+
+const FAQ: { id: string; group: string; items: { q: string; a: React.ReactNode }[] }[] = [
+  { id: "simulations", group: "Simulations", items: [
+    { q: "What is a live simulation?", a: <>A working day in one job, played in your browser. Your manager and colleagues message you, you work with material such as code, data or patient observations, and your answers get replies. <Link href="/world/contracts">See the live simulations</Link>.</> },
+    { q: "How long does one take?", a: `A live simulation takes about ${Math.min(...minutes)} to ${Math.max(...minutes)} minutes. Other roles have three short shifts and a practical task. Every role shows its time before you start, and your progress is saved on your device.` },
+    { q: "Do I have to play the 3D game?", a: "No. You can open any live simulation straight from the list. The city is there if you’d like to walk to work." },
+    { q: "Is this real work experience with the company?", a: "No. Simulations are educational, written by IlluminatED and use fictional people and data. Completing one is not employment or work experience with the company named." },
+  ] },
+  { id: "pathways", group: "Career pathways", items: [
+    { q: "How is a pathway different from a simulation?", a: <>A simulation shows you what a job is like in about half an hour. A <Link href="/pathways">career pathway</Link> teaches the skills over 8 to 10 weeks, with lessons, marked practice and a project each week.</> },
+    { q: "Do I need any experience?", a: "No. Every pathway starts from beginner level. You can read all the lessons before you sign up." },
+    { q: "Why can’t I finish a pathway in a weekend?", a: "Modules open about 20 hours apart and the certificate needs a minimum number of weeks. That gives you time to practise and makes the certificate mean more." },
+  ] },
+  { id: "certificates", group: "Certificates", items: [
+    { q: "What does a certificate show?", a: "That you completed the activity and passed its checks. It is a record of learning. It is not a regulated qualification and has no external accreditation." },
+    { q: "Can an employer or university check it?", a: <>Yes. Certificates saved to an account have a record number that anyone can enter on the <Link href="/verify">verification page</Link>. You can turn public verification off.</> },
+    { q: "Can I add it to LinkedIn or my CV?", a: "Yes. Download the PDF, or use the LinkedIn link in My Work, which fills in the details for you." },
+  ] },
+  { id: "schools", group: "Schools and employers", items: [
+    { q: "Can my school set simulations for a class?", a: <>Yes. Teachers can assign a simulation, see who started and finished, and download reports. <Link href="/schools">See how schools use it</Link> or <Link href="/book">request a demo</Link>.</> },
+    { q: "What are IllumMaths, IllumScience and IllumEnglish?", a: <>Subject support for Years 7–11, on the same school account. <Link href="/maths">Maths</Link>, <Link href="/science">science</Link> and <Link href="/english">English</Link> each have their own page.</> },
+    { q: "Can my company take part?", a: <>Yes. Verify with your work email to open a virtual office, share advice and hold office hours. <Link href="/employers">Read more for employers</Link>.</> },
+  ] },
+  { id: "accounts", group: "Accounts and your data", items: [
+    { q: "Do I need an account?", a: "You can try simulations and read pathway lessons without one. A free account saves certificates and lets you start a pathway. Anyone aged 13 or over can sign up." },
+    { q: "How much does it cost?", a: <>It’s free to start. Optional paid plans and school licences are on the <Link href="/pricing">pricing page</Link>.</> },
+    { q: "Will my progress follow me to another device?", a: <>Certificates and completed pathway modules are saved to your account. A simulation or project you haven’t finished is saved only in the browser you used. <Link href="/your-data">See what we save</Link>.</> },
+    { q: "Something is wrong. Who do I tell?", a: <>Use the <Link href="/contact">contact form</Link>, or <Link href="/about#corrections">report a mistake</Link> in the content.</> },
+  ] },
 ];
 
 export default function FaqPage() {
-  return (
-    <>
-      <PageHeader
-        title="Questions and answers"
-        crumbs={[{ label: "Home", href: "/" }, { label: "FAQ" }]}
-      />
-      <Section rule={false}>
-        <nav
-          aria-label="FAQ sections"
-          className="mb-10 flex flex-wrap gap-x-5 gap-y-2"
-        >
-          {FAQ.map((g) => (
-            <a
-              key={g.group}
-              href={`#${g.group.replace(/\W+/g, "-").toLowerCase()}`}
-              className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
-            >
-              {g.group}
-            </a>
-          ))}
-        </nav>
-        <div className="space-y-14">
-          {FAQ.map((g) => (
-            <section
-              key={g.group}
-              id={g.group.replace(/\W+/g, "-").toLowerCase()}
-              aria-labelledby={`h-${g.group}`}
-            >
-              <h2 id={`h-${g.group}`} className="mb-2 text-xl font-semibold">
-                {g.group}
-              </h2>
-              <div className="border-t">
-                {g.items.map((i) => (
-                  <details key={i.q} className="border-b py-4">
-                    <summary className="cursor-pointer font-medium">
-                      {i.q}
-                    </summary>
-                    <div className="text-muted-foreground [&_a]:text-primary mt-2 max-w-3xl leading-relaxed [&_a]:underline">
-                      {i.a}
-                    </div>
-                  </details>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </Section>
-    </>
-  );
+  return <div className="site-page site-wrap grid gap-10 pt-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.5fr)] lg:gap-20 lg:pt-16">
+    <header className="lg:sticky lg:top-28 lg:self-start">
+      <h1 className="site-h1-sm">Questions and answers</h1>
+      <nav aria-label="Topics" className="mt-7"><ul className="flex flex-wrap gap-x-6 lg:block">{FAQ.map((g) => <li key={g.id}><a href={`#${g.id}`} className="site-link">{g.group}</a></li>)}</ul></nav>
+    </header>
+    <div className="space-y-14">{FAQ.map((g) => <section key={g.id} id={g.id} className="scroll-mt-28" aria-labelledby={`${g.id}-title`}>
+      <h2 id={`${g.id}-title`} className="text-3xl">{g.group}</h2>
+      <div className="mt-4 border-t-2 border-[var(--site-rule)]">{g.items.map((i) => <details key={i.q} className="group border-b-2 border-[var(--site-rule)]">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-bold [&::-webkit-details-marker]:hidden">{i.q}<span aria-hidden className="relative size-5 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-[3px] before:-translate-y-1/2 before:rounded before:bg-current after:absolute after:inset-y-0 after:left-1/2 after:w-[3px] after:-translate-x-1/2 after:rounded after:bg-current after:transition-transform group-open:after:scale-y-0" /></summary>
+        <div className="max-w-2xl pb-6 text-lg leading-relaxed [&_a]:font-bold [&_a]:text-[var(--site-accent)] [&_a]:underline [&_a]:underline-offset-4">{i.a}</div>
+      </details>)}</div>
+    </section>)}</div>
+  </div>;
 }
