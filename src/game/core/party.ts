@@ -19,6 +19,8 @@ export function partyMap(city: string): WorldMap {
   fill(3, 19, 6, 1, "s");
   fill(28, 19, 5, 1, "s");
   fill(28, 5, 4, 1, "t");
+  // Balloon arch, speaker stacks, light towers, photo booth, arcade machines, high tables, cloakroom and plants.
+  for (const [x, y, w, h, t] of [[15, 25, 1, 1, "B"], [20, 25, 1, 1, "B"], [10, 3, 2, 1, "b"], [24, 3, 2, 1, "b"], [8, 5, 1, 1, "L"], [27, 5, 1, 1, "L"], [8, 17, 1, 1, "L"], [27, 17, 1, 1, "L"], [31, 9, 3, 2, "F"], [1, 10, 1, 4, "v"], [3, 21, 6, 1, "o"], [28, 21, 5, 1, "o"], [12, 21, 1, 1, "T"], [15, 22, 1, 1, "T"], [20, 22, 1, 1, "T"], [23, 21, 1, 1, "T"], [29, 24, 5, 1, "r"], [30, 25, 3, 1, "X"], [1, 1, 1, 1, "p"], [34, 1, 1, 1, "p"], [1, 26, 1, 1, "p"], [34, 14, 1, 2, "A"]] as const) fill(x, y, w, h, t);
   return {
     id: `party-${city}`,
     kind: "office",
