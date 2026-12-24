@@ -13,6 +13,8 @@ import * as W from "../../src/game/core/world";
 /** The page behind scripts/preview-room.mjs. */
 function mapFor(id: string): W.WorldMap | null {
   if (id.startsWith("workplace-")) return W.workplaceMap(id.slice(10));
+  // Any employer office, by a made-up slug ending in its sector: office-acme-finance.
+  if (id.startsWith("office-") && id !== "office-sample") return W.officeMap({ slug: id.slice(7), name: "Sample Studio", sector: id.split("-").at(-1)!, accent: ["#4f86ff", "#c8503f", "#2f8f6b", "#7c3eb4"][id.length % 4] } as Parameters<typeof W.officeMap>[0]);
   if (id.startsWith("role-")) { const role = ROLES.find((r) => `role-${r.id}` === id); return role ? roleWorkplaceMap(id, role.title, role.colour) : null; }
   if (id.startsWith("venue-")) return venueMap(id);
   if (id.startsWith("hotel-")) return W.hotelMap(id);

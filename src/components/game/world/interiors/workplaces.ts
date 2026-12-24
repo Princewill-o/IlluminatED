@@ -1,7 +1,7 @@
 import type { RoomDesign, RoomKit } from "./kit";
 import { counter, pendant, wallSign } from "./props";
 import { type Look, mug, type Pieces, STEEL, WHITE } from "./wp-common";
-import { LOOKS } from "./wp-looks";
+import { LOOKS, officeLook } from "./wp-looks";
 import { PIECES } from "./wp-pieces";
 
 import type { Piece, WorkLayout } from "@/game/core/workplace-layouts";
@@ -16,11 +16,15 @@ import { TILE, type WorldMap } from "@/game/core/world";
 
 /** Turns a floor plan's pieces into furniture. */
 export function drawPieces(k: RoomKit, pieces: Piece[], look: Look, library: Pieces = PIECES) {
+  const moving = k.moving.bind(k);
   for (const p of pieces) {
+    // Pieces move their parts around their own corner; the kit's movers work in room coordinates.
+    k.moving = (x, y, z, part, tick) => moving(x, y, z, part, (o, t, dt, near) => { o.position.x -= p.x; o.position.z -= p.y; tick(o, t, dt, near); o.position.x += p.x; o.position.z += p.y; });
     const draw = library[p.kind];
     if (!draw) throw new Error(`No drawing for "${p.kind}" in ${k.map.id}`);
     k.at(p.x, p.y, () => draw(k, p.w, p.d, look, p.opt));
   }
+  k.moving = moving;
 }
 
 /** The breakout kitchen under the raised floor of the east wing, in the company's colours. */
@@ -38,7 +42,7 @@ function wing(k: RoomKit, map: WorldMap, look: Look) {
 }
 
 export function design(map: WorldMap): RoomDesign | null {
-  const layout: WorkLayout | null = layoutForMap(map.id), look = LOOKS[map.id.replace("workplace-", "")] ?? LOOKS.accenture;
+  const layout: WorkLayout | null = layoutForMap(map.id, map.design?.theme), look = map.id.startsWith("office-") ? officeLook(map.design?.theme, map.accent) : LOOKS[map.id.replace("workplace-", "")] ?? LOOKS.accenture;
   if (!layout) return null;
   const styleAt = (x: number, z: number) => look.zones?.[zone(x, z)?.tone ?? ""] ?? look.floor;
   const zone = (x: number, z: number) => layout.zones.findLast((a) => x >= a.x && x < a.x + a.w && z >= a.y && z < a.y + a.d);
@@ -66,8 +70,8 @@ export function design(map: WorldMap): RoomDesign | null {
       }
       drawPieces(k, layout.pieces, c);
       wing(k, map, c);
-      const [sx, sw] = look.sign ?? [mid, 5];
-      if (sw) wallSign(k, map.name, sx, 2.66, look.signZ ?? 1, { bg: look.dark, fg: look.signInk ?? "#ffffff", w: sw, h: 0.52 }, look.b);
+      const [sx, sw] = look.sign ?? [mid, 5], mirrored = map.id.startsWith("office-") && layout.pieces.find((p) => p.kind === "rcpt")!.x > mid;
+      if (sw) wallSign(k, map.name, mirrored ? layout.cols - sx : sx, 2.66, look.signZ ?? 1, { bg: look.dark, fg: look.signInk ?? "#ffffff", w: sw, h: 0.52 }, look.b);
       if (look.pendants) for (const [x, z] of look.pendants) k.at(x, z, () => pendant(k, look.b, 2.35));
       // A doormat in the company's colours.
       k.rug(look.dark, mid - 1.4, layout.rows - 2.9, mid + 1.4, layout.rows - 2.05, 0.02).rug(look.a, mid - 1.25, layout.rows - 2.78, mid + 1.25, layout.rows - 2.17, 0.026);

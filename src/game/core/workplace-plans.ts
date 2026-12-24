@@ -65,7 +65,7 @@ export const PLANS: Record<string, Plan> = {
     chair 2 7
     desk 5 6 3 1 :dual
     chair 6 7
-    gears 10 8 2 2
+    pingpong 10 8 3 2
     ~rug 14 8 7 4 :b
     beanbag 15 9 1 1 :ef6f6c
     beanbag 17 10 1 1 :f7b731
@@ -75,7 +75,7 @@ export const PLANS: Record<string, Plan> = {
     arcade 7 11 2 1
     bikes 4 15 3 1
     bar 16 13 5 1
-    duck 14 15 2 2
+    gears 14 15 2 2
     plant 21 16 1 1 :b
     plant 1 16 1 1
     @ 2 4 Dev pod · fix the failing build
@@ -123,7 +123,6 @@ export const PLANS: Record<string, Plan> = {
   barklays: { text: `
     zone 9 1 6 17 :a
     vault 9 1 6 2
-    ~ticker 1 1 7
     ~ticker 16 1 7
     column 8 3
     column 15 3
@@ -317,6 +316,7 @@ export const PLANS: Record<string, Plan> = {
     sofa 16 13 5 1
     coffee 17 15 3 1
     lamp 21 13
+    bars3d 7 15 3 1
     plant 8 13
     plant 1 17
     plant 21 17
@@ -353,6 +353,7 @@ export const PLANS: Record<string, Plan> = {
     sofa 16 13 4 1
     rcpt 2 13 4 1
     bar 7 14 2 1
+    pie 5 15 2 2
     plant 21 13
     plant 1 17
     plant 21 17
@@ -439,7 +440,7 @@ export const PLANS: Record<string, Plan> = {
     robobench 8 1 5 1
     ~wscreen 14 1 4 1 :net
     ~wscreen 18 1 4 1 :line
-    robotarm 2 5 2 2
+    robotarm 2 5 2 2 :chess
     robotarm 5 5 2 2
     robobench 8 5 5 1
     chair 10 6
@@ -644,7 +645,7 @@ export const PLANS: Record<string, Plan> = {
     rcpt 2 13 5 1
     wheelchair 8 13
     heart 16 13 2 2
-    bed 20 13 2 3 :2
+    bed 20 13 2 3 :2s
     plant 1 17
     plant 24 17
     @ 1 5 Scanner · get the patient ready
@@ -665,14 +666,14 @@ export const PLANS: Record<string, Plan> = {
     coffee 10 4 3 1
     piano 17 1 3 1
     fishtank 3 1 3 1
-    bed 1 4 2 3 :2
+    bed 1 4 2 3 :2s
     walker 4 5
-    dine 17 5 2 2
+    dine 17 5 2 2 :plain
     chair 16 5 :e
     chair 19 5 :w
     chair 16 6 :e
     chair 19 6 :w
-    bookpile 21 5
+    plant 21 5
     planter 1 9 5 1
     planter 17 10 4 1 :veg
     tvset 10 8 3 1
@@ -716,7 +717,7 @@ export const PLANS: Record<string, Plan> = {
     board 16 16 4 1 :maths
     plant 21 14
     plant 1 17
-    plant 9 14
+    cryo 7 15 2 1
     @ 1 6 Lab bench · measure the sample
     @ 1 2 Fume hood · mix it safely
     @ 9 6 Microscope · count the cells
@@ -1483,7 +1484,7 @@ export const PLANS: Record<string, Plan> = {
     hoop 5 1 2 1
     climbwall 12 1 8 1
     treadmill 12 4 3 2
-    weights 17 4 4 1
+    weights 16 4 3 1
     pingpong 12 8 3 2
     balls 17 8 4 1
     goal 1 10 4 1
@@ -1499,7 +1500,190 @@ export const PLANS: Record<string, Plan> = {
     @ 4 5 Court · plan the session
     @ 13 2 Climbing wall · check the harness
     @ 12 6 Fitness test · read the heart rate
-    @ 17 5 Weights · correct the technique
+    @ 16 5 Weights · correct the technique
     @ 17 9 Kit store · size the equipment
   ` },
 };
+
+/** The maker workshop where players run their own business: a café, a workshop and a studio under one roof. */
+export const VENTURE_PLAN: Plan = { cols: 30, rows: 21, text: `
+  zone 1 1 8 10 :a
+  zone 9 1 12 11 :b
+  zone 21 1 8 10 :c
+  ~menu 2 1 5
+  bar 2 2 5 1
+  drinks 7 1 1 1
+  dine 2 6 2 1 :plain
+  chair 1 6 :e
+  chair 4 6 :w
+  dine 6 8 2 1 :plain
+  chair 5 8 :e
+  chair 8 8 :w
+  icecream 1 9 2 1
+  ~toolwall 10 1 10
+  workbench 10 2 4 1 :wood
+  workbench 16 2 4 1
+  tablesaw 9 5 2 1
+  printer3d 18 5 3 1
+  bikestand 10 8 2 2
+  robotarm 18 8 2 2
+  ~drone 12 5 6 4
+  crane 14 7 2 2
+  ~stickywall 22 1 4
+  ~colourwheel 26 1 2.6 2.6
+  desk 21 3 3 1 :laptop
+  chair 22 4
+  easel 26 4 1 1 :0
+  easel 28 4 1 1 :1
+  sewing 25 7 3 1
+  chair 26 8
+  rail 21 8 3 1
+  pottery 28 9
+  rcpt 3 14 5 1
+  board 9 13 3 1
+  stall 18 13 4 1 :cheese
+  stall 23 13 4 1
+  stall 20 17 4 1 :bread
+  bulb 14 12 2 2
+  pallets 1 13 1 1
+  sofa 3 17 4 1
+  planter 8 17 2 1
+  plant 28 19
+  plant 1 19
+  plant 28 12
+` };
+
+/** Verified employers' offices: one plan for each kind of business, varied by the company's own seed. */
+const OFFICE_BASE = `
+  zone 17 1 8 7 :a
+  glass 16 1 1 3
+  glass 16 5 1 3
+  meet 18 3 5 2
+  chair 17 3 :e
+  chair 23 4 :w
+  chair 19 2 :s
+  chair 21 2 :s
+  chair 19 5
+  chair 21 5
+  ~wscreen 18 1 4 1 :dash
+  rcpt 3 13 5 1
+  ~rug 17 12 7 5
+  sofa 18 13 4 1
+  coffee 19 15 2 1
+  armchair 23 15 1 1 :w
+  lamp 23 13
+  plant 1 17
+  plant 24 17
+  plant 24 1
+`;
+const OFFICE_THEMES: Record<string, { text: string; heroes: string[] }> = {
+  technology: { heroes: ["rocket", "duck", "gears"], text: `
+    ~branchwall 1 1 8 1
+    ~kanban 10 1 5 1
+    desk 1 3 3 1 :dual
+    chair 2 4
+    desk 5 3 3 1 :dual
+    chair 6 4
+    desk 11 3 3 1 :laptop
+    chair 12 4
+    desk 1 6 3 1 :dual
+    chair 2 7
+    desk 5 6 3 1 :dual
+    chair 6 7
+    beanbag 11 6 1 1 :f0b63f
+    beanbag 13 6 1 1 :3fb0a8
+    rack 1 10 4 1
+    whiterack 6 10 3 1` },
+  finance: { heroes: ["bigcoin", "pie", "globe"], text: `
+    ~quotes 1 1 8 1
+    filing 10 1 5 1
+    desk 1 3 4 1 :trade
+    chair 2 4
+    desk 6 3 4 1 :trade
+    chair 7 4
+    desk 1 6 3 1 :dual
+    chair 2 7
+    desk 5 6 3 1
+    chair 6 7
+    bars3d 10 5 4 2
+    safebox 1 9 2 1
+    lawbooks 5 10 4 1` },
+  creative: { heroes: ["paints", "bulb", "duck"], text: `
+    ~colourwheel 1 1 2.6 2.6
+    ~stickywall 5 1 4
+    artshelf 10 1 5 1
+    desk 1 4 3 1 :laptop
+    chair 2 5
+    desk 5 4 3 1 :dual
+    chair 6 5
+    easel 10 4 1 1 :0
+    easel 12 4 1 1 :1
+    easel 14 4 1 1 :2
+    camera 10 6 2 2
+    spot 13 7
+    printer3d 1 8 2 1
+    sewing 5 8 3 1` },
+  logistics: { heroes: ["crane", "globe", "gears"], text: `
+    racking 1 1 6 1
+    ~departures 8 1 4 1 :Dispatch
+    pallets 13 1 2 1
+    sorter 1 3 9 2
+    desk 11 4 3 1 :dual
+    chair 12 5
+    racking 1 7 5 1
+    forklift 7 7 2 2
+    pallets 10 7 1 1
+    weigh 14 7` },
+  science: { heroes: ["helix", "holo", "heart"], text: `
+    fumehood 1 1 3 1
+    labbench 5 1 5 1
+    cryo 11 1 3 1
+    labbench 1 4 6 1
+    chair 3 5
+    labbench 8 4 6 1 :dark
+    chair 10 5
+    centrifuge 1 8 2 1
+    desk 4 7 3 1 :dual
+    chair 5 8
+    medstore 8 8 3 1` },
+  hospitality: { heroes: ["bigpizza", "vat", "fountain"], text: `
+    ~menu 1 1 4
+    prep 1 2 5 1 :tops
+    drinks 7 1 2 1
+    bakery 10 1 5 1
+    bar 1 5 5 1
+    dine 8 4 2 1 :plain
+    chair 7 4 :e
+    chair 10 4 :w
+    dine 13 4 2 1 :plain
+    chair 12 4 :e
+    desk 1 8 3 1
+    chair 2 9
+    dine 8 7 2 1 :plain
+    chair 7 7 :e
+    chair 10 7 :w` },
+  retail: { heroes: ["bulb", "pie", "globe"], text: `
+    gondola 1 1 6 1
+    stall 9 1 5 1
+    fruit 1 4 3 2
+    rail 5 4 3 1
+    rail 9 4 3 1
+    gondola 1 7 4 1 :drink
+    desk 6 7 3 1 :laptop
+    chair 7 8
+    till 11 7 4 1
+    trolley 1 10 2 1` },
+};
+const EXTRAS = ["arcade 9 14 2 1", "bikes 9 15 2 1", "printer 9 13", "cooler 9 13", "recycle 9 15 2 1"];
+
+export function officePlan(theme: string, seed: number): Plan {
+  const kind = OFFICE_THEMES[theme] ?? OFFICE_THEMES.technology, mirrored = seed % 2 === 1, cols = 26;
+  const hero = kind.heroes[(seed >>> 3) % 3], flip: Record<string, string> = { ":e": ":w", ":w": ":e", ":s": ":s", ":n": ":n" };
+  const lines = `${OFFICE_BASE}\n${kind.text}\n${hero} 12 9 2 2\n${EXTRAS[(seed >>> 7) % 5]}\nplant ${1 + ((seed >>> 11) % 2)} ${11 + ((seed >>> 13) % 2)} 1 1 :tall`.split("\n");
+  return { cols, rows: 19, text: !mirrored ? lines.join("\n") : lines.map((line) => {
+    const [kindOf, x, y, w = "1", d = "1", ...opt] = line.trim().split(/\s+/);
+    if (!kindOf) return "";
+    if (w.startsWith(":")) return `${kindOf} ${cols - 1 - Number(x)} ${y} 1 1 ${kindOf === "chair" || kindOf === "armchair" ? (flip[w] ?? w) : w}`;
+    return `${kindOf} ${cols - Number(x) - Number(w)} ${y} ${w} ${d} ${opt.map((o) => (kindOf === "armchair" ? (flip[o] ?? o) : o)).join(" ")}`;
+  }).join("\n") };
+}

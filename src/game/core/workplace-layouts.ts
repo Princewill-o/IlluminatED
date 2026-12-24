@@ -1,4 +1,5 @@
-import { PLANS } from "./workplace-plans";
+import { officeSeed } from "./office-design";
+import { officePlan, PLANS, VENTURE_PLAN, type Plan } from "./workplace-plans";
 
 /**
  * Floor plans for the company offices, one short drawing per workplace. The map takes its solid tiles
@@ -45,12 +46,18 @@ export function parseLayout(cols: number, rows: number, text: string): WorkLayou
 const cache = new Map<string, WorkLayout>();
 export function workplaceLayout(id: string): WorkLayout {
   const key = PLANS[id] ? id : "accenture";
-  let layout = cache.get(key);
-  if (!layout) cache.set(key, (layout = parseLayout(PLANS[key].cols ?? 24, PLANS[key].rows ?? 19, PLANS[key].text)));
-  return layout;
+  return parsed(key, PLANS[key]);
 }
+const parsed = (key: string, plan: Plan): WorkLayout => {
+  let layout = cache.get(key);
+  if (!layout) cache.set(key, (layout = parseLayout(plan.cols ?? 24, plan.rows ?? 19, plan.text)));
+  return layout;
+};
+export const ventureLayout = () => parsed("venture-hub", VENTURE_PLAN);
+export const officeLayout = (slug: string, theme: string) => { const seed = officeSeed(slug); return parsed(`office-${theme}-${seed}`, officePlan(theme, seed)); };
 /** The floor plan behind a map, for the room that is drawn on it. */
-export function layoutForMap(mapId: string): WorkLayout | null {
+export function layoutForMap(mapId: string, theme = "technology"): WorkLayout | null {
   if (mapId.startsWith("workplace-")) return workplaceLayout(mapId.slice(10));
-  return null;
+  if (mapId.startsWith("office-")) return officeLayout(mapId.slice(7), theme);
+  return mapId === "venture-hub" ? ventureLayout() : null;
 }

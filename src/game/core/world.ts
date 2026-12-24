@@ -11,7 +11,7 @@ import { downtownBuildingAsset } from "./supplied-building-assets";
 import { TRAINING_WORKPLACES, trainingWorkplace } from "./training-workplaces";
 import { UK_GATEWAYS } from "./uk-world";
 import { universityById } from "./universities";
-import { workplaceLayout, pieceTile } from "./workplace-layouts";
+import { officeLayout, pieceTile, ventureLayout, type WorkLayout, workplaceLayout } from "./workplace-layouts";
 import { ROOM_CAPACITY } from "./world-network";
 
 /**
@@ -303,6 +303,15 @@ export function hotelRoomMap(hotel: HotelId, room: string): WorldMap | null {
   };
 }
 
+/** Walls round a room and the solid tiles of everything on its floor plan. */
+function stand(g: Grid, layout: WorkLayout) {
+  g.border("#");
+  for (const p of layout.pieces) {
+    const ch = pieceTile(p);
+    if (ch) g.fill(p.x, p.y, p.w, p.d, ch);
+  }
+}
+
 export function workplaceMap(id: string): WorldMap | null {
   const training = trainingWorkplace(id);
   const w = WORKPLACES.find((workplace) => workplace.id === id) ?? training;
@@ -314,11 +323,7 @@ export function workplaceMap(id: string): WorldMap | null {
     mid = Math.floor(g.cols / 2),
     { stations } = layout,
     desk = layout.pieces.find((p) => p.kind === "rcpt")!;
-  g.border("#");
-  for (const p of layout.pieces) {
-    const ch = pieceTile(p);
-    if (ch) g.fill(p.x, p.y, p.w, p.d, ch);
-  }
+  stand(g, layout);
   return withUpperFloor(finish(
     {
       id: `workplace-${id}`,
@@ -427,28 +432,8 @@ function withUpperFloor(m: WorldMap): WorldMap {
 
 /** A walkable shared business club, with three distinct practical spaces. */
 export function ventureMap(): WorldMap {
-  const g = new Grid(34, 26, ".");
-  g.border("#");
-  g.fill(2, 2, 9, 8, ",");
-  g.fill(22, 2, 10, 8, "l");
-  g.fill(9, 15, 17, 7, "m");
-  for (const x of [2, 5, 8, 23, 26, 29]) g.set(x, 0, "W");
-  g.fill(3, 3, 7, 1, "k");
-  g.set(2, 4, "F");
-  g.fill(4, 8, 3, 1, "t");
-  g.set(3, 8, "c");
-  g.fill(23, 3, 7, 1, "v");
-  g.fill(24, 8, 5, 1, "d");
-  g.set(25, 10, "c");
-  g.fill(10, 17, 4, 1, "k");
-  g.fill(18, 17, 5, 1, "k");
-  g.fill(11, 20, 4, 1, "b");
-  g.fill(13, 8, 5, 1, "r");
-  g.set(12, 8, "p");
-  g.set(19, 8, "p");
-  g.fill(2, 14, 4, 1, "s");
-  g.set(3, 16, "o");
-  g.set(31, 20, "p");
+  const layout = ventureLayout(), g = new Grid(layout.cols, layout.rows, ".");
+  stand(g, layout);
   return finish(
     {
       id: "venture-hub",
@@ -458,55 +443,55 @@ export function ventureMap(): WorldMap {
       accent: "#42745e",
       structures: [],
       characters: [
-        { id: "amara", name: "Amara · Operations", x: 6, y: 5 },
-        { id: "kai", name: "Kai · Customer care", x: 26, y: 5 },
-        { id: "priya", name: "Priya · Production", x: 16, y: 18 },
+        { id: "amara", name: "Amara · Operations", x: 4, y: 3 },
+        { id: "kai", name: "Kai · Customer care", x: 24, y: 5 },
+        { id: "priya", name: "Priya · Production", x: 13, y: 4 },
       ],
       rooms: [
-        { name: "The neighbourhood café", rect: px(2, 2, 9, 8) },
-        { name: "The creative studio", rect: px(22, 2, 10, 9) },
-        { name: "The repair workshop", rect: px(9, 15, 17, 7) },
+        { name: "The neighbourhood café", rect: px(1, 1, 8, 10) },
+        { name: "The creative studio", rect: px(21, 1, 8, 10) },
+        { name: "The repair workshop", rect: px(9, 1, 12, 11) },
       ],
-      spawn: centre(17, 23),
+      spawn: centre(15, 18),
       sign: {
-        x: 17,
-        y: 12,
+        x: 15,
+        y: 11,
         text: "VENTURE YARD · Build something of your own",
       },
       portals: [
         {
           id: "exit",
-          rect: px(16, 24, 2, 1),
+          rect: px(14, 19, 2, 1),
           label: "Back to London",
           to: { kind: "map", mapId: "city", label: "London" },
         },
         {
           id: "role-contracts",
-          rect: px(16, 21, 2, 1),
+          rect: px(9, 14, 3, 1),
           label: "Open in-game role contracts",
           to: { kind: "role-contracts" },
         },
         {
           id: "business",
-          rect: px(14, 9, 3, 1),
+          rect: px(3, 15, 5, 1),
           label: "Open your business ledger",
           to: { kind: "venture" },
         },
         {
           id: "cafe-mentor",
-          rect: px(6, 6, 2, 1),
+          rect: px(4, 4, 2, 1),
           label: "Amara · café and operations",
           to: { kind: "venture", staff: "amara" },
         },
         {
           id: "studio-mentor",
-          rect: px(26, 6, 2, 1),
+          rect: px(24, 6, 2, 1),
           label: "Kai · studio and customers",
           to: { kind: "venture", staff: "kai" },
         },
         {
           id: "workshop-mentor",
-          rect: px(16, 19, 2, 1),
+          rect: px(13, 5, 2, 1),
           label: "Priya · workshop and production",
           to: { kind: "venture", staff: "priya" },
         },
@@ -684,30 +669,14 @@ export function campusMap(orgs: OfficeOrg[]): WorldMap {
 export const MEETING_ROOMS = ["Meeting Room A", "Meeting Room B"] as const;
 
 export function officeMap(org: OfficeOrg): WorldMap {
- const design=officeDesign(org.slug,org.sector),seed=design.seed;
- const cols=34+(seed%6)*2,rows=24+((seed>>>4)%4)*2,g=new Grid(cols,rows,".");g.border("#");
- const mid=Math.floor(cols/2),left=seed%2===0;
- for(let x=2;x<cols-2;x++)if(x%3!==seed%3)g.set(x,0,"W");
- // The sector, proportions, partition position and desk arrangement vary per organisation.
- const roomWidth=8+((seed>>>8)%4),roomHeight=7+((seed>>>10)%3),rx=left?2:cols-roomWidth-2;
- g.fill(rx,2,roomWidth,roomHeight,"m");g.fill(rx-1,1,roomWidth+2,1,"G");
- g.fill(rx-1,2,1,roomHeight,"G");g.fill(rx+roomWidth,2,1,roomHeight,"G");g.fill(rx-1,roomHeight+2,roomWidth+2,1,"G");
- g.set(rx+2,roomHeight+2,"m");g.set(rx+3,roomHeight+2,"m");
- g.fill(rx+2,4,roomWidth-4,2,design.theme==="science"?"k":"t");g.fill(rx+2,3,roomWidth-4,1,"c");g.fill(rx+2,6,roomWidth-4,1,"c");g.set(rx+roomWidth-2,2,"v");
- const workStart=left?roomWidth+6:3,workEnd=left?cols-3:rx-3;
- for(let y=3;y<rows-12;y+=3)for(let x=workStart;x<workEnd-2;x+=4){g.fill(x,y,3,1,design.theme==="science"?"k":"d");g.set(x+1,y+1,"c");}
- const ly=rows-9,lx=left?cols-12:2;g.fill(lx,ly,10,6,"l");g.fill(lx+1,ly+4,7,1,"s");g.fill(lx+3,ly+1,3,1,"o");g.set(lx+8,ly,"p");
- const kx=left?2:cols-8;g.fill(kx,rows-8,6,6,",");g.fill(kx,rows-7,4,1,"k");g.set(kx+5,rows-7,"F");
- g.fill(mid-3,rows-6,5,1,"r");g.fill(mid-2,rows-2,4,1,"e");
- const adviceY=12+((seed>>>20)%2);g.fill(mid-2,adviceY,5,1,"A");g.set(mid-3,adviceY,"p");
- for(let i=0;i<4;i++){const x=2+(seed>>>i*3)%(cols-4),y=rows-11+(i%2)*2;if(Math.abs(x-mid)>4)g.set(x,y,i%2?"b":"p");}
- if(design.theme==="creative")g.fill(workStart,11,Math.min(7,workEnd-workStart),1,"v");
- if(design.theme==="logistics")for(let x=workStart;x<workEnd-1;x+=4)g.fill(x,11,2,1,"b");
+ // One floor plan per kind of business, varied by the company's own seed (workplace-plans.ts).
+ const design=officeDesign(org.slug,org.sector),layout=officeLayout(org.slug,design.theme),g=new Grid(layout.cols,layout.rows,".");stand(g,layout);
+ const mid=Math.floor(layout.cols/2),desk=layout.pieces.find(p=>p.kind==="rcpt")!,meet=layout.pieces.find(p=>p.kind==="meet")!,sofa=layout.pieces.find(p=>p.kind==="sofa")!;
  return finish({id:`office-${org.slug}`,kind:"office",name:org.name,structures:[],accent:org.accent,design,
- portals:[{id:"advice",rect:px(mid-1,adviceY+1,3,1),label:`${org.name} · talk to the team`,to:{kind:"desk"}},
- {id:"exit",rect:px(mid-1,rows-2,2,1),label:"Back to Careers Campus",to:{kind:"map",mapId:"campus",label:"Careers Campus"}}],
- rooms:[{name:`${org.name} · ${design.room}`,rect:px(rx,2,roomWidth,roomHeight)},{name:`${org.name} · ${design.lounge}`,rect:px(lx,ly,10,6)}],
- spawn:centre(mid,rows-3),sign:{x:mid,y:rows-9,text:`${org.name} · ${design.room}`}},g);
+ portals:[{id:"advice",rect:px(desk.x+1,desk.y+1,3,1),label:`${org.name} · talk to the team`,to:{kind:"desk"}},
+ {id:"exit",rect:px(mid-1,layout.rows-2,2,1),label:"Back to Careers Campus",to:{kind:"map",mapId:"campus",label:"Careers Campus"}}],
+ rooms:[{name:`${org.name} · ${design.room}`,rect:px(meet.x-1,1,7,7)},{name:`${org.name} · ${design.lounge}`,rect:px(sofa.x-1,sofa.y-1,7,5)}],
+ spawn:centre(mid,layout.rows-3),sign:{x:mid,y:layout.rows-9,text:`${org.name} · ${design.room}`}},g);
 }
 
 /** London: the main world (3D art from Blender, layout from ./london.ts). */

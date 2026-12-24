@@ -117,7 +117,7 @@ export const COMMON: Pieces = {
   },
   desk(k, w, d, c, opt) { desk(k, w, d, opt === "law" ? c.wood : opt === "trade" ? c.dark : c.top === "#ffffff" ? "#eef1f3" : c.wood, c.dark); k.box(c.a, 0.12, 0.3, 0.13, w - 0.12, 0.54, 0.17); deskTop(k, w, c, opt); },
   chair(k, _w, _d, c, opt) { k.at(0.5, 0.5, () => (c.cafe ? chair(k, c.wood, c.chair) : officeChair(k, c.chair)), { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[opt] ?? 0); },
-  plant(k, _w, _d, c, opt) { k.at(0.5, 0.5, () => plant(k, opt === "b" ? c.b : c.a, opt === "tall" ? 1.6 : 1.25)); },
+  plant(k, _w, _d, c, opt) { k.at(0.5, 0.5, () => plant(k, opt === "b" ? c.b : c.a, opt === "tall" ? 1.6 : 1.25)); if (opt === "tall") k.cyl("#7a5238", 0.5, 0.5, 0.3, 0.85, 0.045); },
   lamp(k) { k.at(0.5, 0.5, () => floorLamp(k)); },
   bin(k, _w, _d, c) { k.at(0.5, 0.5, () => bin(k, c.a)); },
   sofa(k, w, _d, c) { sofa(k, w, c.sofa, c.cushion); k.at(0.62, 0.42, () => k.soft(c.b, -0.16, 0, -0.06, 0.16, 0.3, 0.06), 0.3, 0.44); k.at(w - 0.62, 0.42, () => k.soft(c.a, -0.16, 0, -0.06, 0.16, 0.3, 0.06), -0.3, 0.44); },
@@ -156,7 +156,7 @@ export const COMMON: Pieces = {
     if (w > 1.6) { k.cyl(WHITE, 1.35, 0.5, 0.85, 0.89, 0.22).cyl("#8a4e2c", 1.35, 0.5, 0.89, 1.0, 0.16).cyl("#f7dfe5", 1.35, 0.5, 1.0, 1.04, 0.165).ball("#e2574c", 1.35, 1.08, 0.5, 0.04); }
     for (let x = 1.9; x < w - 0.2; x += 0.28) k.cyl(BRIGHT[Math.round(x * 4) % 6], x, 0.45, 0.85, 1.05, 0.07).cyl(WHITE, x, 0.45, 1.05, 1.08, 0.075);
   },
-  beanbag(k, _w, _d, c, opt) { const col = opt ? `#${opt}` : c.a; k.at(0.5, 0.52, () => k.cyl(col, 0, 0.02, 0, 0.2, 0.36, 0.45, undefined, 12).cyl(col, 0, 0.02, 0.2, 0.34, 0.45, 0.36, undefined, 12).add(new THREE.CylinderGeometry(0.27, 0.42, 0.5, 12).rotateX(-0.5).translate(0, 0.42, -0.16), col).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12).translate(0, 0.35, 0.1), "#ffffff")); },
+  beanbag(k, _w, _d, c, opt) { const col = opt ? `#${opt}` : c.a; k.at(0.5, 0.52, () => k.cyl(col, 0, 0.02, 0, 0.2, 0.36, 0.45, undefined, 12).cyl(col, 0, 0.02, 0.2, 0.34, 0.45, 0.36, undefined, 12).add(new THREE.CylinderGeometry(0.27, 0.42, 0.5, 12).rotateX(-0.5).translate(0, 0.42, -0.16), col).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12).translate(0, 0.35, 0.1), col)); },
   // ── On the wall (behind the camera-facing back wall line, z = 0) ──
   wscreen(k, w, d, c, opt) { bigScreen(k, opt || "dash", 0.08, 1.15, 0, w - 0.16, Math.max(1.05, d), c.a, w); },
   ticker(k, w) { ticker(k, 0.05, w - 0.05, 2.28, 0, 0.3); },
