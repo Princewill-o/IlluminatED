@@ -12,8 +12,10 @@ import { PLAYER } from "./art";
 import { CITY_CENTRE, FOUNTAIN } from "@/game/core/city-centre";
 import { buildLondon } from "@/game/core/london";
 import {
+  AREA_COLOURS,
+  AREA_NOTES,
   KIND,
-  MAP_AREAS,
+  cityAreas,
   describeSpot,
   type SpotInfo,
   placesFor,
@@ -25,22 +27,12 @@ import {
 import { TILE, type WorldMap } from "@/game/core/world";
 import { cn } from "@/lib/utils";
 
-/** Bright, illustrated map palette: green parks, blue water, white streets. */
+/** Bright, illustrated map palette, matched to the streets outside. */
 const COLOURS: Record<string, string> = {
-  w: "#7cc6ef",
-  g: "#bfe3a2",
-  f: "#b2dd92",
-  T: "#bfe3a2",
-  B: "#eef0ec",
-  L: "#eef0ec",
-  "=": "#ffffff",
-  ":": "#ffffff",
-  "-": "#eef0ec",
-  _: "#f4ecd6",
-  X: "#eef0ec",
-  "#": "#d9d4cc",
-  W: "#cfe3ea",
-  "|": "#f2ede2",
+  w: "#86d0ec", g: "#bfe39a", f: "#c9ea9f", T: "#bfe39a", k: "#bfe39a",
+  B: "#f3e3bd", _: "#f3e3bd", "=": "#ffffff", ":": "#ffffff",
+  "-": "#efe7d6", L: "#efe7d6", X: "#efe7d6", "|": "#e7dcc4", "#": "#d9d4cc", W: "#cfe3ea",
+  P: "#dfe3ea", U: "#dfe3ea", Q: "#dfe3ea",
 };
 const ROAD = new Set(["=", ":"]);
 const GREEN = new Set(["g", "f", "T"]);
@@ -52,8 +44,8 @@ export const KIND_ICON: Record<PlaceKind, LucideIcon> = {
   hospital: Cross, study: BookOpen, court: Gavel, venture: Briefcase,
 };
 
-/** Paints the illustrated base map onto a canvas at S pixels per tile. */
-function paintMap(ctx: CanvasRenderingContext2D, map: WorldMap, S: number) {
+/** Paints the illustrated base map onto a canvas at S pixels per tile. The minimap leaves the names off. */
+export function paintMap(ctx: CanvasRenderingContext2D, map: WorldMap, S: number, names = true) {
   const W = map.cols, H = map.rows, t = map.tiles;
   ctx.fillStyle = "#e9ece6";
   ctx.fillRect(0, 0, W * S, H * S);
@@ -75,7 +67,7 @@ function paintMap(ctx: CanvasRenderingContext2D, map: WorldMap, S: number) {
       };
       const kind = ROAD.has(tile) ? "road" : tile === "w" ? "water" : null;
       if (!kind) continue;
-      ctx.strokeStyle = kind === "road" ? "#d6dae0" : "#5aaedc";
+      ctx.strokeStyle = kind === "road" ? "#c3c9d4" : "#4fa9d3";
       ctx.beginPath();
       if (edge(x, y - 1, kind)) { ctx.moveTo(x * S, y * S); ctx.lineTo((x + 1) * S, y * S); }
       if (edge(x, y + 1, kind)) { ctx.moveTo(x * S, (y + 1) * S); ctx.lineTo((x + 1) * S, (y + 1) * S); }
@@ -105,14 +97,16 @@ function paintMap(ctx: CanvasRenderingContext2D, map: WorldMap, S: number) {
   const L = buildLondon();
   // Buildings: white blocks with a soft drop shadow, landmarks in rose.
   for (const thing of L.things) {
-    if (thing.kind !== "building" && thing.kind !== "landmark" && thing.kind !== "station") continue;
+    if (thing.kind !== "building" && thing.kind !== "landmark" && thing.kind !== "station" && thing.kind !== "kiosk") continue;
     if (thing.kind === "landmark" && thing.name === "fountain") continue;
     const x = (thing.x + 0.15) * S, y = (thing.y + 0.15) * S, w = (thing.w - 0.3) * S, h = (thing.h - 0.3) * S;
     ctx.fillStyle = "rgba(60,70,90,.16)";
     ctx.fillRect(x + S * 0.25, y + S * 0.3, w, h);
-    ctx.fillStyle = thing.kind === "landmark" ? "#f6d3dc" : thing.kind === "station" ? "#d9e4fb" : thing.id.startsWith("hotel-") ? "#d7ece4" : "#ffffff";
+    // Workplaces stand out from homes, so you can see where the jobs are at a glance.
+    const work = thing.kind === "building" && thing.companyId;
+    ctx.fillStyle = thing.kind === "landmark" ? "#f3b9c8" : thing.kind === "station" ? "#b9cdfb" : thing.kind === "kiosk" ? "#ffd58a" : work ? "#ffd166" : thing.id.startsWith("hotel-") ? "#b9e2d3" : thing.kind === "building" && thing.style === "terrace" ? "#f6d9c4" : "#dfe6f2";
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = thing.kind === "landmark" ? "#dfa3b4" : "#d6d2ca";
+    ctx.strokeStyle = thing.kind === "landmark" ? "#d98aa0" : work ? "#d9a52b" : "rgba(60,70,90,.22)";
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y, w, h);
   }
@@ -124,30 +118,34 @@ function paintMap(ctx: CanvasRenderingContext2D, map: WorldMap, S: number) {
   ctx.arc((FOUNTAIN.x + FOUNTAIN.w / 2) * S, (FOUNTAIN.y + FOUNTAIN.h / 2) * S, FOUNTAIN.w * 0.48 * S, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // River and area names.
+  if (!names) return;
+  // The river's name follows its bend; districts get a small flag in their own colour.
   ctx.font = `italic 700 ${Math.max(12, S * 1.7)}px Georgia, serif`;
-  ctx.fillStyle = "#2f7fb3";
-  const point = L.river[Math.floor(L.river.length / 2)];
-  ctx.save();
-  ctx.translate(point[0] * S, point[1] * S);
-  ctx.rotate(0.06);
-  ctx.fillText("River Thames", 0, 0);
-  ctx.restore();
-  for (const area of MAP_AREAS) {
-    const centre = area.name === "Fountain Square";
-    const x = (area.x + area.w / 2) * S, y = centre ? (CITY_CENTRE.y + CITY_CENTRE.h - 1.4) * S : (area.y + area.h / 2) * S;
+  ctx.fillStyle = "#1f7fae";
+  for (const k of [0.22, 0.62]) {
+    const point = L.river[Math.floor(L.river.length * k)];
     ctx.save();
-    ctx.font = `800 ${Math.max(10, S * (centre ? 1.5 : 1.25))}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const label = area.name.toUpperCase();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(255,255,255,.9)";
-    ctx.strokeText(label, x, y);
-    ctx.fillStyle = centre ? "#b4234f" : "#3d5a4a";
-    ctx.fillText(label, x, y);
+    ctx.translate(point[0] * S, (point[1] + 0.6) * S);
+    ctx.rotate(0.05);
+    ctx.fillText("River Thames", 0, 0);
     ctx.restore();
   }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const area of cityAreas()) {
+    const square = area.name === "Fountain Square", size = Math.max(11, S * (square ? 1.6 : 1.45));
+    ctx.font = `800 ${size}px system-ui, sans-serif`;
+    const w = ctx.measureText(area.name).width + size * 1.1, h = size * 1.7;
+    const x = area.x * S, y = (square ? CITY_CENTRE.y + CITY_CENTRE.h - 1.4 : area.y) * S;
+    ctx.fillStyle = "rgba(20,35,59,.18)";
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2 + 2, w, h, h * 0.32); ctx.fill();
+    ctx.fillStyle = AREA_COLOURS[area.name] ?? "#3d5a4a";
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h * 0.32); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(area.name, x, y + size * 0.06);
+  }
+  ctx.textAlign = "start";
+  ctx.textBaseline = "alphabetic";
 }
 
 export function LocationMap({
@@ -173,7 +171,7 @@ export function LocationMap({
   const [spot, setSpot] = useState<{ x: number; y: number; info: SpotInfo } | null>(null);
   const [area, setArea] = useState<string[] | null>(null);
   const [show, setShow] = useState<Set<PlaceKind>>(new Set((Object.keys(KIND) as PlaceKind[]).filter(k=>k!=="bike"&&k!=="bus")));
-  const category = show.size === Object.keys(KIND).length ? "All" : [...show].every(k=>["bike","bus","station"].includes(k)) ? "Transport" : "Explore";
+  const category = show.size === Object.keys(KIND).length ? "All" : show.size === 1 && show.has("job") ? "Jobs" : [...show].every(k=>["bike","bus","station"].includes(k)) ? "Transport" : "Explore";
   const [position, setPosition] = useState({ x: PLAYER.x, y: PLAYER.y });
   const focus = useRef({ x: PLAYER.x, y: PLAYER.y });
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -281,10 +279,10 @@ export function LocationMap({
             }
           }
         }}
-        className="map-open flex h-full max-h-[850px] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-[#f7f1e6] text-[#13203a] md:flex-row"
+        className="map-open flex h-full max-h-[850px] shadow-2xl w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-[#ffffff] text-[#13203a] md:flex-row"
       >
         <div className="relative min-h-[200px] flex-1 overflow-hidden">
-          <div className="absolute top-3 left-3 z-30 flex items-center gap-1 rounded-2xl border border-[#c7b9a3] bg-white/95 p-1 shadow">
+          <div className="absolute top-3 left-3 z-30 flex items-center gap-1 rounded-2xl border border-[#dbe3ee] bg-white/95 p-1 shadow">
             <button
               type="button"
               aria-label="Zoom out"
@@ -379,7 +377,7 @@ export function LocationMap({
                   aria-label={`Zoom to ${group.places.length} nearby locations`}
                   title={group.places.map(p=>p.name).join(" · ")}
                   onClick={()=>{centre(group.x/S*TILE,group.y/S*TILE);setZoom(z=>Math.min(3,z+0.5));setArea(group.places.map(p=>p.id));}}
-                  className="jelly absolute z-20 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-white bg-[#263e47] text-xs font-black text-white shadow-md ring-4 ring-[#263e47]/15"
+                  className="jelly absolute z-20 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-white bg-[#2457cb] text-xs font-black text-white shadow-md ring-4 ring-[#2457cb]/15"
                   style={{left:group.x,top:group.y}}>{group.places.length}</button>
               ))}
               {pinGroups.filter(g=>g.places.length===1).map(({places:[p]}) => {
@@ -405,7 +403,7 @@ export function LocationMap({
                   </span>
                   <span
                     className={cn(
-                      "pointer-events-none absolute top-full left-1/2 mt-2 max-w-40 -translate-x-1/2 rounded-md border border-[#d5c5ad] bg-white px-1.5 py-1 text-center text-[10px] leading-tight font-bold whitespace-nowrap text-[#13203a] shadow-sm",
+                      "pointer-events-none absolute top-full left-1/2 mt-2 max-w-40 -translate-x-1/2 rounded-md border border-[#dbe3ee] bg-white px-1.5 py-1 text-center text-[10px] leading-tight font-bold whitespace-nowrap text-[#13203a] shadow-sm",
                       on ? "block" : "hidden group-hover:block group-focus-visible:block",
                     )}
                   >
@@ -422,7 +420,7 @@ export function LocationMap({
                     role="dialog"
                     aria-label={`About this spot: ${spot.info.title}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute z-40 w-60 -translate-x-1/2 rounded-2xl border border-[#d5c5ad] bg-white p-3 text-[#13203a] shadow-xl"
+                    className="absolute z-40 w-60 -translate-x-1/2 rounded-2xl border border-[#dbe3ee] bg-white p-3 text-[#13203a] shadow-xl"
                     style={{ left: spot.x * S, top: spot.y * S + 10 }}
                   >
                     <div className="flex items-start gap-2">
@@ -436,7 +434,7 @@ export function LocationMap({
                       </div>
                       <button type="button" aria-label="Close" onClick={() => setSpot(null)} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-black/5"><X className="size-3.5" /></button>
                     </div>
-                    <button type="button" onClick={goToSpot} className="gloss-off mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1368c4] text-xs font-black text-white">
+                    <button type="button" onClick={goToSpot} className="gloss-off mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2457cb] text-xs font-black text-white">
                       <Navigation className="size-3.5" aria-hidden /> {spot.info.place ? "Set route here" : "Walk here"}
                     </button>
                   </div>
@@ -445,7 +443,7 @@ export function LocationMap({
               <span
                 role="img"
                 aria-label="Your current location"
-                className="map-me pointer-events-none absolute z-30 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#f2a03a] shadow"
+                className="map-me pointer-events-none absolute z-30 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#2457cb] shadow"
                 style={{
                   left: (position.x / TILE) * S,
                   top: (position.y / TILE) * S,
@@ -454,10 +452,10 @@ export function LocationMap({
             </div>
           </div>
           <div className="pointer-events-none absolute bottom-3 left-3 z-30 rounded-lg bg-white/95 px-3 py-2 text-[10px] font-bold shadow">
-            Tap anywhere to see what&apos;s there · Orange: you · Pink: route
+            Tap anywhere to see what&apos;s there · Blue: you · Pink: your route
           </div>
         </div>
-        <aside className="flex max-h-[48%] w-full shrink-0 flex-col border-t border-[#d5c5ad] p-3 sm:p-4 md:max-h-full md:w-80 md:border-t-0 md:border-l">
+        <aside className="flex max-h-[48%] w-full shrink-0 flex-col border-t border-[#dbe3ee] p-3 sm:p-4 md:max-h-full md:w-80 md:border-t-0 md:border-l">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xl font-black">{map.name}</h2>
             <button
@@ -470,9 +468,9 @@ export function LocationMap({
             </button>
           </div>
           <p className="mt-1 text-xs text-[#13203a]/70">
-            {intro ?? "Choose a destination to see its walking route. Tap a dark cluster to explore nearby places."}
+            {intro ?? "Pick a place, or tap anywhere on the map, to get a walking route. Gold buildings are workplaces."}
           </p>
-          <label className="mt-3 flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#c7b9a3] bg-white px-3">
+          <label className="mt-3 flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#dbe3ee] bg-white px-3">
             <Search className="size-4 shrink-0" aria-hidden />
             <input
               ref={search}
@@ -483,15 +481,20 @@ export function LocationMap({
               className="w-full min-w-0 bg-transparent text-sm outline-none"
             />
           </label>
-          <div className="mt-2 flex gap-1 rounded-xl bg-[#e8e1d3] p-1" aria-label="Map categories">
-            {(["Explore","Transport","All"] as const).map(label=><button type="button" key={label}
+          <div className="mt-2 flex gap-1 rounded-xl bg-[#eef3fb] p-1" aria-label="Map categories">
+            {(["Explore","Jobs","Transport","All"] as const).map(label=><button type="button" key={label}
               aria-pressed={category===label}
-              onClick={()=>{setArea(null);setQuery("");setShow(new Set((Object.keys(KIND) as PlaceKind[]).filter(k=>label==="All"|| (label==="Transport"?["bike","bus","station"].includes(k):k!=="bike"&&k!=="bus"))));}}
-              className={cn("min-h-9 flex-1 rounded-lg px-2 text-xs font-bold focus-visible:outline-2",category===label?"bg-[#263e47] text-white":"bg-white hover:bg-[#dce8dd]")}>{label}</button>)}
+              onClick={()=>{setArea(null);setQuery("");setShow(new Set((Object.keys(KIND) as PlaceKind[]).filter(k=>label==="All"|| (label==="Jobs"?k==="job":label==="Transport"?["bike","bus","station"].includes(k):k!=="bike"&&k!=="bus"))));}}
+              className={cn("min-h-9 flex-1 rounded-lg px-2 text-xs font-bold focus-visible:outline-2",category===label?"bg-[#2457cb] text-white":"bg-white hover:bg-[#dde8fb]")}>{label}</button>)}
           </div>
-          {area && <button type="button" onClick={()=>setArea(null)} className="mt-2 min-h-10 rounded-xl bg-[#e5eadd] px-3 text-left text-xs font-bold">Showing this area · Show all locations</button>}
+          {map.id === "city" && <div className="mt-2 flex shrink-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]" aria-label="Districts">
+            {cityAreas().map(a => <button key={a.name} type="button" title={AREA_NOTES[a.name]} onClick={() => { centre(a.x * TILE, a.y * TILE); setSpot(null); }}
+              className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#dbe3ee] bg-white px-3 text-xs font-bold hover:bg-[#eef3fb]">
+              <span className="size-2.5 rounded-full" style={{ background: AREA_COLOURS[a.name] }} aria-hidden />{a.name}</button>)}
+          </div>}
+          {area && <button type="button" onClick={()=>setArea(null)} className="mt-2 min-h-10 rounded-xl bg-[#eef3fb] px-3 text-left text-xs font-bold">Showing this area · Show all locations</button>}
           <div className="mt-2 overflow-y-auto overscroll-contain">
-            <details className="rounded-xl bg-white p-2">
+            <details className="rounded-xl border border-[#dbe3ee] bg-white p-2">
               <summary className="min-h-8 cursor-pointer text-xs font-black">
                 Location types / legend
               </summary>
@@ -562,7 +565,7 @@ export function LocationMap({
                       "flex min-h-12 w-full items-center gap-2 rounded-xl border p-2 text-left",
                       waypoint?.id === p.id
                         ? "border-[#2b5fd9] bg-[#e8efff]"
-                        : "border-transparent bg-white",
+                        : "border-transparent bg-white hover:bg-[#eef3fb]",
                     )}
                   >
                     <span

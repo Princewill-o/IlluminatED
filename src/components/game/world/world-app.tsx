@@ -7,8 +7,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
 
+import { AreaTitle } from "./area-title";
 import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
 import { BankDialog, type BankLoan } from "./bank";
 import type { BusTrip } from "./bus-stop";
@@ -23,7 +24,8 @@ import { Deliveries } from "./deliveries";
 import { DeveloperTeleport, type TeleportDestination } from "./developer-teleport";
 import { DisputeHelp } from "./dispute-help";
 import { EventArcade, type EventGame } from "./event-arcade";
-import { FLIGHT_SCHOOL_KEY, FLIGHT_STEPS, FlightSchoolDesk, FlightSchoolGuide, FlightSchoolQuiz, PlaneCutscene } from "./flight-school";
+import { PlaneCutscene } from "./flight-cutscene";
+import { FLIGHT_SCHOOL_KEY, FLIGHT_STEPS, FlightSchoolDesk, FlightSchoolGuide, FlightSchoolQuiz } from "./flight-school";
 import { GameFeedback } from "./game-feedback";
 import { GameMenu, saveResume } from "./game-menu";
 import { HiringFlow, type HiringStage } from "./hiring";
@@ -86,6 +88,7 @@ import type { NearbyPerson } from "@/game/core/city-social";
 import type { StreetAssessment } from "@/game/core/civilian-conflict";
 import { roleWorkplaceMap } from "@/game/core/client-jobs";
 import { COMPANIES } from "@/game/core/companies";
+import type { Avatar } from "@/game/core/cosmetics";
 import {courtFineTotal,recordCourtFine} from "@/game/core/court-wallet";
 import { nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
 import { gameDateAt } from "@/game/core/game-clock";
@@ -154,6 +157,7 @@ import { cn } from "@/lib/utils";
 const CreatorStudio = dynamic(()=>import("./creator-studio").then(module=>module.CreatorStudio),{ssr:false});
 const GamesHub = dynamic(() => import("../hub/games-hub").then((module) => module.GamesHub), { ssr: false, loading: () => null });
 const StudyRoom = dynamic(() => import("../study/study-room").then((module) => module.StudyRoom), { ssr: false, loading: () => null });
+const Wardrobe = dynamic(() => import("./wardrobe").then((module) => module.Wardrobe), { ssr: false, loading: () => null });
 const GamePhone = dynamic(() => import("./game-phone").then((module) => module.GamePhone), { ssr: false, loading: () => null });
 const LearningAwards = dynamic(() => import("./learning-awards").then((module) => module.LearningAwards), { ssr: false, loading: () => null });
 const UniversityGuide = dynamic(() => import("./university-guide").then((module) => module.UniversityGuide), { ssr: false, loading: () => null });
@@ -220,7 +224,7 @@ export interface OfficeStaff {
 }
 
 export function WorldApp({
-  me,
+  me: account,
   offices,
   staff,
   initialMap,
@@ -274,6 +278,12 @@ export function WorldApp({
   clout: number;
   quests: Quest[];
 }) {
+  // Changed clothes show at once; the page's own copy catches up a moment later.
+  const [worn, setWorn] = useState<Avatar | null>(null);
+  useEffect(() => setWorn(null), [account.avatar]);
+  const me = useMemo(() => (worn ? { ...account, avatar: worn } : account), [account, worn]);
+  const [wardrobe, setWardrobe] = useState(false);
+  const wardrobeNow = useRef(() => {});
   const phoneLayout = usePhoneLayout();
   const [mobileExplore, setMobileExplore] = useState(false);
   const mobileLife = phoneLayout === true && !mobileExplore;
@@ -1049,6 +1059,7 @@ export function WorldApp({
         // Games open as a pop-up right here instead of leaving the world.
         if (to.href === "/games" || to.href === "/games/hub" || to.href === "/games/arcade") setGames(true);
         else if (to.href.startsWith("/games/hub?game=")) { setGamesStart(to.href.split("=")[1]); setGames(true); }
+        else if (to.href === "/games/locker") wardrobeNow.current();
         else if (to.href === "/coach") setCoachTrip(true);
         else if (to.href === "/games/racing") setEventGame("racing");
         else if (to.href === "/games/championship") setEventGame("championship");
@@ -1527,7 +1538,10 @@ export function WorldApp({
   const officeStaff = officeSlug ? (staff[officeSlug] ?? []) : [];
 
   // Pause menu: Esc (or the Menu button) to continue playing or leave the game.
-  const busy = Boolean(contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  const busy = Boolean(wardrobe || contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  // Changing clothes happens right here, over the game. In custody you wear what you're given.
+  const openWardrobe = () => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setWardrobe(true); };
+  wardrobeNow.current = openWardrobe;
   const busyRef = useRef(busy);
   busyRef.current = busy || mobileLife;
   const resumable = !inTutorial && !jailed && !flying && map.kind !== "prison" && map.kind !== "court";
@@ -1593,6 +1607,7 @@ export function WorldApp({
         onHome={() => mobileAction(() => { setMobileExplore(true); goTo("home", "Your house"); })}
         onAwards={() => setAwardsOpen(true)}
         onArcade={() => mobileAction(() => setGames(true))}
+        onWardrobe={() => setWardrobe(true)}
         onGarage={() => mobileAction(() => { setMobileExplore(true); setBrowser("autohub"); })}
         onStudio={()=>{setMobileExplore(true);setStudioFloating(false);setCreatorChannel("tiktok");}} onParty={()=>{setMobileExplore(true);setMapOpen(true);say("Look for Community social on your city map.",true);}}
         onLeave={leaveGame}
@@ -1640,9 +1655,9 @@ export function WorldApp({
       />}
       {trainingRole && !contract && !tutorial && (
         <HudSlot area="tl" order={14}>
-          <div className="flex max-w-full items-center rounded-2xl bg-[#1d1a4a] text-xs font-bold text-white shadow-lg">
+          <div className="hud-card flex max-w-full items-center text-xs font-bold">
             <button type="button" className="flex min-h-11 items-center gap-1.5 px-3 py-2 text-left" onClick={() => setContract(trainingRole)}>
-              <Briefcase className="size-4 shrink-0 text-[#ffd76a]" aria-hidden />
+              <Briefcase className="size-4 shrink-0 text-[#2457cb]" aria-hidden />
               <span>Training as {roleContract(trainingRole)?.title}</span>
             </button>
             <button type="button" aria-label="Stop showing my training role" className="grid size-11 shrink-0 place-items-center" onClick={() => setTraining(trainingRole, false)}>
@@ -1676,16 +1691,20 @@ export function WorldApp({
         <p className="mt-1 text-xs">{Math.round(homeAction.duration / 1000)} seconds · needs improve when you finish</p>
         <button type="button" onClick={() => setHomeAction(null)} className="mt-3 min-h-11 rounded-full bg-[#183b35] px-5 text-xs font-bold text-white">Stop activity</button>
       </div></HudSlot>}
-      {mapId === "garage" && !busy && !workshop && <HudSlot area="bc" order={3}><div className="flex max-w-[92vw] flex-wrap justify-center gap-2">
-        {garage.map((c) => (
-          <button key={c} type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { car: c }; void onPortal(out); }}
-            className="jelly rounded-full bg-[#13203a] px-4 py-3 text-sm font-black text-white shadow-lg">Drive out: {carById(c)?.name ?? c}</button>
-        ))}
-        {myBike && <button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); }}
-          className="jelly rounded-full px-4 py-3 text-sm font-black text-white shadow-lg" style={{ background: myBike.colour === "#f3f6fb" ? "#7a3cf0" : myBike.colour }}>Ride your bike out</button>}
-        <button type="button" onClick={() => setWorkshop(true)} className="jelly rounded-full bg-[#7a3cf0] px-4 py-3 text-sm font-black text-white shadow-lg">{myBike ? "Bike workshop" : "Build your own bike"}</button>
-        {!garage.length && <button type="button" onClick={() => setBrowser("autohub")} className="jelly rounded-full bg-white px-4 py-3 text-sm font-black text-[#13203a] shadow-lg">Buy a car on AutoHub</button>}
-      </div></HudSlot>}
+      {mapId === "garage" && !busy && !workshop && <HudSlot area="bc" order={3}><section aria-label="Your vehicles" className="hud-card w-[min(24rem,92vw)] p-2 text-left">
+        <ul className="max-h-[38vh] overflow-y-auto">
+          {garage.map((c) => (
+            <li key={c}><button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { car: c }; void onPortal(out); }}
+              className="hud-btn w-full !justify-between !text-sm"><span className="inline-flex items-center gap-2.5"><CarFront className="size-4" aria-hidden />{carById(c)?.name ?? c}</span><span className="text-[#2457cb]">Drive out</span></button></li>
+          ))}
+          {myBike && <li><button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); }}
+            className="hud-btn w-full !justify-between !text-sm"><span className="inline-flex items-center gap-2.5"><span className="size-4 rounded" style={{ background: myBike.colour }} aria-hidden />Your bike</span><span className="text-[#2457cb]">Ride out</span></button></li>}
+        </ul>
+        <div className="mt-1 flex flex-wrap gap-1.5 border-t border-[#14233b]/10 pt-2">
+          <button type="button" onClick={() => setWorkshop(true)} className="hud-btn hud-btn--main flex-1">{myBike ? "Bike workshop" : "Build your own bike"}</button>
+          {!garage.length && <button type="button" onClick={() => setBrowser("autohub")} className="hud-btn flex-1">Buy a car on AutoHub</button>}
+        </div>
+      </section></HudSlot>}
       {workshop && <BikeWorkshop clout={wallet} own={myBike} onClose={() => setWorkshop(false)}
         onSaved={(b, left) => { setMyBike(b); setWallet(left); say("Saved. Your bike is on its stand in the garage.", true); router.refresh(); }}
         onRide={mapId === "garage" ? () => { const out = map.portals.find((p) => p.id === "garage-out"); setWorkshop(false); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); } : null} />}
@@ -1767,27 +1786,28 @@ export function WorldApp({
           Park {carById(driving)?.name}
         </button></HudSlot>
       )}
+      {!mobileLife && <AreaTitle active={mapId === "city" && !busy && !passage} />}
       <LevelBadge xp={xpNow} />
       {mapId === "study-lobby" && <HudSlot area="tc" order={20}><div className="flex gap-2 rounded-2xl bg-[#f7f1e6]/95 p-2 text-[#13203a] shadow-lg">
         <button type="button" onClick={() => setLearning(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#2b5fd9] px-4 text-sm font-bold text-white"><BookOpen className="size-4" aria-hidden /> Study</button>
         <button type="button" onClick={() => setAwardsOpen(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#ffd166] px-4 text-sm font-bold"><Trophy className="size-4" aria-hidden /> Awards</button>
       </div></HudSlot>}
       {!driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
-      <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#15987f] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Globe className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Browser</span>
+      <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="hud-btn">
+        <Globe className="size-5" aria-hidden />
       </button></HudSlot>
-      <HudSlot area="br-nav" order={2}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} aria-label="Jobs" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#e4572e] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Briefcase className="size-4" aria-hidden /> <span className="hidden sm:inline">{roleShift ? roleShift.role.title : "Jobs"}</span>
+      <HudSlot area="br-nav" order={9}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} aria-label="Jobs" className="hud-btn hud-btn--main">
+        <Briefcase className="size-5" aria-hidden /> <span className="hidden sm:inline">{roleShift ? roleShift.role.title : "Jobs"}</span>
       </button></HudSlot>
-      <HudSlot area="br-nav" order={3}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setGames(true); }} aria-label="Games" title="Games" className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#7a5ce6] px-3 py-1.5 text-xs font-black text-white shadow-lg">
-        <Gamepad2 className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Games</span>
+      <HudSlot area="br-nav" order={3}><button type="button" onClick={() => { if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setGames(true); }} aria-label="Games" title="Games" className="hud-btn">
+        <Gamepad2 className="size-5" aria-hidden />
       </button></HudSlot>
       <WantedStars stars={life.stars} />
       {street.warning && !rescue && <HudSlot area="tc" order={40}><div role="alert" className="max-w-sm rounded-2xl bg-[#7b342b] px-4 py-3 text-sm font-bold text-white">{street.warning}</div></HudSlot>}
 
       {liveRescue && <HudSlot area="bc" order={0}><p role="status" className="rounded-full bg-[#c8322d] px-5 py-2.5 text-sm font-black text-white shadow-lg">{liveRescue}</p></HudSlot>}
 
-      {outdoors && !jailed && <HudSlot area="tr" order={50} className="hidden sm:block"><EventBanner onOpen={() => setEventGame("events")} className="flex max-w-[220px]" /></HudSlot>}
+      {outdoors && !jailed && <HudSlot area="tl" order={60} className="hidden xl:block [@media(max-height:779px)]:!hidden"><EventBanner onOpen={() => setEventGame("events")} className="flex max-w-[220px]" /></HudSlot>}
       {life.sick && <HudSlot area="tc" order={30} className="pointer-events-none"><p className="rounded-full bg-[#c8322d] px-3 py-1 text-xs font-black text-white">Unwell: get medicine or see a doctor</p></HudSlot>}
       {dispute && !disputeOpen && !jailed && !driving && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>setDisputeOpen(dispute)} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#15987f] px-4 py-2 text-sm font-bold text-white shadow-lg"><HeartHandshake className="size-4"/>Help calm it down</button></HudSlot>}
       {disputeOpen && <DisputeHelp index={disputeOpen.index} id={disputeOpen.id} onClose={()=>setDisputeOpen(null)} onDone={(firstTry)=>{
@@ -1815,6 +1835,7 @@ export function WorldApp({
         setLiftLanding(f);
         void goTo(f.mapId, f.label, { x: (f.x ?? 13) * TILE, y: (f.y ?? 3.6) * TILE });
       }} />}
+      {wardrobe && <Wardrobe avatar={me.avatar} userId={me.id} localPreview={developerTeleport} onClose={() => setWardrobe(false)} onWallet={setWallet} onWear={setWorn} />}
       {petsOpen && <PetPanel onClose={() => setPetsOpen(false)} onClout={(n) => setWallet((w) => w + n)} />}
       {browser && <WebBrowser start={browser} wallet={wallet} onCompany={(w, name) => { setBrowser(null); void goTo(`workplace-${w}`, name); }}
         renderCars={(back) => <Dealership clout={wallet} owned={garage} driving={driving} onClose={back} onDrive={(c) => { setBrowser(null); driveCar(c); }}
@@ -1829,7 +1850,7 @@ export function WorldApp({
         onOpen={(app) => {
           setBrowser(null);
           if (app === "bank") setBankOpen(true); else if (app === "games") setGames(true); else if (app === "map") setMapOpen(true);
-          else if (app === "fashion") router.push("/games/locker");
+          else if (app === "fashion") openWardrobe();
           else if (mapId === "home") { setArrive({ x: PLAYER.x, y: PLAYER.y }); setBuilding(true); }
           else { say("Opening HomeStyle at your house: arrange and buy furniture there.", true); void goTo("home", "Your house"); }
         }} />}
@@ -1853,7 +1874,7 @@ export function WorldApp({
         onWaypoint={(portal,label)=>setWaypoint({id:portal.id,name:label,kind:"job",x:portal.rect.x+portal.rect.w/2,y:portal.rect.y+portal.rect.h/2})}/>
       {conversation&&<NpcTalk key={conversation.id} person={conversation} onClose={()=>setConversation(null)}/>}
       {nearPerson&&!driving&&!conversation&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
-      {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new Event("illuminated:dance"))}>Dance</button></HudSlot>}
+      {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new CustomEvent("illumed:emote",{detail:{id:"groove"}}))}>Dance</button></HudSlot>}
       {nearPerson && !driving && (
         <HudSlot area="br-act" order={1}><button type="button" onClick={fight} className="jelly min-h-11 rounded-full bg-[#c8322d] px-4 py-2 text-sm font-black text-white shadow-lg">
           {street.attacked ? "Defend yourself (F)" : "Shove (F)"}
@@ -1891,11 +1912,11 @@ export function WorldApp({
         updateLife(l => ({ ...l, hearing: { stars: deal.stars, charge: deal.charge } }));
         say(`Deal done: +${deal.clout} Clout from @${deal.from}. You're due in court for ${deal.charge.toLowerCase()}.`, true);
       }} />
-      <HudSlot area="br-nav" order={0}><button type="button" onClick={() => setMenu(true)} aria-label="Game menu" title="Menu (Esc or Backspace)" className="jelly grid size-11 place-items-center rounded-2xl bg-[#13203a] text-white shadow-lg"><Menu className="size-5" aria-hidden /></button></HudSlot>
+      <HudSlot area="br-nav" order={0}><button type="button" onClick={() => setMenu(true)} aria-label="Game menu" title="Menu (Esc or Backspace)" className="hud-btn"><Menu className="size-5" aria-hidden /></button></HudSlot>
       {menu && <GameMenu place={playerWorld ? `${worldInfo?.name ?? "Player world"} · ${map.name}` : map.name} onContinue={() => setMenu(false)} onLeave={leaveGame} onSave={remember} onEvents={() => { setMenu(false); setEventGame("events"); }}
         onSwitch={() => { remember(); setMenu(false); setSoaring(false); setWorldInfo(null); setServer(null); }} />}
-      {isOwner && <HudSlot area="br-nav" order={2}><button type="button" onClick={() => setAdminOpen(true)} aria-label="World admin" title="World admin" className="jelly grid size-11 place-items-center rounded-2xl bg-[#7a5ce6] text-white shadow-lg"><Crown className="size-5" aria-hidden /></button></HudSlot>}
-      {canFly && !driving && outdoors && <HudSlot area="br-nav" order={3}><button type="button" aria-pressed={soaring} onClick={() => { setSoaring((f) => !f); say(soaring ? "Landing." : "You're soaring! Glide anywhere, then press again to land.", true); }} aria-label={soaring ? "Land" : "Fly"} title={soaring ? "Land" : "Fly"} className={`jelly grid size-11 place-items-center rounded-2xl text-white shadow-lg ${soaring ? "bg-[#1aa3c4]" : "bg-[#13203a]"}`}><Feather className="size-5" aria-hidden /></button></HudSlot>}
+      {isOwner && <HudSlot area="br-nav" order={2}><button type="button" onClick={() => setAdminOpen(true)} aria-label="World admin" title="World admin" className="hud-btn"><Crown className="size-5" aria-hidden /></button></HudSlot>}
+      {canFly && !driving && outdoors && <HudSlot area="br-nav" order={3}><button type="button" aria-pressed={soaring} onClick={() => { setSoaring((f) => !f); say(soaring ? "Landing." : "You're soaring! Glide anywhere, then press again to land.", true); }} aria-label={soaring ? "Land" : "Fly"} title={soaring ? "Land" : "Fly"} className="hud-btn"><Feather className="size-5" aria-hidden /></button></HudSlot>}
       {networking && <NetworkingEvent venue={networking} meId={me.id} onClose={() => setNetworking(null)} onDone={(xp) => say(xp ? `Networking event complete: +${xp} XP. Great conversations!` : "Networking event complete. Great conversations!", true)} />}
       {adminOpen && isOwner && <WorldAdmin name={worldInfo?.name ?? "Your world"} rules={rules} onClose={() => setAdminOpen(false)}
         onSaved={(r) => { setRules(r); say("World rules saved.", true); }}
@@ -1905,11 +1926,11 @@ export function WorldApp({
           { label: soaring ? "Land now" : "Start flying", run: () => { setAdminOpen(false); setSoaring((f) => !f); } },
           { label: "Go home", run: () => { setAdminOpen(false); goTo("home", "Your house"); } },
         ]} />}
-      <HudSlot area="br-nav" order={1}><button type="button" onClick={()=>{setPhoneApp("home");setPhone(true);}} aria-label="Open your game phone" className="jelly grid size-11 place-items-center rounded-2xl bg-[#13203a] text-white shadow-lg"><Smartphone className="size-5"/></button></HudSlot>
+      <HudSlot area="br-nav" order={1}><button type="button" onClick={()=>{setPhoneApp("home");setPhone(true);}} aria-label="Open your game phone" title="Phone" className="hud-btn"><Smartphone className="size-5"/></button></HudSlot>
       {phone && <GamePhone onContracts={() => { setPhone(false); setContract("all"); }} onUKRoads={() => { setPhone(false); setUKRoadsOpen(true); }} mapId={mapId} initialApp={phoneApp} meId={me.id} username={me.username} nearby={nearby} onNearbyRequest={async name=>{if(!nearby.some(p=>p.kind==="player"&&p.name===name&&p.distance<=64))return "Walk closer to this player before sending a request.";const r=await cityAction("city_friend_action",{p_username:name,p_action:"request"});return r.error;}} onVenture={()=>{setPhone(false);goTo("venture-hub","Venture Yard");}} onBank={()=>{setPhone(false);setBankOpen(true);}}
         onHouses={() => { setPhone(false); if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("homefinder"); }}
         onStudio={channel=>{setPhone(false);setStudioFloating(false);setCreatorChannel(channel);}} onParty={()=>{setPhone(false);const place=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("party-"));if(place){setWaypoint({id:place.id,name:"Community social",kind:"view",x:place.rect.x+place.rect.w/2,y:place.rect.y+place.rect.h/2});say("Follow the marker to the community social.",true);}else setMapOpen(true);}}
-        onEvents={() => { setPhone(false); setEventGame("events"); }} time={gameDate} clout={wallet} onBus={() => { setPhone(false); if (mapId !== "city" || jailed) say("Buses run on London streets. Head outside first."); else setBusPick(true); }} onGarage={() => { setPhone(false); if (mapId === "home" && homeHasGarage(home.style)) void goTo("garage", "Your garage"); else if (mapId === "garage") setWorkshop(true); else if (outdoors && !jailed) setBrowser("autohub"); else say("Head outside to open your garage."); }} onStudy={() => { setPhone(false); if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setLearning(true); }} onAwards={() => { setPhone(false); setAwardsOpen(true); }} onUniversities={()=>{setPhone(false);if(outdoors&&!jailed&&life.stars<POLICE_STARS){setCoachTrip(true);return;}const gate=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("university-"));if(gate){setWaypoint({id:gate.id,name:"University open day",kind:"university",x:gate.rect.x+gate.rect.w/2,y:gate.rect.y+gate.rect.h/2});say("Follow the marker to the university in this city.",true);}else setMapOpen(true);}} onClose={()=>setPhone(false)} onMap={()=>{setPhone(false);setMapOpen(true);}} onHome={()=>{setPhone(false);if(jailed||life.stars>=POLICE_STARS)say("Finish your current law activity first.");else goTo("home","Your house");}} onLocker={()=>{if(!jailed&&life.stars<POLICE_STARS)router.push("/games/locker");else say("Finish your current law activity first.");}} onCall={id=>{
+        onEvents={() => { setPhone(false); setEventGame("events"); }} time={gameDate} clout={wallet} onBus={() => { setPhone(false); if (mapId !== "city" || jailed) say("Buses run on London streets. Head outside first."); else setBusPick(true); }} onGarage={() => { setPhone(false); if (mapId === "home" && homeHasGarage(home.style)) void goTo("garage", "Your garage"); else if (mapId === "garage") setWorkshop(true); else if (outdoors && !jailed) setBrowser("autohub"); else say("Head outside to open your garage."); }} onStudy={() => { setPhone(false); if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setLearning(true); }} onAwards={() => { setPhone(false); setAwardsOpen(true); }} onUniversities={()=>{setPhone(false);if(outdoors&&!jailed&&life.stars<POLICE_STARS){setCoachTrip(true);return;}const gate=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("university-"));if(gate){setWaypoint({id:gate.id,name:"University open day",kind:"university",x:gate.rect.x+gate.rect.w/2,y:gate.rect.y+gate.rect.h/2});say("Follow the marker to the university in this city.",true);}else setMapOpen(true);}} onClose={()=>setPhone(false)} onMap={()=>{setPhone(false);setMapOpen(true);}} onHome={()=>{setPhone(false);if(jailed||life.stars>=POLICE_STARS)say("Finish your current law activity first.");else goTo("home","Your house");}} onLocker={()=>{setPhone(false);openWardrobe();}} onCall={id=>{
         setPhone(false);
         if(jailed||life.stars>=POLICE_STARS){say("Finish your current law activity before calling companies.");return;}
         const workplace=id.startsWith("work:") ? workplaceById(id.slice(5)) : WORKPLACES.find(w=>w.companyId===id);
@@ -2022,14 +2043,14 @@ export function WorldApp({
         <span role="status" className={continuityStyles.label}>{passage.label}{!passage.ready&&" · Preparing scene"}</span>
       </div>}
       <SceneWipe show={fading} label={sceneName} />
-      <HudSlot area="br-nav" order={4}><button
+      <HudSlot area="tr-tools" order={9}><button
         type="button"
         onClick={() => setTutorial(true)}
         aria-label="How to play"
         title="How to play"
-        className="jelly flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#f6f2e8] px-3 py-1.5 text-xs font-black text-[#13203a] shadow-lg"
+        className="hud-btn"
       >
-        <CircleHelp className="size-4 2xl:hidden" aria-hidden /><span className="hidden 2xl:inline">How to play</span>
+        <CircleHelp className="size-5" aria-hidden />
       </button></HudSlot>
       {tutorial && <HowToPlay onClose={() => {
         try { localStorage.setItem(`${TUTORIAL_KEY}:${me.id}`, "seen"); } catch { /* Show again when storage is unavailable. */ }
@@ -2076,7 +2097,7 @@ export function WorldApp({
       {roadDestination && <HudSlot area="tc" order={35}><div className="flex max-w-[min(90vw,28rem)] items-center gap-3 rounded-2xl border border-white/20 bg-[#143f35]/95 px-4 py-2 text-white shadow-lg"><MapPinned className="size-4 shrink-0"/><button type="button" onClick={() => setUKRoadsOpen(true)} className="truncate text-left text-xs font-bold">Route to {ukSceneName(roadDestination)}<span className="block text-[10px] font-medium text-[#c0dac8]">Follow the marker · interact at the next junction</span></button><button type="button" aria-label="Cancel UK route" onClick={() => { setRoadDestination(null); setWaypoint(null); }} className="ml-auto rounded-full p-1"><X size={16}/></button></div></HudSlot>}
       {tube && <TubeMap here={tube} stations={STATIONS} offices={offices} onGo={ride} onClose={() => setTube(null)} />}
       {room && (
-        <HudSlot area="tc" order={25}><div className="rounded-full bg-brand px-4 py-2 text-sm font-black" role="status">
+        <HudSlot area="tc" order={25}><div className="hud-card !rounded-full px-4 py-2 text-sm font-extrabold" role="status">
           {room}
           {officeSlug && (
             <Link href={`/messages?org=${officeSlug}`} className="pointer-events-auto ml-2 underline">
@@ -2123,11 +2144,11 @@ export function WorldApp({
           </div>
         </div>
       )}
+      {phoneLayout && !mobileLife && !busy && !menu && <HudSlot area="tl" order={-1}><button type="button" onClick={returnToLife} className="hud-card flex min-h-11 items-center gap-1.5 px-3 text-sm font-bold text-[#2457cb]"><ArrowLeft className="size-4" aria-hidden /> My life</button></HudSlot>}
     </HudLayout>
     {mobileWork && workplaceById(mobileWork) && <WorkplaceDoor workplace={workplaceById(mobileWork)!} job={job} avatar={me.avatar}
       station={job?.workplace === mobileWork ? "terminal" : "reception"}
       onClose={() => { setMobileWork(null); router.refresh(); }} />}
-    {phoneLayout && !mobileLife && !busy && !menu && <button type="button" onClick={returnToLife} className="absolute top-[max(12px,env(safe-area-inset-top))] left-1/2 z-[100003] min-h-11 -translate-x-1/2 rounded-full border border-white/60 bg-white/90 px-4 text-sm font-semibold text-[#0766ed] shadow-lg backdrop-blur-xl">← My life</button>}
     </div>
   );
 }

@@ -86,10 +86,6 @@ export default async function LessonPage({
         </p>
       </Section>
       <Section title="Need an explanation?">
-        <Link className="text-primary underline" href="/tiggy">
-          Ask Tiggy
-        </Link>
-        <span className="text-muted-foreground"> · </span>
         <Link className="text-primary underline" href="/games/arcade">
           Practise in the Arcade
         </Link>

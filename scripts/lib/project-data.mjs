@@ -14,6 +14,7 @@ export function projectData(filename) {
   const exports = {};
   cache.set(absolute, exports);
   const require = (name) => {
+    if (name === "server-only") return {};
     const base = name.startsWith("@/")
       ? path.resolve("src", name.slice(2))
       : path.resolve(path.dirname(absolute), name);
@@ -30,6 +31,6 @@ export function projectData(filename) {
       target: ts.ScriptTarget.ES2022,
     },
   }).outputText;
-  vm.runInNewContext(js, { exports, require, URL }, { filename: absolute });
+  vm.runInNewContext(js, { exports, require, URL, process }, { filename: absolute });
   return exports;
 }

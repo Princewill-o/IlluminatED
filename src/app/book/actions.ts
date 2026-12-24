@@ -1,8 +1,10 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
-import { sendEmail } from "@/lib/email";
+import { sendEmail, sendEmailLater } from "@/lib/email";
+import { demoConfirmationEmail } from "@/lib/email-messages";
 import { getSupabase } from "@/lib/social/server";
 
 const Booking = z.object({
@@ -31,6 +33,9 @@ const LABEL = {
   trust: "Academy trust or group",
   employer: "Employer",
 } as const;
+
+/** Where demo requests go. Set DEMO_INBOX_EMAIL to use a shared inbox. */
+const INBOX = process.env.DEMO_INBOX_EMAIL?.trim() || "okubep@gmail.com";
 
 /** Types added after the original demo_requests check constraint. */
 const NEWER_TYPES = new Set(["university", "employer"]);
@@ -72,7 +77,14 @@ export async function requestDemo(input: z.input<typeof Booking>) {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const emailed = await sendEmail({ to: "okubep@gmail.com", subject: `Demo request: ${d.name} (${LABEL[d.organisationType]})`, text: body });
+  const emailed = await sendEmail({ to: INBOX, replyTo: d.email, subject: `Demo request: ${d.name} (${LABEL[d.organisationType]})`, text: body });
   if (!sb && !emailed) return { ok: false as const, error: "Access requests are temporarily unavailable. Please try again later or use the contact page." };
-  return { ok: true as const, mailto: emailed || sb ? null : `mailto:okubep@gmail.com?subject=${encodeURIComponent(`Demo request: ${d.name}`)}&body=${encodeURIComponent(body)}` };
+  // One confirmation per address a day, however many times the form is sent.
+  sendEmailLater({
+    to: d.email,
+    replyTo: INBOX,
+    ...demoConfirmationEmail({ name: d.name, employer: d.organisationType === "employer" }),
+    idempotencyKey: `demo-confirmation/${createHash("sha256").update(d.email).digest("hex").slice(0, 32)}`,
+  });
+  return { ok: true as const, mailto: null };
 }

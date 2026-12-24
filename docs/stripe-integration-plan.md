@@ -1,5 +1,7 @@
 # illumed.co.uk — Stripe integration plan
 
+> Superseded, kept for history. For the current setup see [settings-to-do.md](settings-to-do.md). Tutoring payments, the 30-day trial and the AI token requirement have been removed.
+
 Business: IlluminatED, UK education subscriptions and tutoring. Stack: Next.js, Stripe Node SDK, Supabase Auth/Postgres. Currency: GBP. Prepared 3 October 2026.
 
 ## Setup outcome

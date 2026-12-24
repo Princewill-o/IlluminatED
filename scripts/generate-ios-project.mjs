@@ -58,7 +58,7 @@ function sourceGroup(name, base, files) {
     }),
   );
   groups[name] = object(`group:${name}`, "PBXGroup", {
-    children: refs,
+    children: [...refs], // its own list: resources are added to it later and must not be compiled
     path: path.posix.relative(root, base),
     sourceTree: "<group>",
   });

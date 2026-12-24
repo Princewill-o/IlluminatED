@@ -3,8 +3,7 @@
 import * as THREE from "three";
 
 /**
- * Hats, eyewear, things you carry and pets, built as small 3D shapes so they sit
- * on your 3D character. Sizes are in "head units": 1 = the head's height.
+ * Things you carry and pets, built as small 3D shapes. (Hats and glasses are pieces of the people kit.)
  */
 const M = new Map<string, THREE.MeshLambertMaterial>();
 const mat = (c: string, emissive = false) => {
@@ -30,106 +29,6 @@ const cyl = (r: number, h: number, r2 = r, seg = 20) => new THREE.CylinderGeomet
 const ball = (r: number, phi = Math.PI) => new THREE.SphereGeometry(r, 18, 12, 0, Math.PI * 2, 0, phi);
 const ring = (r: number, t: number) => new THREE.TorusGeometry(r, t, 8, 28);
 
-/** A hat sitting on top of a head: origin at the top centre of the head, +z forward. */
-export function hat3d(id: string, colour: string): THREE.Group | null {
-  const g = new THREE.Group();
-  switch (id) {
-    case "hat-cap":
-      add(g, ball(0.52, Math.PI / 2), colour, 0, -0.08, 0);
-      add(g, box(0.75, 0.04, 0.45), colour, 0, -0.06, 0.55);
-      break;
-    case "hat-beanie":
-      add(g, ball(0.56, Math.PI / 2), colour, 0, -0.12, 0);
-      add(g, cyl(0.57, 0.14), "#f3f6fb", 0, -0.08, 0);
-      add(g, ball(0.12), "#f3f6fb", 0, 0.46, 0);
-      break;
-    case "hat-party":
-      add(g, cyl(0.32, 0.8, 0.01), colour, 0, 0.32, 0);
-      add(g, ball(0.08), "#ff8fd1", 0, 0.74, 0);
-      break;
-    case "hat-headphones":
-      add(g, new THREE.TorusGeometry(0.55, 0.055, 8, 32, Math.PI), colour, 0, -0.32, 0);
-      add(g, cyl(0.2, 0.16), colour, 0.55, -0.32, 0, 0, 0, Math.PI / 2);
-      add(g, cyl(0.2, 0.16), colour, -0.55, -0.32, 0, 0, 0, Math.PI / 2);
-      break;
-    case "hat-tophat":
-      add(g, cyl(0.42, 0.06), colour, 0, 0.02, 0);
-      add(g, cyl(0.28, 0.5), colour, 0, 0.28, 0);
-      add(g, cyl(0.285, 0.08), "#c8322d", 0, 0.1, 0);
-      break;
-    case "hat-crown":
-      add(g, cyl(0.42, 0.22, 0.42, 24), colour, 0, 0.08, 0);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        add(g, cyl(0.07, 0.2, 0.001, 6), colour, Math.cos(a) * 0.38, 0.28, Math.sin(a) * 0.38);
-      }
-      add(g, ball(0.06), "#c8322d", 0, 0.1, 0.42);
-      break;
-    case "hat-hardhat":
-      add(g, ball(0.56, Math.PI / 2), colour, 0, -0.1, 0);
-      add(g, cyl(0.7, 0.04), colour, 0, -0.1, 0.05);
-      break;
-    case "hat-chef":
-      add(g, cyl(0.42, 0.35), "#ffffff", 0, 0.12, 0);
-      add(g, ball(0.5), "#ffffff", 0, 0.42, 0).scale.set(1, 0.6, 1);
-      break;
-    case "hat-explorer":
-      add(g, cyl(0.8, 0.04), colour, 0, -0.02, 0);
-      add(g, cyl(0.4, 0.32, 0.45), colour, 0, 0.14, 0);
-      add(g, cyl(0.455, 0.08), "#7a4f32", 0, 0.06, 0);
-      break;
-    case "hat-grad":
-      add(g, cyl(0.38, 0.22), "#1b1622", 0, 0.05, 0);
-      add(g, box(0.95, 0.05, 0.95), "#1b1622", 0, 0.18, 0, 0, Math.PI / 4, 0);
-      add(g, box(0.03, 0.35, 0.03), "#ffd166", 0.35, 0.02, 0.35);
-      break;
-    case "hat-lion":
-      add(g, ball(0.17), colour, 0.36, 0.02, 0);
-      add(g, ball(0.17), colour, -0.36, 0.02, 0);
-      add(g, ball(0.09), "#ffd1b0", 0.36, 0.04, 0.08);
-      add(g, ball(0.09), "#ffd1b0", -0.36, 0.04, 0.08);
-      break;
-    case "hat-halo":
-      add(g, ring(0.38, 0.05), "#ffd166", 0, 0.32, 0, Math.PI / 2, 0, 0, true);
-      break;
-    default:
-      return null;
-  }
-  return g;
-}
-
-/** Eyewear in front of the face: origin at the eye line, +z forward. */
-export function eyewear3d(id: string, colour: string): THREE.Group | null {
-  const g = new THREE.Group();
-  switch (id) {
-    case "face-round":
-      add(g, ring(0.15, 0.025), "#1b1622", -0.22, 0, 0);
-      add(g, ring(0.15, 0.025), "#1b1622", 0.22, 0, 0);
-      add(g, box(0.16, 0.03, 0.02), "#1b1622", 0, 0.02, 0);
-      break;
-    case "face-star":
-      add(g, cyl(0.18, 0.04, 0.18, 5), colour, -0.22, 0, 0, Math.PI / 2, 0, 0);
-      add(g, cyl(0.18, 0.04, 0.18, 5), colour, 0.22, 0, 0, Math.PI / 2, 0, 0);
-      break;
-    case "face-vr":
-      add(g, box(0.82, 0.3, 0.2), colour, 0, 0, 0.05);
-      add(g, box(0.7, 0.18, 0.02), "#13203a", 0, 0, 0.16);
-      break;
-    case "face-shades":
-      add(g, box(0.34, 0.2, 0.04), "#1b1622", -0.21, 0, 0);
-      add(g, box(0.34, 0.2, 0.04), "#1b1622", 0.21, 0, 0);
-      add(g, box(0.8, 0.04, 0.04), "#1b1622", 0, 0.09, 0);
-      break;
-    case "face-monocle":
-      add(g, ring(0.16, 0.03), "#ffd166", 0.22, 0, 0);
-      add(g, box(0.01, 0.4, 0.01), "#ffd166", 0.36, -0.22, 0);
-      break;
-    default:
-      return null;
-  }
-  return g;
-}
-
 /** Something held in the hand: origin at the hand. */
 export function held3d(id: string): THREE.Group | null {
   const g = new THREE.Group();
@@ -140,6 +39,24 @@ export function held3d(id: string): THREE.Group | null {
       break;
     case "held-phone":
       add(g, box(0.16, 0.3, 0.03), "#1b1622", 0, 0.12, 0);
+      break;
+    case "held-book":
+      add(g, box(0.3, 0.38, 0.09), "#c8453b", 0, 0.08, 0);
+      add(g, box(0.27, 0.34, 0.1), "#fbf6e9", 0.03, 0.08, 0);
+      break;
+    case "held-football":
+      add(g, new THREE.IcosahedronGeometry(0.24, 1), "#fbfaf6", 0, 0, 0.12);
+      for (const [x, y, z] of [[0, 0, 0.36], [0.2, 0.1, 0.2], [-0.2, -0.08, 0.22], [0.02, 0.22, 0.16]]) add(g, ball(0.06), "#20222b", x, y, z);
+      break;
+    case "held-spanner":
+      add(g, box(0.07, 0.5, 0.05), "#aab4c4", 0, 0.12, 0);
+      add(g, box(0.2, 0.07, 0.06), "#aab4c4", 0, 0.36, 0);
+      add(g, box(0.06, 0.14, 0.06), "#aab4c4", 0.08, 0.44, 0);
+      add(g, box(0.06, 0.14, 0.06), "#aab4c4", -0.08, 0.44, 0);
+      break;
+    case "held-umbrella":
+      add(g, cyl(0.025, 1.5), "#5a3824", 0, 0.7, 0);
+      add(g, new THREE.ConeGeometry(0.8, 0.4, 8), "#d9573f", 0, 1.5, 0);
       break;
     case "held-croissant":
       add(g, new THREE.TorusGeometry(0.14, 0.07, 8, 16, Math.PI * 1.3), "#e3a65a", 0, 0.1, 0, Math.PI / 2, 0, 0);

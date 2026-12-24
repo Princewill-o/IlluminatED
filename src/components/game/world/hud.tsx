@@ -2,9 +2,12 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { Ellipsis, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
+
+import "./hud.css";
 
 /**
  * Collision-free HUD layout for the 3D world.
@@ -14,11 +17,11 @@ import { cn } from "@/lib/utils";
  * the same corner can never overlap; side rails are capped at half the screen width
  * on small screens so the left and right corners never meet either.
  *
- *   tl ─ server, tasks, train times            tr ─ developer tools, clock, camera,
- *                                                    music, live event, minimap
+ *   tl ─ where you are, clock and Clout,       tr ─ map, with small tools under it
+ *        tasks, train times                          (people, news, music, camera, alerts)
  *                    tc ─ level, wanted stars, statuses and hints
- *   bl ─ adverts, your needs, chat, settings,  br ─ news, actions (jump, Games,
- *        controls hint                              phone, emotes, how to play)
+ *   bl ─ adverts, your needs, chat, controls   br ─ the dock: Jobs, games, browser,
+ *                                                    phone, reactions, menu
  *                    bc ─ interact prompt, get off / park
  *
  * Use <HudSlot area="tr" order={30}> around a widget. Lower `order` sits closer to the
@@ -29,8 +32,8 @@ export type HudArea = "tl" | "tr" | "tc" | "bl" | "br" | "bc" | "tr-tools" | "br
 
 /** Rows that live inside a rail: small buttons sit side by side instead of stacking. */
 const ROWS: Record<string, { rail: HudArea; order: number; className: string }> = {
-  "tr-tools": { rail: "tr", order: 25, className: "flex flex-row-reverse flex-wrap items-center justify-start gap-2" },
-  "br-nav": { rail: "br", order: 10, className: "flex flex-row-reverse flex-wrap items-center justify-start gap-2" },
+  "tr-tools": { rail: "tr", order: 62, className: "hud-dock hud-tools flex flex-row-reverse flex-wrap items-center justify-start gap-0.5" },
+  "br-nav": { rail: "br", order: 10, className: "hud-dock flex flex-row-reverse flex-wrap items-center justify-start gap-0.5" },
   "br-act": { rail: "br", order: 20, className: "flex flex-row-reverse flex-wrap items-center justify-start gap-2" },
   "bl-row": { rail: "bl", order: 30, className: "flex flex-row flex-wrap items-end gap-2" },
 };
@@ -40,14 +43,14 @@ const HudContext = createContext<Rails | null>(null);
 
 const RAIL: Record<"tl" | "tr" | "tc" | "bl" | "br" | "bc", string> = {
   // Top rails grow downwards from the top edge; bottom rails grow upwards.
-  tl: "top-3 left-3 flex-col items-start max-w-[calc(50%-1.125rem)] lg:max-w-[300px]",
-  tr: "top-3 right-3 flex-col items-end max-w-[calc(50%-1.125rem)] lg:max-w-[300px] xl:max-w-[460px]",
+  tl: "top-[max(0.75rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] flex-col items-start max-w-[calc(50%-1.125rem)] lg:max-w-[300px]",
+  tr: "top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] flex-col items-end max-w-[calc(50%-1.125rem)] lg:max-w-[300px] xl:max-w-[460px]",
   // Top centre (large screens; on narrow screens its items join the top-left rail).
-  tc: "top-3 left-1/2 -translate-x-1/2 flex-col items-center w-max lg:max-w-[calc(100%-40rem)] xl:max-w-[calc(100%-50rem)]",
-  bl: "bottom-3 left-3 flex-col-reverse items-start max-w-[calc(50%-1.125rem)] lg:max-w-[340px] pb-[env(safe-area-inset-bottom)]",
-  br: "bottom-3 right-3 flex-col-reverse items-end max-w-[calc(50%-1.125rem)] lg:max-w-[360px] pb-[env(safe-area-inset-bottom)]",
+  tc: "top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 flex-col items-center w-max lg:max-w-[calc(100%-40rem)] xl:max-w-[calc(100%-50rem)]",
+  bl: "bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] flex-col-reverse items-start max-w-[calc(50%-1.125rem)] lg:max-w-[340px]",
+  br: "bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] flex-col-reverse items-end max-w-[calc(50%-1.125rem)] sm:max-w-[400px]",
   // Centre rail (large screens; on narrow screens its items join the bottom-right rail).
-  bc: "left-1/2 -translate-x-1/2 bottom-3 flex-col-reverse items-center w-max lg:max-w-[calc(100%-46rem)]",
+  bc: "left-1/2 -translate-x-1/2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex-col-reverse items-center w-max lg:max-w-[calc(100%-46rem)]",
 };
 
 export function HudLayout({ children, hidden = false }: { children: ReactNode; hidden?: boolean }) {
@@ -61,6 +64,7 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
       ]),
     ) as Record<HudArea, (el: HTMLElement | null) => void>,
   );
+  const [tools, setTools] = useState(false);
   return (
     <HudContext.Provider value={rails}>
       {children}
@@ -77,8 +81,14 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
           {Object.entries(ROWS)
             .filter(([, row]) => row.rail === area)
             .map(([id, row]) => (
-              <div key={id} ref={refs[id as HudArea]} data-hud-rail={id} className={cn("hud-row max-w-full empty:hidden", row.className)} style={{ order: row.order }} />
+              <div key={id} ref={refs[id as HudArea]} data-hud-rail={id} data-open={id === "tr-tools" ? tools : undefined} className={cn("hud-row max-w-full empty:hidden", row.className)} style={{ order: row.order }} />
             ))}
+          {/* Phones: the small tools fold away behind one button. */}
+          {area === "tr" && (
+            <button type="button" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={tools ? "Hide tools" : "More tools: people, camera, music, news"} className="hud-card pointer-events-auto grid size-11 place-items-center sm:hidden" style={{ order: 61 }}>
+              {tools ? <X className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
+            </button>
+          )}
         </div>
       ))}
     </HudContext.Provider>

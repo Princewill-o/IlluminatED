@@ -67,6 +67,17 @@ export type Thing =
       y: number;
     }
   | {
+      /** A small stall on a square: solid, but not a building you can enter. */
+      kind: "kiosk";
+      id: string;
+      model: "kiosk-cafe" | "kiosk-fruit" | "kiosk-ice-cream";
+      label: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    }
+  | {
       kind: "station";
       id: string;
       name: string;

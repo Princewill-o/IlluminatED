@@ -70,18 +70,18 @@ export function SceneMusic({ scene, station = null }: { scene: MusicScene; stati
     } catch { /* Controls remain usable without audio or storage access. */ }
   };
   return (
-    <HudSlot area="tr-tools" order={2}><div className="relative text-[#fff3d8]">
-      <button type="button" onClick={() => setOpen(value => !value)} aria-label="Music settings" aria-expanded={open} aria-controls="scene-music-settings" className="flex min-h-11 items-center gap-2 rounded-full border border-[#c8b182]/40 bg-[#183b35]/95 px-3 text-xs font-bold shadow-lg">
-        {enabled && volume > 0 ? <Music2 className="size-4" /> : <VolumeX className="size-4" />} Music
+    <HudSlot area="tr-tools" order={3} className="static">
+      <button type="button" onClick={() => setOpen(value => !value)} aria-label="Music settings" aria-expanded={open} aria-controls="scene-music-settings" title="Music" className="hud-btn">
+        {enabled && volume > 0 ? <Music2 className="size-[18px]" aria-hidden /> : <VolumeX className="size-[18px]" aria-hidden />}
       </button>
-      {open && <section id="scene-music-settings" aria-label="Music settings" className="absolute top-13 right-0 w-60 rounded-2xl border border-[#c8b182]/40 bg-[#183b35] p-4 shadow-xl">
+      {open && <section id="scene-music-settings" aria-label="Music settings" className="hud-pop top-[calc(100%+8px)] right-0 w-60 p-4">
         <p className="text-sm font-bold">{LABELS[scene]}</p>
-        <p className="mt-1 text-xs text-white/70">Instrumental recordings · CC0</p>
-        <button type="button" aria-pressed={enabled} onClick={() => update(!enabled, volume)} className="mt-3 min-h-11 w-full rounded-xl bg-[#fff3d8] px-3 text-xs font-bold text-[#183b35]">{enabled ? "Mute music" : "Play music"}</button>
+        <p className="mt-1 text-xs text-[#5b6980]">Instrumental recordings · CC0</p>
+        <button type="button" aria-pressed={enabled} onClick={() => update(!enabled, volume)} className="mt-3 min-h-11 w-full rounded-xl bg-[#2457cb] px-3 text-xs font-bold text-white">{enabled ? "Mute music" : "Play music"}</button>
         <label className="mt-3 block text-xs">Music volume · {Math.round(volume * 100)}%
-          <input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => update(enabled, Number(event.target.value))} className="mt-2 min-h-6 w-full accent-[#c8b182]" />
+          <input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => update(enabled, Number(event.target.value))} className="mt-2 min-h-6 w-full accent-[#2457cb]" />
         </label>
       </section>}
-    </div></HudSlot>
+    </HudSlot>
   );
 }

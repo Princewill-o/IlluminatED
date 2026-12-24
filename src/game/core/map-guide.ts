@@ -258,6 +258,26 @@ export type SpotInfo = {
   place: Place | null;
 };
 
+/** One colour per district, shared by the street banners, the map and the arrival title. */
+export const AREA_COLOURS: Record<string, string> = {
+  "Fountain Square": "#d9485f", Westminster: "#2f7d5b", "West End": "#c2417c", "St Paul's": "#b7791f", "The City": "#2457cb",
+  "Tower Bridge": "#0f7f94", "Study Quarter": "#6d4fc4", "Riverside Campus": "#1f6fb2", "Wharf Gardens": "#2d8f6f",
+  "Primrose Mews": "#b85a86", "Orchard Commons": "#5d8a2c", "Conservatory Quarter": "#3f8f86", "Thamesmead Woods": "#38764a",
+  "Lakeside Park": "#2b86b8", "Greenfield Downs": "#6b8f2f", "Ashby Village": "#a8623a",
+};
+/** What each district is for, in a few words. */
+export const AREA_NOTES: Record<string, string> = {
+  "Fountain Square": "The heart of the city", Westminster: "Parliament and the parks", "West End": "Shops, hotel and hospital", "St Paul's": "Law, film and the Tate",
+  "The City": "Company headquarters", "Tower Bridge": "Trades, sport and the Tower", "Study Quarter": "Makerspace and study club", "Riverside Campus": "Universities",
+  "Wharf Gardens": "Venture Yard and cafes", "Primrose Mews": "Quiet homes", "Orchard Commons": "Homes and orchards", "Conservatory Quarter": "Glasshouses and gardens",
+  "Thamesmead Woods": "Woodland walks", "Lakeside Park": "Open water and trails", "Greenfield Downs": "Farm and hills", "Ashby Village": "Cottages and the green",
+};
+/** Every district with its centre (tiles), for signposts and map labels. */
+export const cityAreas = () => [
+  ...CORE_AREAS.map((a, i) => ({ name: a.name, x: ((CORE_AREAS[i - 1]?.until ?? 0) + a.until) / 2, y: a.name === "Study Quarter" ? 72 : a.name === "Westminster" ? 26 : 21 })),
+  ...MAP_AREAS.map((a) => ({ name: a.name, x: a.x + a.w / 2, y: a.y + a.h / 2 })),
+];
+
 /** The area a tile belongs to. */
 export function areaAt(x: number, y: number) {
   const named = MAP_AREAS.find((a) => x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h);
@@ -287,6 +307,7 @@ export function describeSpot(map: WorldMap, places: Place[], x: number, y: numbe
         const spot = safeSpot(map, (t.x + t.w / 2) * TILE, (t.y + t.h + 0.5) * TILE);
         return { title: name, detail: "Landmark", area, place: { id: `landmark-${t.id}`, name, kind: "landmark", ...spot } };
       }
+      if (t.kind === "kiosk") return { title: t.label, detail: "Market stall", area, place: null };
       if (t.kind === "station") return { title: `${t.name} station`, detail: "Underground", area, place: null };
       if (t.kind === "building") {
         // A building with an entrance nearby is that destination.

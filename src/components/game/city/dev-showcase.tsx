@@ -16,6 +16,7 @@ import { Character3DPreview } from "@/components/game/character-3d-preview";
 import { RacingHub } from "@/components/game/racing/racing-hub";
 import { WhatIf } from "@/components/game/what-if/what-if";
 import { AffiliationBadge } from "@/components/game/world/affiliation-badge";
+import { PlaneCutscene } from "@/components/game/world/flight-cutscene";
 import { TUTORIAL_KEY } from "@/components/game/world/scene";
 import { VoiceChat, localSignaller } from "@/components/game/world/voice-chat";
 import { WorldApp } from "@/components/game/world/world-app";
@@ -143,6 +144,7 @@ export function DevShowcase({
       setStatus("Recording failed in this browser.");
     }
   }
+  if (view === "flight") return <PlaneCutscene onArrive={() => { document.title = "landed"; }} />;
   if (view === "voice") return <VoiceTest as={as === "b" ? "b" : "a"} />;
   if (view === "racing") return <div className="arcade mx-auto max-w-6xl p-4"><RacingHub /></div>;
   if (view === "what-if") return <div className="arcade mx-auto max-w-6xl p-4"><WhatIf userId="preview" /></div>;

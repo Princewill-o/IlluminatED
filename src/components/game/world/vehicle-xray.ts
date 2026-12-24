@@ -75,7 +75,7 @@ export function seatedPerson(seed: number, uniform?: string, onReady?: (o: THREE
   g.name = "seated-person";
   void import("../char3d").then(async ({ buildCharacter, npcLook }) => {
     const avatar = npcLook(seed);
-    const c = await buildCharacter(uniform ? { ...avatar, top: uniform, hat: "hat-none", held: "held-none" } : avatar, 0.92, null, { outfit: false });
+    const c = await buildCharacter(uniform ? { ...avatar, top: uniform, hat: "hat-none", held: "held-none" } : avatar, 0.92, null, { outfit: false, scene: onReady ? "world" : "studio" });
     c.play("sit");
     for (let i = 0; i < 4; i++) c.update(1 / 30, true);
     c.object.rotation.y = Math.PI / 2;

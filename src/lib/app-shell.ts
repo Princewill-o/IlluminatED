@@ -46,15 +46,19 @@ const WEBSITE_PATHS = new Set([
   "/schools",
   "/pricing",
   "/investors",
-  "/revision-games",
   "/teacher",
   "/school-access",
   "/ios/membership",
+  "/verify",
+  "/pathways",
 ]);
+
+/** Public sections whose every page uses the website's navbar and footer. */
+const WEBSITE_SECTIONS = ["/curriculum/", "/homework/class/", "/pathways/", "/verify/"];
 
 export function isAppPath(path: string) {
   const clean = path.length > 1 ? path.replace(/\/$/, "") : path;
-  if (WEBSITE_PATHS.has(clean) || clean === "/curriculum" || clean.startsWith("/curriculum/") || clean.startsWith("/homework/class/")) return false;
+  if (WEBSITE_PATHS.has(clean) || clean === "/curriculum" || WEBSITE_SECTIONS.some((section) => clean.startsWith(section))) return false;
   // Shared challenge cards are a landing page for people who haven't joined yet.
   if (clean.startsWith("/games/challenge/")) return false;
   return true;
@@ -81,13 +85,7 @@ export const APP_TABS: AppTab[] = [
       "/progress",
       "/courses",
       "/study",
-      "/quizzes",
       "/practice",
-      "/flashcards",
-      "/revision",
-      "/exam-mode",
-      "/tiggy",
-      "/calculator",
       "/qualifications",
       "/careers",
       "/next-steps",

@@ -22,6 +22,13 @@ export const HAIR_LOOK: Record<string, { head: string; hair: string | null }> = 
   "hair-mohawk": { head: "male-a", hair: "hair-mohawk" },
 };
 
+/** The flat 2D figure (shown only when 3D can't run) has fewer drawings: the nearest one for each newer item. */
+export const SPRITE_STAND_IN: Record<string, string> = {
+  "hair-swoop": "hair-short", "hair-waves": "hair-long", "hair-pigtails": "hair-ponytail", "hair-topknot": "hair-buns", "hair-locs": "hair-braids", "hair-receding": "hair-buzz", "hair-flattop": "hair-short",
+  "hat-straw": "hat-explorer", "hat-cowboy": "hat-explorer", "hat-bucket": "hat-explorer", "hat-headband": "hat-none", "hat-beret": "hat-beanie", "hat-bandana": "hat-beanie", "hat-flowers": "hat-none", "hat-helmet": "hat-hardhat",
+  "held-book": "held-briefcase", "held-football": "held-none", "held-spanner": "held-none", "held-umbrella": "held-none",
+};
+
 /** Clothes -> the Kenney character whose top / bottom / shoes they use. */
 export const TOP_LOOK: Record<string, string> = {
   "top-tee": "male-a",

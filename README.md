@@ -10,6 +10,8 @@ Built with Next.js 15 (App Router), React 19, Tailwind CSS 4 and shadcn/ui, star
 
 3D world art and kit integration: [KayKit and supplied asset packs](docs/gamification/kaykit-art.md).
 
+**Going live?** See [Settings still to do](docs/settings-to-do.md) for email, Google sign-in and payments.
+
 ## Run it
 
 Requires Node.js 18.18+ (20 LTS recommended).
@@ -61,9 +63,9 @@ No secret keys are needed or used. The project's public Supabase URL and publish
 | `/qualifications`                                                     | Ofqual register search with pagination and filters.                                                                                                                                                                            |
 | `/data`                                                               | DfE Explore Education Statistics publications and datasets.                                                                                                                                                                    |
 | `/reading`                                                            | Wikipedia background summaries and Open Library book finder.                                                                                                                                                                   |
+| `/verify`, `/pathways`, `/careers`, `/pricing` | Open without an account. The full list is in `src/lib/public-paths.ts`. |
 | `/sign-in`, `/auth/callback`, `/onboarding`                           | One account for everything: email sign-in link, then username, age range, stage, year, subjects and exam boards, and topics they want help with.                                                                               |
 | `/dashboard`, `/dashboard/settings`                                   | Personal dashboard: totals, exam countdown, "Revise next" (from flagged topics, low scores, untried and stale topics), progress per subject and topic, recent quizzes, tutor requests. Edit details, sign out, delete account. |
-| `/tutors`, `/tutors/request`, `/tutors/requests/[id]`, `/tutors/desk` | Tutoring: prices by type of help and speed, request form, message thread, and a desk for tutors and moderators.                                                                                                                |
 | `/social/*`                                                           | IlluminatEDSocial forum (see below).                                                                                                                                                                                           |
 | `/about`, `/faq`, `/your-data`, `/accessibility`                      | How it works, FAQs, local data controls and the accessibility statement.                                                                                                                                                       |
 

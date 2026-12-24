@@ -26,7 +26,8 @@ export function SiteChrome({
   initialProduct?: ProductId;
 }) {
   const path = usePathname();
-  if (path === "/" || isLearningDestination(path) || path.startsWith("/learning-resources/")) return <>
+  // Career and certificate pages open to everyone, so they keep the website header rather than the signed-in app shell.
+  if (path === "/" || isLearningDestination(path) || /^\/(learning-resources|pathways|verify|careers|next-steps)(\/|$)/.test(path)) return <>
     <LearningHeader initialProduct={initialProduct} />
     <main key={path} id="main" tabIndex={-1} className="min-h-[65vh] outline-none">{children}</main>
     <LearningFooter />

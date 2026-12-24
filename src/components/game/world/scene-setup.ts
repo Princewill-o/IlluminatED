@@ -23,9 +23,12 @@ export function createRenderer(visual: Visual) {
     antialias: visual.msaa,
     powerPreference: "high-performance",
   });
+  // Checking every shader makes the browser wait for each one to finish compiling; only worth it in development.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setPixelRatio(visual.pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Neutral keeps the palette as painted; filmic curves greyed it and crushed the shade.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = visual.exposure;
   renderer.shadowMap.enabled = visual.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -48,11 +51,11 @@ export function createLighting(scene: THREE.Scene, { phase, indoors, visual }: {
   // A tight shadow box that follows the player keeps every texel close to the
   // camera: crisp contact shadows, softened by PCF filtering.
   sun.shadow.mapSize.set(visual.shadowSize, visual.shadowSize);
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
+  const reach = indoors ? 20 : 32;
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: indoors ? 1 : -30, far: 80 });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.018;
-  sun.shadow.radius = 4;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.03;
   if (indoors) {
     hemi.color.set("#fff8ec");
     hemi.groundColor.set("#b8b5ab");

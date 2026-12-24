@@ -6,7 +6,6 @@ import {
   BookOpen,
   BookOpenCheck,
   BriefcaseBusiness,
-  CalendarDays,
   Check,
   ChevronRight,
   Clock3,
@@ -14,13 +13,11 @@ import {
   Flame,
   Gamepad2,
   GraduationCap,
-  Layers,
   MapPin,
   MessageCircleQuestion,
   Plus,
   Sparkles,
   Target,
-  Timer,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -48,33 +45,9 @@ const TOOLS: { href: string; title: string; text: string; icon: LucideIcon }[] =
       icon: BookOpenCheck,
     },
     {
-      href: "/quizzes",
-      title: "Quiz centre",
-      text: "Check what you know, one topic at a time.",
-      icon: BookOpenCheck,
-    },
-    {
-      href: "/flashcards",
-      title: "Flashcards",
-      text: "Make key terms and ideas stick.",
-      icon: Layers,
-    },
-    {
-      href: "/exam-mode",
-      title: "Exam practice",
-      text: "Build confidence with timed questions.",
-      icon: Timer,
-    },
-    {
-      href: "/revision",
-      title: "Revision planner",
-      text: "Make a little room for learning.",
-      icon: CalendarDays,
-    },
-    {
-      href: "/tiggy",
-      title: "Ask Tiggy",
-      text: "Get help working through an idea.",
+      href: "/pathways",
+      title: "Career pathways",
+      text: "Learn a job properly, week by week.",
       icon: MessageCircleQuestion,
     },
     {
@@ -562,7 +535,7 @@ export function LearningDashboard({
         className="group relative mt-10 block overflow-hidden rounded-3xl bg-[#13203a] text-white"
       >
         <Image
-          src="/landing/world-square.webp"
+          src="/landing/city-square.webp"
           alt=""
           fill
           sizes="(max-width: 768px) 100vw, 1100px"

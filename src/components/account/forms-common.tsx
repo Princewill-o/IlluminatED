@@ -10,13 +10,16 @@ export function Submit({
   disabled,
   className,
   pendingLabel = "Saving…",
+  busy = false,
 }: {
   children: React.ReactNode;
   disabled?: boolean;
   className?: string;
   pendingLabel?: string;
+  /** For forms that submit by hand, where useFormStatus can't see the wait. */
+  busy?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const pending = useFormStatus().pending || busy;
   return (
     <button
       type="submit"

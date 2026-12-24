@@ -9,6 +9,7 @@ import { GoogleButton } from "./google-button";
 
 import { fieldCls, labelCls } from "@/components/kit";
 import {
+  resendConfirmation,
   sendPasswordReset,
   sendSignInLink,
   signInWithPassword,
@@ -18,7 +19,20 @@ import { cn } from "@/lib/utils";
 
 type Mode = "sign-in" | "sign-up" | "link" | "reset";
 
-function CheckEmail({ message, next }: { message?: string; next: string }) {
+/** Sends the confirmation email again, for people whose first one never arrived. */
+function ResendConfirmation({ email, next }: { email: string; next: string }) {
+  const [state, action] = useActionState(resendConfirmation, null);
+  return (
+    <form action={action} className="mt-4 flex flex-wrap items-center gap-3">
+      <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="next" value={next} />
+      <Submit pendingLabel="Sending…">Send a new confirmation link</Submit>
+      <Status state={state} />
+    </form>
+  );
+}
+
+function CheckEmail({ message, next, resend }: { message?: string; next: string; resend?: string }) {
   return (
     <div className="border-l-primary border-l-2 py-1 pl-5" role="status">
       <p className="font-semibold">Check your email</p>
@@ -35,6 +49,7 @@ function CheckEmail({ message, next }: { message?: string; next: string }) {
         </a>
         .
       </p>
+      {resend && <ResendConfirmation email={resend} next={next} />}
     </div>
   );
 }
@@ -80,7 +95,7 @@ function PasswordField({ newPassword }: { newPassword: boolean }) {
   );
 }
 
-function EmailField({ allowUsername = false }: { allowUsername?: boolean }) {
+function EmailField({ allowUsername = false, value }: { allowUsername?: boolean; value?: string }) {
   return (
     <div>
       <label htmlFor="email" className={labelCls}>
@@ -91,6 +106,7 @@ function EmailField({ allowUsername = false }: { allowUsername?: boolean }) {
         name="email"
         type={allowUsername ? "text" : "email"}
         required
+        defaultValue={value}
         autoComplete={allowUsername ? "username" : "email"}
         autoCapitalize="none"
         spellCheck={false}
@@ -104,19 +120,22 @@ function EmailField({ allowUsername = false }: { allowUsername?: boolean }) {
 function PasswordForm({
   mode,
   next,
+  onMode,
 }: {
   mode: "sign-in" | "sign-up";
   next: string;
+  onMode: (mode: Mode) => void;
 }) {
   const [state, action] = useActionState(
     mode === "sign-in" ? signInWithPassword : signUpWithPassword,
     null,
   );
-  if (state?.ok) return <CheckEmail message={state.message} next={next} />;
+  if (state?.ok) return <CheckEmail message={state.message} next={next} resend={state.help === "resend" ? state.email : undefined} />;
   return (
+    <>
     <form action={action} className="space-y-5">
       <input type="hidden" name="next" value={next} />
-      <EmailField allowUsername={mode === "sign-in"} />
+      <EmailField allowUsername={mode === "sign-in"} value={state?.email} />
       <PasswordField newPassword={mode === "sign-up"} />
       <Submit
         pendingLabel={mode === "sign-in" ? "Signing in…" : "Creating your account…"}
@@ -125,6 +144,13 @@ function PasswordForm({
       </Submit>
       <Status state={state} />
     </form>
+    {state?.help === "resend" && state.email && <ResendConfirmation email={state.email} next={next} />}
+    {(state?.help === "reset" || state?.help === "sign-in") && (
+      <button type="button" onClick={() => onMode(state.help === "reset" ? "reset" : "sign-in")} className="text-primary mt-3 text-sm font-semibold underline underline-offset-4">
+        {state.help === "reset" ? "Reset your password" : "Go to sign in"}
+      </button>
+    )}
+    </>
   );
 }
 
@@ -134,7 +160,7 @@ function LinkForm({ next }: { next: string }) {
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="next" value={next} />
-      <EmailField />
+      <EmailField value={state?.email} />
       <p className="text-muted-foreground -mt-2 text-xs">
         We'll email you a one-time link instead of using a password.
       </p>
@@ -156,7 +182,7 @@ function ResetForm({ next }: { next: string }) {
           new password.
         </p>
       </div>
-      <EmailField />
+      <EmailField value={state?.email} />
       <Submit pendingLabel="Sending…">Email me a reset link</Submit>
       <Status state={state} />
     </form>
@@ -166,16 +192,19 @@ function ResetForm({ next }: { next: string }) {
 export function SignInForm({
   next,
   disabled,
+  google = false,
   initialMode = "sign-in",
 }: {
   next: string;
   disabled?: boolean;
+  /** Show Google only when it is switched on in Supabase. */
+  google?: boolean;
   initialMode?: Mode;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      {(mode === "sign-in" || mode === "sign-up") && (
+      {google && (mode === "sign-in" || mode === "sign-up") && (
         <>
           <GoogleButton next={next} label={mode === "sign-up" ? "Sign up with Google" : "Continue with Google"} />
           <div className="text-muted-foreground my-5 flex items-center gap-3 text-xs uppercase tracking-widest" aria-hidden>
@@ -219,7 +248,7 @@ export function SignInForm({
       ) : mode === "reset" ? (
         <ResetForm next={next} />
       ) : (
-        <PasswordForm key={mode} mode={mode} next={next} />
+        <PasswordForm key={mode} mode={mode} next={next} onMode={setMode} />
       )}
 
       <p className="text-muted-foreground mt-6 border-t pt-5 text-sm">

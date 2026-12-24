@@ -285,7 +285,7 @@ export function CourseCurriculumPanel({ data }: { data: CourseCurriculum }) {
           <p className="text-muted-foreground mt-2 text-sm">
             Oak&apos;s school curriculum doesn&apos;t cover this qualification
             here. Use the awarding organisation&apos;s specification, teaching
-            resources and sample assessments, and Ask Tiggy or a tutor for
+            resources and sample assessments, and ask your teacher for
             explanations.
           </p>
           <ul className="mt-3 space-y-2 text-sm">
@@ -295,12 +295,6 @@ export function CourseCurriculumPanel({ data }: { data: CourseCurriculum }) {
               </li>
             ))}
           </ul>
-          <Link
-            className="text-primary mt-4 inline-block text-sm underline"
-            href="/tiggy"
-          >
-            Ask Tiggy for help
-          </Link>
         </div>
       )}
     </div>

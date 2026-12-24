@@ -55,11 +55,11 @@ test("Windows integrated graphics start on a lighter tier; dedicated GPUs and Ap
   assert.equal(tier("ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)"), "high");
 });
 
-test("Balanced drops the heaviest passes; Performance drops shadows but keeps the outlines", () => {
+test("Balanced drops the heaviest passes; Performance keeps a small, kept shadow map", () => {
   const balanced = visualProfile(1.5, false, "balanced"), performance = visualProfile(1.5, false, "performance");
   assert.equal(balanced.ambientOcclusion, false);
-  assert.ok(balanced.shadowTaps <= 8 && balanced.shadowSize <= 1024 && balanced.pixelRatio <= 1.25);
-  assert.equal(performance.shadows, false);
-  assert.equal(performance.outlines, true);
+  assert.ok(balanced.shadowTaps <= 8 && balanced.shadowSize <= 2048 && balanced.pixelRatio <= 1.5 && !balanced.postProcessing);
+  assert.ok(performance.shadows && !performance.liveShadows && performance.shadowSize <= 1024 && performance.shadowTaps === 1);
+  assert.equal(performance.bloom || performance.ambientOcclusion || performance.environment, false);
   assert.equal(performance.pixelRatio, 1);
 });

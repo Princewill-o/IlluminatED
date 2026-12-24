@@ -43,7 +43,7 @@ export interface Furniture {
 export const FURNITURE: Furniture[] = [
   { id: "bed", name: "Double bed", price: 0, w: 4, h: 4, starter: true, act: { activity: "sleep", label: "Bed: have a nap" } },
   { id: "wardrobe", name: "Wardrobe", price: 0, w: 3, h: 1, starter: true, link: { href: "/games/locker", label: "Wardrobe: change your look" } },
-  { id: "shelf", name: "Bookshelf", price: 0, w: 3, h: 1, starter: true, link: { href: "/revision", label: "Bookshelf: revision notes" } },
+  { id: "shelf", name: "Bookshelf", price: 0, w: 3, h: 1, starter: true, link: { href: "/pathways", label: "Bookshelf: career pathways" } },
   { id: "desk", name: "Revision desk", price: 0, w: 4, h: 2, starter: true, link: { href: "/learn", label: "Revision desk" } },
   { id: "tv", name: "TV", price: 0, w: 4, h: 1, starter: true, link: { href: "/games", label: "TV: play Promotion Panic" } },
   { id: "sofa", name: "Sofa", price: 0, w: 4, h: 2, starter: true },

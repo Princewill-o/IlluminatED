@@ -103,7 +103,7 @@ export function BankPractice({ userId }: { userId: string }) {
       <div className="rounded-3xl border bg-card p-6">
         <p className="font-bold">{error}</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          The question bank needs loading into the database first (see data/question-bank). Meanwhile, <Link href="/quizzes" className="underline">quizzes</Link> still work.
+          The question bank needs loading into the database first (see data/question-bank).
         </p>
       </div>
     );

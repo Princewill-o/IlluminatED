@@ -132,7 +132,6 @@ export default function ResourcesPage() {
         <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-slate-950">
           <h3 className="font-bold">Downloaded a paper? Try exam mode.</h3>
           <p className="mt-1 text-sm text-slate-700">Set your own duration and use a distraction-free dark timer while you work. You will be asked before pausing or finishing.</p>
-          <Link href="/exam-mode" className="mt-3 inline-flex rounded-full bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Start exam mode</Link>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           {COURSES.map((course) => (

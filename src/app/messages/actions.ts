@@ -8,6 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { getAccount } from "@/lib/account/server";
 import { sendEmail } from "@/lib/email";
+import { guardianApprovalEmail } from "@/lib/email-messages";
 import { siteOrigin } from "@/lib/site";
 import { getSupabase } from "@/lib/social/server";
 
@@ -50,11 +51,7 @@ export async function openThread(_: OpenState, fd: FormData): Promise<OpenState>
   const thread = data as { id: string; mode: string; guardian: string };
   if (token && thread.guardian === "pending" && guardianEmail) {
     const origin = await siteOrigin();
-    await sendEmail({
-      to: guardianEmail,
-      subject: "Please approve a careers conversation on IlluminatED",
-      text: `@${account.profile?.username ?? "Your child"} would like to ask a verified employer for careers advice on IlluminatED.\n\nPlease check the details and approve or decline here:\n${origin}/guardian/messages?token=${token}\n\nMessages in approved conversations are checked for safety and can be seen by our moderators. Contact details can't be shared. This link expires in 7 days.`,
-    });
+    await sendEmail({ to: guardianEmail, ...guardianApprovalEmail(account.profile?.username ?? null, `${origin}/guardian/messages?token=${token}`) });
   }
   revalidatePath("/messages");
   redirect(`/messages/${thread.id}`);

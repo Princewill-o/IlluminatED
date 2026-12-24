@@ -46,8 +46,17 @@ const dmSans = localFont({
   display: "swap",
 });
 
+/** Headings. A subset of Archivo (OFL) with its weight and width axes. */
+const archivo = localFont({
+  src: "../../fonts/archivo/Archivo-Display.woff2",
+  weight: "500 800",
+  declarations: [{ prop: "font-stretch", value: "100% 125%" }],
+  variable: "--font-archivo",
+  display: "swap",
+});
+
 const description =
-  "IlluminatED Learning brings together IllumWorld virtual work experience, IllumMaths, IllumScience and IllumEnglish, with one account and one school dashboard.";
+  "Try real jobs in IllumWorld: live workplace simulations, career pathways and a career city to explore. Plus IllumMaths, IllumScience and IllumEnglish for schools.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -87,8 +96,8 @@ export const viewport: Viewport = {
   // Let the app run edge to edge on phones (the app shell pads for the notch and home bar).
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1326" },
+    { media: "(prefers-color-scheme: light)", color: "#cfe6ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#05051a" },
   ],
 };
 
@@ -97,7 +106,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB" suppressHydrationWarning>
-      <body className={`${dmSans.variable} ${GeistSans.variable} antialiased`}>
+      <body className={`${dmSans.variable} ${GeistSans.variable} ${archivo.variable} antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

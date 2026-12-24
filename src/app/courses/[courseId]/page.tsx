@@ -139,17 +139,10 @@ export default async function CoursePage({
             />
             <p className="mt-6 text-sm">
               <Link
-                href={`/quizzes?course=${c.id}`}
+                href="/practice"
                 className="text-primary font-medium underline underline-offset-4"
               >
-                Quiz yourself on {c.subject}
-              </Link>
-              <span className="text-muted-foreground"> · </span>
-              <Link
-                href="/flashcards"
-                className="text-primary font-medium underline underline-offset-4"
-              >
-                Flashcards
+                Practise {c.subject} questions
               </Link>
             </p>
           </>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { Check, ChevronDown, ChevronUp, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudRainWind, CloudSnow, MapPin, Moon, Snowflake, Sun, Wind } from "lucide-react";
+import { Check, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudRainWind, CloudSnow, Coins, ListChecks, MapPin, Moon, Snowflake, Sun, Wind, Zap } from "lucide-react";
 
 import { WEATHER_NOW } from "./art";
 import { HudSlot } from "./hud";
@@ -27,13 +27,11 @@ export interface Quest {
   done?: boolean;
 }
 
-const card = "pixel-panel pointer-events-auto";
-
 /** The Sims-style overlay: today's tasks, the clock and weather, money, and your needs. */
 export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Avatar; name: string; clout: number; quests: Quest[]; onLocate?: (q: Quest) => boolean }) {
   const { needs, last } = useNeeds();
   const [now, setNow] = useState<Date | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [forecast, setForecast] = useState(false);
   const [weatherTick, setWeatherTick] = useState(0);
   const [dressed, setDressed] = useState(true);
   useEffect(() => { try { setDressed(localStorage.getItem("weather-clothes") !== "off"); } catch { /* private mode */ } }, []);
@@ -61,15 +59,38 @@ export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Ava
 
   return (
     <>
+      {/* The clock, the weather and your Clout, in one strip */}
+      <HudSlot area="tl" order={5} className="static [@media(max-height:430px)]:hidden"><div className="hud-card flex max-w-full items-center text-xs font-bold">
+        <button type="button" onClick={() => setForecast((o) => !o)} aria-expanded={forecast} aria-label={`${kindLabel}, ${w.temp}°C. Open the forecast`} className="hud-btn !min-h-10 !gap-1.5 !px-2.5 !text-xs">
+          <WIcon className={cn("size-[18px]", dark && WIcon === Moon ? "text-[#5b6bd6]" : "text-[#e98a1f]")} aria-hidden />
+          <span>{w.temp}°</span>
+          <span className="tabular-nums">{gameDateAt(now.getTime()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}</span>
+        </button>
+        <span className="flex items-center gap-1 border-l border-black/10 py-1 pr-3 pl-2.5 tabular-nums" title="Your Clout"><Coins className="size-4 text-[#d28a00]" aria-hidden /><span className="sr-only">Clout </span>{clout.toLocaleString("en-GB")}</span>
+        <span className={cn("hidden items-center gap-1.5 border-l border-black/10 py-1 pr-3 pl-2.5 sm:flex", needs.energy >= 35 && "lg:[@media(min-height:651px)]:hidden")} title="Energy">
+          <Zap className="size-4 text-[#3f9d52]" aria-hidden />
+          <span className="hud-meter w-12" role="meter" aria-label="Player energy" aria-valuenow={Math.round(needs.energy)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${needs.energy}%`, background: needs.energy < 20 ? "#e2582e" : "#4bab5c" }} /></span>
+        </span>
+      </div>
+        {forecast && <div className="hud-pop top-[calc(100%+8px)] left-0 w-60 p-3">
+          <p className="mb-1 text-sm font-black">{kindLabel} now</p>
+          {weatherForecast(now).map(item => <p key={item.at} className="flex justify-between py-1 text-xs"><span>{item.label}</span><span className="font-bold">{item.kind} · {item.temp}°C</span></p>)}
+          <p className="mt-1 text-[11px] text-[#5b6980]">{gameDateAt(now.getTime()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })} · shared weather, changing every few minutes</p>
+          <label className="mt-2 flex min-h-10 items-center gap-2 border-t border-black/10 pt-2 text-xs font-bold">
+            <input type="checkbox" checked={dressed} onChange={(e) => { try { localStorage.setItem("weather-clothes", e.target.checked ? "on" : "off"); } catch { /* private mode */ } setDressed(e.target.checked); window.dispatchEvent(new Event("illumed:weather")); }} className="size-4 accent-[#2457cb]" />
+            Dress for the weather
+          </label>
+        </div>}
+      </HudSlot>
+
       {/* Today's tasks */}
-      <HudSlot area="tl" order={10} className="[@media(max-height:500px)_and_(orientation:landscape)]:hidden"><div className={cn(card, "w-[min(248px,100%)] px-2.5 py-1 xl:w-[264px]")}>
-        <button type="button" onClick={() => setOpen((o) => !o)} className="pixel-task-title flex min-h-11 w-full items-center gap-2 text-left text-xs font-black sm:text-sm" aria-expanded={open} aria-controls="city-quests">
-          Today's tasks
-          <span className="pixel-badge px-2 py-0.5 text-[10px]">{todo} to do</span>
-          <span className="ml-auto">{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</span>
+      <HudSlot area="tl" order={10} className="[@media(max-height:430px)]:hidden"><div className={cn("hud-card", open && "w-[min(264px,100%)] px-1 pb-1")}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="hud-btn !min-h-10 !text-xs" aria-expanded={open} aria-controls="city-quests">
+          <ListChecks className="size-[18px]" aria-hidden /> Today&apos;s tasks
+          {todo > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#2457cb] px-1.5 text-[11px] text-white">{todo}</span>}
         </button>
         {open && (
-          <ul id="city-quests" className="mt-1 max-h-[min(36dvh,260px)] space-y-2 overflow-y-auto overscroll-contain pb-2 [scrollbar-color:#b9b59e_transparent] [scrollbar-width:thin]">
+          <ul id="city-quests" className="mt-1 max-h-[min(36dvh,260px)] space-y-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-color:#b9b59e_transparent] [scrollbar-width:thin]">
             {quests.length === 0 && <li className="text-xs text-[#5a6272]">Nothing set. Join your class in Homework to see what your teacher sets.</li>}
             {quests.slice(0, 5).map((q) => {
               const body = (
@@ -102,44 +123,9 @@ export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Ava
         )}
       </div></HudSlot>
 
-      {/* Weather, time, money */}
-      <HudSlot area="tr" order={20} className="hidden xl:block [@media(max-height:719px)]:!hidden"><div className="flex gap-1.5">
-        <details className={cn(card, "relative px-2.5 py-1.5")}>
-          <summary className="flex cursor-pointer list-none items-center gap-1.5" aria-label="Open game weather forecast">
-          <WIcon className={cn("size-5", dark && WIcon === Moon ? "text-[#5b6bd6]" : "text-[#e98a1f]")} aria-hidden />
-          <div>
-            <p className="text-sm leading-4 font-black">{w.temp}°C</p>
-            <p className="text-[10px] font-bold text-[#5a6272]">{kindLabel}</p>
-          </div></summary>
-          <div className="absolute top-full right-0 mt-2 w-56 rounded-2xl border border-[#d4c7ad] bg-[#faf6ed] p-3 shadow-xl">
-            <p className="mb-2 text-xs font-black">Game forecast</p>
-            {weatherForecast(now).map(item => <p key={item.at} className="flex justify-between py-1 text-[11px]"><span>{item.label}</span><span>{item.kind} · {item.temp}°C</span></p>)}
-            <p className="mt-2 text-[10px] text-[#5a6272]">Shared simulated weather · changes every 3 minutes</p>
-            <label className="mt-2 flex items-center gap-2 border-t border-[#d4c7ad] pt-2 text-[11px] font-bold">
-              <input type="checkbox" checked={dressed} onChange={(e) => { try { localStorage.setItem("weather-clothes", e.target.checked ? "on" : "off"); } catch { /* private mode */ } setDressed(e.target.checked); window.dispatchEvent(new Event("illumed:weather")); }} className="size-4 accent-[#2b5fd9]" />
-              Dress for the weather (coat in rain, snow and cold)
-            </label>
-          </div>
-        </details>
-        <div className={cn(card, "px-3 py-1.5")}>
-          <p className="text-sm leading-4 font-black">{gameDateAt(now.getTime()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}</p>
-          <p className="text-[10px] font-bold text-[#5a6272]">{gameDateAt(now.getTime()).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}</p>
-        </div>
-        <div className={cn(card, "px-3 py-1.5")}>
-          <p className="text-sm leading-4 font-black">{clout.toLocaleString("en-GB")}</p>
-          <p className="text-[10px] font-bold text-[#5a6272]">Clout</p>
-        </div>
-      </div></HudSlot>
-
-      {/* The needs panel already shows energy on larger screens; this card appears there only when it's low. */}
-      <HudSlot area="tl" order={25} className={needs.energy < 35 ? undefined : "lg:hidden [@media(max-height:650px)]:!block"}><div className={cn(card,"pixel-energy w-44 px-3 py-2")}>
-        <div className="flex justify-between text-xs font-black"><span>Energy</span><span>{Math.round(needs.energy)} / 100</span></div>
-        <div className="pixel-meter mt-1 h-3 overflow-hidden" role="meter" aria-label="Player energy" aria-valuenow={Math.round(needs.energy)} aria-valuemin={0} aria-valuemax={100}><div className="h-full transition-[width]" style={{width:`${needs.energy}%`,backgroundColor:needs.energy<20?"#e7844d":"#8dce49"}}/></div>
-        {needs.energy<20&&<p className="mt-1 text-[10px] font-bold">Low energy · rest or get help</p>}
-      </div></HudSlot>
       {/* You and your needs */}
-      <HudSlot area="bl" order={20} className="hidden lg:block [@media(max-height:650px)]:!hidden"><div className={cn(card, "pixel-needs flex max-w-[240px] items-center gap-2 py-1.5 pr-2.5 pl-1.5 xl:max-w-[280px]")}>
-        <div className="flex size-12 shrink-0 justify-center overflow-hidden rounded-full border-4 border-white bg-[#8fb4ff]">
+      <HudSlot area="bl" order={20} className="hidden lg:block [@media(max-height:650px)]:!hidden"><div className="hud-card flex max-w-[280px] items-center gap-2.5 py-2 pr-3 pl-2">
+        <div className="flex size-12 shrink-0 justify-center overflow-hidden rounded-full bg-[#cfe0ff]">
           <div className="-mt-1 shrink-0">
             <AvatarFigure avatar={avatar} size={76} showPet={false} />
           </div>
@@ -152,7 +138,7 @@ export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Ava
             {NEEDS.map((d) => (
               <div key={d.id} className="contents">
                 <span className="text-[10px] font-black">{d.label}</span>
-                <span className="pixel-meter h-2.5 overflow-hidden" role="meter" aria-label={d.label} aria-valuenow={Math.round(needs[d.id])} aria-valuemin={0} aria-valuemax={100}>
+                <span className="hud-meter" role="meter" aria-label={d.label} aria-valuenow={Math.round(needs[d.id])} aria-valuemin={0} aria-valuemax={100}>
                   <span className="block h-full transition-[width] duration-500" style={{ width: `${needs[d.id]}%`, background: d.colour }} />
                 </span>
               </div>
@@ -163,7 +149,7 @@ export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Ava
 
       {(last || hint) && (
         <HudSlot area="tc" order={50} className="pointer-events-none hidden xl:block [@media(max-height:719px)]:!hidden"><p
-          className="rounded-full bg-[#13203a] px-4 py-1.5 text-center text-xs font-bold text-white"
+          className="hud-card px-4 py-1.5 text-center text-xs font-bold"
           role="status"
         >
           {last ? ACTIVITIES[last].label : hint}
@@ -177,15 +163,15 @@ export function LifeHud({ avatar, name, clout, quests, onLocate }: { avatar: Ava
 export function LevelBadge({ xp }: { xp: number }) {
   const lp = levelProgress(xp);
   return (
-    <HudSlot area="tc" order={0} className="pointer-events-none hidden lg:block"><div className="pixel-panel pixel-level flex items-center gap-2 py-1.5 pr-3 pl-1.5">
-      <span className="pixel-level-number grid size-7 place-items-center text-sm font-black">{lp.level}</span>
+    <HudSlot area="tc" order={0} className="pointer-events-none hidden lg:block"><div className="hud-card flex items-center gap-2.5 py-1.5 pr-3.5 pl-1.5">
+      <span className="grid size-8 place-items-center rounded-[11px] bg-[#2457cb] text-sm font-black text-white">{lp.level}</span>
       <span className="text-xs leading-tight font-black">
         {levelTitle(lp.level)}
-        <span className="pixel-meter mt-0.5 block h-2 w-20 xl:w-28 overflow-hidden">
-          <span className="block h-full bg-[#477a65] transition-[width] duration-700" style={{ width: `${Math.round(lp.fraction * 100)}%` }} />
+        <span className="hud-meter mt-1 !h-1.5 w-24 xl:w-28">
+          <span className="bg-[#2457cb]" style={{ width: `${Math.round(lp.fraction * 100)}%` }} />
         </span>
       </span>
-      <span className="text-[10px] font-bold text-[#13203a]/60 tabular-nums">
+      <span className="text-[10px] font-bold text-[#5b6980] tabular-nums">
         {lp.into}/{lp.needed} XP
       </span>
     </div></HudSlot>

@@ -1,77 +1,57 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { ArrowRight, Award, BriefcaseBusiness, Gamepad2, MapPin, Shirt } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ProductBrand } from "@/components/products/product-brand";
 
 export const metadata: Metadata = {
-  title: { absolute: "IllumWorld | Your city. Your next chapter." },
-  description: "Play IllumWorld: create your character, explore the city and try short in-game role contracts. Three short shifts, practical skills and an IlluminatED completion certificate.",
+  title: { absolute: "IllumWorld | A career city you can walk around" },
+  description: "Create your character, explore the city and try jobs in IllumWorld. Walk into a workplace, take an in-game role and earn an IlluminatED completion certificate.",
+  alternates: { canonical: "/world" },
 };
 
-const display = "[font-family:var(--font-geist-sans)] font-black tracking-[-0.04em]";
-const soft = "text-[#1d1a4a]/75 dark:text-white/75";
-const accent = "text-[#5141b5] dark:text-[#cbc1ff]";
-const panel = "rounded-3xl border-[3px] border-[#1d1a4a] bg-white/85 shadow-[6px_6px_0_#1d1a4a] dark:border-white/80 dark:bg-[#17153b]/95 dark:shadow-[6px_6px_0_rgba(179,175,255,0.45)]";
-const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-[3px] border-[#1d1a4a] bg-[#5141b5] px-6 py-3 font-bold text-white shadow-[4px_4px_0_#1d1a4a] transition-transform motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none dark:border-white/80 dark:bg-[#d8d1ff] dark:text-[#1d1a4a] dark:shadow-[4px_4px_0_rgba(179,175,255,0.45)]";
-const secondaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-[3px] border-[#1d1a4a] bg-white px-6 py-3 font-bold text-[#1d1a4a] shadow-[4px_4px_0_#1d1a4a] transition-transform motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none dark:border-white/80 dark:bg-[#251e53] dark:text-white dark:shadow-[4px_4px_0_rgba(179,175,255,0.45)]";
+const THINGS = [
+  { title: "Make a character", text: "Choose your look and head into the city as yourself.", src: "/landing/city-characters.webp", alt: "IllumWorld characters with different hair, outfits and glasses" },
+  { title: "Get to know the place", text: "Streets, homes, a university and workplaces, with residents to meet on the way.", src: "/landing/city-evening.webp", alt: "A character on a London street at night in IllumWorld" },
+  { title: "Walk into work", text: "Find a workplace, take an in-game role and make the decisions that come with it.", src: "/landing/city-hospital.webp", alt: "A character at the reception desk of the hospital in IllumWorld" },
+];
 
 export default function IllumWorldHome() {
-  return <div className="product-home relative bg-transparent text-[#1d1a4a] dark:text-white">
-    <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+  return <div className="site-page">
+    <section className="site-wrap grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-14 lg:pt-14 lg:pb-24">
       <div>
-        <ProductBrand product="world" className="mb-5 text-xl sm:text-2xl [&_svg]:size-14 sm:[&_svg]:size-16" />
-        <p className="inline-flex items-center gap-2 rounded-full border-[3px] border-[#1d1a4a] bg-[#ffd76a] px-4 py-1.5 text-sm font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a]"><Gamepad2 className="size-4" aria-hidden /> THE ILLUMWORLD GAME</p>
-        <h1 className={`${display} mt-6 text-5xl leading-[1.04] sm:text-6xl`}>Your city.<br /><span className={accent}>Your next chapter.</span></h1>
-        <p className={`${soft} mt-6 max-w-xl text-lg leading-relaxed`}>Create your character, explore the city and take on a new role. In IllumWorld, your next adventure could start on the high street, at a workplace or with a short in-game contract.</p>
+        <ProductBrand product="world" className="text-xl sm:text-2xl [&_svg]:size-14" />
+        <h1 className="site-h1 mt-6">Walk around your future</h1>
+        <p className="site-lead mt-6">IllumWorld is a 3D city where the buildings are careers. Create a character, explore, and step into a job when one catches your eye.</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/games/world?map=city" className={primaryButton}>Play IllumWorld <ArrowRight className="size-4" aria-hidden /></Link>
-          <Link href="/world/contracts" className={secondaryButton}>Explore role contracts</Link>
+          <Link href="/games/world?map=city" className="site-btn site-btn-primary">Play IllumWorld <ArrowRight className="size-4" aria-hidden /></Link>
+          <Link href="/world/contracts" className="site-btn">See the jobs</Link>
         </div>
-        <p className={`${soft} mt-5 text-sm font-semibold`}>A playable city · Your own character · Short, skill-building contracts</p>
       </div>
-      <figure className={`${panel} overflow-hidden lg:rotate-2`}>
-        <Image src="/landing/world-current-square.jpg" alt="A character and computer-controlled residents in IllumWorld’s town hall and fountain square" width={1152} height={648} priority sizes="(min-width:1024px) 50vw, 95vw" className="aspect-[4/3] w-full object-cover" />
-        <figcaption className="flex items-center gap-2 border-t-[3px] border-[#1d1a4a] p-4 text-sm font-bold dark:border-white/80"><Gamepad2 className={`${accent} size-5 shrink-0`} aria-hidden /> Captured inside the actual game.</figcaption>
-      </figure>
+      <figure><Image src="/landing/city-square.webp" alt="A character and computer-controlled residents in IllumWorld’s town hall and fountain square" width={1152} height={648} priority sizes="(min-width:1024px) 55vw, 95vw" className="site-object aspect-[16/11] w-full object-cover" /><figcaption className="site-soft mt-4 text-sm">Captured inside the game.</figcaption></figure>
     </section>
 
-    <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8" aria-labelledby="inside-world-title">
-      <h2 id="inside-world-title" className={`${display} text-3xl sm:text-4xl`}>Make this world yours.</h2>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          [Shirt, "Your character", "Choose your look and head into the city as yourself."],
-          [MapPin, "Your next stop", "Explore streets, homes and workplaces. Find somewhere new to go."],
-          [BriefcaseBusiness, "Your next role", "Try an in-game role through a short contract with practical decisions."],
-          [Award, "Your progress", "Complete a role course and keep an IlluminatED completion certificate."],
-        ].map(([Icon,title,description])=>{
-          const Symbol=Icon as typeof Shirt;
-          return <article key={String(title)} className={`${panel} p-6`}><Symbol className={`${accent} size-8`} aria-hidden /><h3 className="mt-4 text-xl font-bold">{String(title)}</h3><p className={`${soft} mt-3 text-sm leading-relaxed`}>{String(description)}</p></article>;
-        })}
+    <section className="site-wrap" aria-labelledby="things-title">
+      <h2 id="things-title" className="site-h2">Things to do in the city</h2>
+      <ul className="mt-9 grid gap-x-8 gap-y-12 md:grid-cols-6">{THINGS.map((t, i) => <li key={t.title} className={i === 0 ? "site-settle md:col-span-6 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end lg:gap-8" : "site-settle md:col-span-3"}>
+        <Image src={t.src} alt={t.alt} width={1200} height={675} sizes={i === 0 ? "(min-width:1024px) 60vw, 95vw" : "(min-width:768px) 48vw, 95vw"} className="aspect-video w-full rounded-[1.125rem] object-cover" />
+        <div className="mt-4"><h3 className="site-display text-2xl font-bold">{t.title}</h3><p className="site-soft mt-1.5 max-w-md text-lg leading-relaxed">{t.text}</p></div>
+      </li>)}</ul>
+    </section>
+
+    <section className="mt-16 bg-[#1d1a4a] text-white lg:mt-24 dark:bg-[#121036]" aria-labelledby="contracts-title">
+      <div className="site-wrap grid gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-20 lg:py-20">
+        <div><h2 id="contracts-title" className="site-h2">Take a contract, finish three shifts</h2><Link href="/world/contracts" className="site-btn mt-7 !border-white !bg-white !text-[#1d1a4a] ![--site-shadow:#8b83f0]">Choose an in-game role</Link></div>
+        <ol>{[["Learn", "Read the role brief and pick up one useful skill."], ["Decide", "Deal with a problem and see whether your answer holds up."], ["Hand over", "Explain your work, pass the checks and download your certificate."]].map(([t, d], i) => <li key={t} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 border-t-2 border-white/25 py-5 first:border-t-0 first:pt-0"><span aria-hidden className="site-display text-3xl leading-none text-[#ffd23f]">{i + 1}</span><div><h3 className="site-h3">{t}</h3><p className="mt-1 leading-relaxed text-white/85">{d}</p></div></li>)}</ol>
       </div>
     </section>
 
-    <section className="mx-auto grid max-w-7xl items-center gap-9 px-5 pb-16 sm:px-8 lg:grid-cols-2" aria-labelledby="contracts-title">
-      <figure className={`${panel} overflow-hidden lg:-rotate-1`}><Image src="/landing/world-current-workplace.jpg" alt="An over-the-shoulder view of the character approaching computers and a helpdesk in an IllumWorld workplace" width={750} height={410} sizes="(min-width:1024px) 50vw, 95vw" className="aspect-[4/3] w-full object-cover" /><figcaption className={`${soft} border-t-[3px] border-[#1d1a4a] p-4 text-sm dark:border-white/80`}>Workplaces are part of the game. Every role is an educational simulation.</figcaption></figure>
-      <div>
-        <p className="inline-flex rounded-full border-2 border-[#1d1a4a] bg-[#b9f0c9] px-3 py-1 text-sm font-black text-[#1d1a4a]">THREE SHORT SHIFTS. ONE ROLE TO TRY.</p>
-        <h2 id="contracts-title" className={`${display} mt-5 text-3xl sm:text-4xl`}>A contract you can actually finish.</h2>
-        <p className={`${soft} mt-5 leading-relaxed`}>Try data analysis, business analysis or cybersecurity in a short in-game course. See your contract’s shifts and estimated learning time before you start — around 25 minutes altogether.</p>
-        <ol className="mt-6 space-y-4">{["Read the role brief and learn a useful skill.","Make a decision, practise and complete each shift’s checks.","Finish the contract and download your IlluminatED certificate."].map((step,i)=><li key={step} className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[#1d1a4a] bg-[#ffd76a] text-sm font-black text-[#1d1a4a]">{i+1}</span><p className={`${soft} pt-1 text-sm leading-relaxed`}>{step}</p></li>)}</ol>
-        <Link href="/world/contracts" className={`${primaryButton} mt-7`}>Choose an in-game role <ArrowRight className="size-4" aria-hidden /></Link>
-        <p className={`${soft} mt-4 text-xs leading-relaxed`}>These are independent IlluminatED learning activities. They are not employment, a real company placement, or Microsoft or Coursera qualifications.</p>
-      </div>
-    </section>
-
-    <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
-      <div className="grid gap-5 md:grid-cols-3">
-        <Link href="/world/contracts#certificates" className={`${panel} p-6 transition-transform motion-safe:hover:-translate-y-1`}><Award className={`${accent} size-7`} aria-hidden /><h2 className="mt-4 text-xl font-bold">Finish it. Keep the record.</h2><p className={`${soft} mt-3 text-sm leading-relaxed`}>Earn a branded record of the in-game course you completed. Your contract explains the checks required.</p></Link>
-        <Link href="/world/pilot" className={`${panel} p-6 transition-transform motion-safe:hover:-translate-y-1`}><Gamepad2 className={`${accent} size-7`} aria-hidden /><h2 className="mt-4 text-xl font-bold">Bring your class into the game.</h2><p className={`${soft} mt-3 text-sm leading-relaxed`}>Plan a guided session around a role, a decision and a useful discussion.</p></Link>
-        <div className={`${panel} p-6`}><h2 className="text-xl font-bold">Need subject support?</h2><p className={`${soft} mt-3 text-sm leading-relaxed`}>Maths, Science and English support Years 7–11. You can study a subject without playing the game.</p><div className="mt-4 flex flex-wrap gap-4 text-sm font-bold"><Link href="/maths" className="inline-flex min-h-11 items-center underline underline-offset-4">Maths</Link><Link href="/science" className="inline-flex min-h-11 items-center underline underline-offset-4">Science</Link><Link href="/english" className="inline-flex min-h-11 items-center underline underline-offset-4">English</Link></div></div>
-      </div>
-      <p className={`${soft} mt-8 text-center text-xs leading-relaxed`}>IllumWorld is a game with fictional educational activities and computer-controlled residents. In-game certificates record learning activity; they are not regulated qualifications.</p>
+    <section className="site-wrap grid gap-x-14 gap-y-10 pt-16 md:grid-cols-2 lg:pt-20" aria-label="More ways to use IllumWorld">
+      <div className="border-t-2 border-[var(--site-rule)] pt-5"><h2 className="text-3xl">In a hurry?</h2><p className="mt-2 max-w-md text-lg leading-relaxed">Live simulations open in your browser without the 3D city.</p><Link href="/world/contracts" className="site-link mt-1">Browse live simulations</Link></div>
+      <div className="border-t-2 border-[var(--site-rule)] pt-5"><h2 className="text-3xl">Bringing a class?</h2><p className="mt-2 max-w-md text-lg leading-relaxed">Plan a guided session around one role, one decision and a discussion.</p><Link href="/world/pilot" className="site-link mt-1">Plan a pilot lesson</Link></div>
+      <p className="site-soft max-w-3xl text-sm leading-6 md:col-span-2">IllumWorld is a game with fictional educational activities and computer-controlled residents. In-game certificates record learning activity. They are not employment, a company placement or regulated qualifications.</p>
     </section>
   </div>;
 }

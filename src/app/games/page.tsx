@@ -8,7 +8,6 @@ import { AvatarFigure } from "@/components/game/avatar";
 import { Achievements, DailyGoals, StreakWeek } from "@/components/game/engagement";
 import { GameIcon } from "@/components/game/game-icons";
 import { MenuBackdrop } from "@/components/game/menu-backdrop";
-import { WelcomeVideo } from "@/components/game/welcome-video";
 import { ContinuePlaying } from "@/components/game/world/game-menu";
 import { levelProgress, levelTitle } from "@/game/core/progression";
 import { loadDashboard } from "@/lib/account/dashboard";
@@ -52,7 +51,6 @@ export default async function GamesHome() {
 
   return (
     <div className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#0b1220]">
-      <WelcomeVideo userId={account.id} />
       <MenuBackdrop dim={0.5} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_25%,rgba(11,18,32,.1),rgba(11,18,32,.9)_70%)]" />
 

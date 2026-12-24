@@ -4,12 +4,15 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { AUTH_MESSAGE, authProblem } from "./auth-errors";
 import { AGE_BANDS, STAGES, type StudySubject, YEAR_GROUPS } from "./details";
 import { safeNext } from "./paths";
 
 import { COURSES } from "@/lib/data/courses";
 import { TOPICS } from "@/lib/data/topics";
 import { CAREER_ROUTES } from "@/lib/education/state";
+import { sendEmailLater } from "@/lib/email";
+import { welcomeEmail } from "@/lib/email-messages";
 import { isLearningDestination } from "@/lib/learning/products";
 import { getSchoolAccess } from "@/lib/school/access";
 import { PUPIL_DOMAIN } from "@/lib/school/pupils";
@@ -21,6 +24,10 @@ export type FormState = {
   error?: string;
   message?: string;
   step?: number;
+  /** Typed address, so the form keeps it after an error. */
+  email?: string;
+  /** Offers a way forward next to the message. */
+  help?: "resend" | "sign-in" | "reset";
 } | null;
 
 const NOT_CONNECTED =
@@ -45,8 +52,7 @@ export async function sendSignInLink(
   const sb = await getSupabase();
   if (!sb) return { error: NOT_CONNECTED };
   const email = String(fd.get("email") ?? "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200)
-    return { error: "Enter a valid email address." };
+  if (!validEmail(email)) return { error: "Enter a valid email address.", email };
   const origin = await siteOrigin();
   const next = safeNext(fd.get("next"));
   const { error } = await sb.auth.signInWithOtp({
@@ -55,16 +61,19 @@ export async function sendSignInLink(
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
-  if (error)
+  if (error) {
+    const problem = authProblem(error);
     return {
-      error:
-        error.status === 429
-          ? "Too many attempts. Wait a few minutes and try again."
-          : "We couldn't send the email. Check the address and try again.",
+      email,
+      error: ["rate", "email", "closed", "banned"].includes(problem)
+        ? AUTH_MESSAGE[problem]
+        : "We couldn't send the email. Try again in a moment.",
     };
+  }
   return {
     ok: true,
-    message: `We've sent a sign-in link to ${email}. Open it on this device. It works once and expires in an hour.`,
+    email,
+    message: `We've sent a sign-in link to ${email}. Open it in this browser. It works once and expires in an hour.`,
   };
 }
 
@@ -116,17 +125,17 @@ export async function signInWithPassword(
         ? `${identifier.toLowerCase()}@${PUPIL_DOMAIN}`
         : identifier;
   const password = String(fd.get("password") ?? "");
-  if (!validEmail(email)) return { error: "Enter a valid email address." };
-  if (!password) return { error: "Enter your password." };
+  if (!validEmail(email)) return { error: "Enter your email address or school username.", email: identifier };
+  if (!password) return { error: "Enter your password.", email: identifier };
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
-    const m = error?.message?.toLowerCase() ?? "";
+    const problem = authProblem(error);
+    if (problem === "credentials" && email.endsWith(`@${PUPIL_DOMAIN}`))
+      return { error: "That username and password don't match. Your teacher can reset your password.", email: identifier };
     return {
-      error: m.includes("email not confirmed")
-        ? "Please confirm your email first. Check your inbox for the link we sent."
-        : error?.status === 429
-          ? "Too many attempts. Wait a few minutes and try again."
-          : "That email and password don't match. Check them, or create an account.",
+      error: AUTH_MESSAGE[problem],
+      email: identifier,
+      help: problem === "unconfirmed" ? "resend" : problem === "credentials" ? "reset" : undefined,
     };
   }
   return afterSignIn(data.user.id, safeNext(fd.get("next")));
@@ -140,11 +149,13 @@ export async function signUpWithPassword(
   if (!sb) return { error: NOT_CONNECTED };
   const email = String(fd.get("email") ?? "").trim();
   const password = String(fd.get("password") ?? "");
-  if (!validEmail(email)) return { error: "Enter a valid email address." };
+  if (!validEmail(email)) return { error: "Enter a valid email address.", email };
+  if (email.toLowerCase().endsWith(`@${PUPIL_DOMAIN}`))
+    return { error: "School logins are made by your teacher. Sign in with your username instead.", email };
   if (password.length < 8)
-    return { error: "Use a password with at least 8 characters." };
+    return { error: "Use a password with at least 8 characters.", email };
   if (password.length > 72)
-    return { error: "Use a password with 72 characters or fewer." };
+    return { error: "Use a password with 72 characters or fewer.", email };
   const next = safeNext(fd.get("next"));
   const origin = await siteOrigin();
   const { data, error } = await sb.auth.signUp({
@@ -155,24 +166,43 @@ export async function signUpWithPassword(
     },
   });
   if (error) {
-    const m = error.message.toLowerCase();
+    const problem = authProblem(error);
     return {
-      error: m.includes("already registered")
-        ? "There's already an account with that email. Sign in instead."
-        : m.includes("password")
-          ? "Choose a stronger password: at least 8 characters, not a common one."
-          : error.status === 429
-            ? "Too many attempts. Wait a few minutes and try again."
-            : "We couldn't create this account just now. Try again in a moment, or contact support if it keeps happening.",
+      email,
+      error: problem === "other" ? "We couldn't create your account just now. Try again in a moment, or contact us if it keeps happening." : AUTH_MESSAGE[problem],
+      help: problem === "exists" ? "sign-in" : undefined,
     };
   }
   // If email confirmation is switched on, there's no session until they click the link.
   if (!data.session || !data.user)
     return {
       ok: true,
-      message: `Nearly there. We've sent a confirmation link to ${email}. Open it to finish creating your account.`,
+      email,
+      help: "resend",
+      // Supabase gives the same answer for an address that already has an account, so say what to do then too.
+      message: `Nearly there. We've sent a confirmation link to ${email}. Open it in this browser to finish. Already have an account with this email? Sign in instead.`,
     };
   return afterSignIn(data.user.id, next);
+}
+
+/** Sends the sign-up confirmation again. Gives the same reply whether or not the account exists. */
+export async function resendConfirmation(
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const sb = await getSupabase();
+  if (!sb) return { error: NOT_CONNECTED };
+  const email = String(fd.get("email") ?? "").trim();
+  if (!validEmail(email)) return { error: "Enter a valid email address." };
+  const origin = await siteOrigin();
+  const { error } = await sb.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext(fd.get("next")))}` },
+  });
+  if (error && authProblem(error) === "rate")
+    return { error: "We've only just sent one. Wait a minute, then try again." };
+  return { ok: true, message: "Sent. Check your inbox and your spam folder." };
 }
 
 /** "Forgot your password?": emails a link that signs them in and opens the new password page. */
@@ -183,17 +213,17 @@ export async function sendPasswordReset(
   const sb = await getSupabase();
   if (!sb) return { error: NOT_CONNECTED };
   const email = String(fd.get("email") ?? "").trim();
-  if (!validEmail(email)) return { error: "Enter a valid email address." };
+  if (!validEmail(email) || email.toLowerCase().endsWith(`@${PUPIL_DOMAIN}`))
+    return { error: "Enter the email address you signed up with. If you use a school username, ask your teacher to reset your password.", email };
   const site = await siteOrigin();
   const { error } = await sb.auth.resetPasswordForEmail(email, {
     redirectTo: `${site}/auth/callback?next=${PASSWORD_PATH}`,
   });
-  if (error?.status === 429)
-    return { error: "Too many attempts. Wait a few minutes and try again." };
+  if (error && authProblem(error) === "rate") return { error: AUTH_MESSAGE.rate, email };
   // Same reply whether or not the account exists, so nobody can use this to check who's signed up.
   return {
     ok: true,
-    message: `If there's an account for ${email}, we've sent it a link to reset your password. Open it on this device. It works once and expires in an hour.`,
+    message: `If there's an account for ${email}, we've sent it a link to reset your password. Open it in this browser. It works once and expires in an hour.`,
   };
 }
 
@@ -217,18 +247,8 @@ export async function updatePassword(
     return { error: "The two passwords don't match. Type them again." };
   const { error } = await sb.auth.updateUser({ password });
   if (error) {
-    const m = error.message.toLowerCase();
-    return {
-      error: m.includes("different from the old")
-        ? "That's your current password. Choose a new one."
-        : m.includes("reauthenticat")
-          ? "For your security, sign out and back in, then try again."
-          : m.includes("password")
-            ? "Choose a stronger password: at least 8 characters, not a common one."
-            : error.status === 429
-              ? "Too many attempts. Wait a few minutes and try again."
-              : "We couldn't change your password. Please try again.",
-    };
+    const problem = authProblem(error);
+    return { error: problem === "other" ? "We couldn't change your password. Try again in a moment." : AUTH_MESSAGE[problem] };
   }
   return { ok: true, message: "Your password has been changed." };
 }
@@ -255,14 +275,14 @@ export async function changeEmail(
     },
   );
   if (error) {
-    const m = error.message.toLowerCase();
+    const problem = authProblem(error);
     return {
       error:
-        error.code === "email_exists" || m.includes("already")
+        problem === "exists"
           ? "That email address is already used by another account."
-          : error.status === 429
-            ? "Too many attempts. Wait a few minutes and try again."
-            : "We couldn't change your email. Please try again.",
+          : problem === "other"
+            ? "We couldn't change your email. Try again in a moment."
+            : AUTH_MESSAGE[problem],
     };
   }
   return {
@@ -406,6 +426,10 @@ export async function saveDetails(
         .upsert({ ...row, user_id: viewer.id, age_band: ageBand });
   if (error)
     return { error: "We couldn't save your details. Please try again." };
+
+  // First save only: editing details, or coming back later, never sends it again.
+  if (!existing && viewer.email)
+    sendEmailLater({ to: viewer.email, ...welcomeEmail(), idempotencyKey: `welcome/${viewer.id}` });
 
   const {error:schoolError}=await sb.from("private_school").upsert({user_id:viewer.id,school_name:schoolName,updated_at:new Date().toISOString()});
   if(schoolError)return {error:"We could not save your private school details. Please try again."};

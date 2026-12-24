@@ -16,7 +16,7 @@ import { GENERAL_BOARDS } from "@/lib/data/routes";
 export const metadata: Metadata = {
   title: "GCSE and Year 11",
   description:
-    "GCSE subject guides, official specifications and past papers, and Year 11 revision tools.",
+    "GCSE subject guides, official specifications and past papers, and help for Year 11.",
 };
 
 const DECIDES = [
@@ -78,10 +78,10 @@ export default function GcseHub() {
             </dl>
             <p className="mt-6 text-sm">
               <Link
-                href="/revision"
+                href="/practice"
                 className="text-primary font-medium underline underline-offset-4"
               >
-                Plan your revision
+                Practise exam-style questions
               </Link>
             </p>
           </div>

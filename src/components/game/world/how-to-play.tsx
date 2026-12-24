@@ -149,7 +149,7 @@ const CHAPTERS: Chapter[] = [
   {
     id: "move", kicker: "Controls", title: "Getting around", colour: "#15987f", art: MoveArt,
     points: [
-      <><Key k="W" /> <Key k="A" /> <Key k="S" /> <Key k="D" /> or the arrow keys to walk. On a phone, drag the joystick.</>,
+      <><Key k="W" /> <Key k="A" /> <Key k="S" /> <Key k="D" /> or the arrow keys to walk. Hold <Key k="Shift" /> to run. On a phone, drag the joystick.</>,
       <>Walk up to a door and it opens; press <Key k="E" /> (or the glowing button) to go in, talk or use things.</>,
       <>Press <Key k="V" /> or the camera button for Follow, Behind, Wide or Overhead views. The map on your phone shows where everything is.</>,
     ],

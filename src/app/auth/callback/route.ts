@@ -1,22 +1,31 @@
 import { NextResponse } from "next/server";
 
+import { linkProblem } from "@/lib/account/auth-errors";
 import { safeNext } from "@/lib/account/paths";
 import { isLearningDestination } from "@/lib/learning/products";
 import { getSupabase } from "@/lib/social/server";
 
-/** Email sign-in links land here. Swap the one-time code for a session, then continue or finish setting up. */
+/** Email links and Google sign-in land here. Swap the one-time code for a session, then continue or finish setting up. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = safeNext(url.searchParams.get("next"));
-  const fail = NextResponse.redirect(
-    new URL(`/sign-in?error=link&next=${encodeURIComponent(next)}`, url.origin),
-  );
   const sb = await getSupabase();
-  if (!sb || !code) return fail;
-
-  const { data, error } = await sb.auth.exchangeCodeForSession(code);
-  if (error || !data.user) return fail;
+  // An email change needs a link from both addresses; the first one carries a message, not a code.
+  if (!code && url.searchParams.get("message") && !url.searchParams.get("error"))
+    return NextResponse.redirect(new URL("/sign-in?notice=email-step", url.origin));
+  const { data, error } = sb && code
+    ? await sb.auth.exchangeCodeForSession(code)
+    : { data: { user: null }, error: null };
+  if (!sb || error || !data.user) {
+    const problem = linkProblem(url.searchParams, error);
+    const back = new URL("/sign-in", url.origin);
+    back.searchParams.set("error", problem);
+    // A failed reset link reopens the reset form, so asking again is one step.
+    if (next === "/account/password") back.searchParams.set("mode", "reset");
+    else back.searchParams.set("next", next);
+    return NextResponse.redirect(back);
+  }
 
   const {data:schoolResult}=await sb.rpc("school_access");
   const school=Array.isArray(schoolResult)?schoolResult[0]:schoolResult;

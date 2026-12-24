@@ -1,9 +1,11 @@
 import Link from "next/link";
 
-import { ArrowRight, Clock3, GraduationCap, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
-import { LIVE_SCENARIOS, liveHref, scenarioMinutes } from "@/lib/illum-world/live";
+import { HoursGrid } from "@/components/site/hours-grid";
+import { RoleLogo } from "@/components/world/role-logo";
+import { LIVE_SCENARIOS, scenarioMinutes } from "@/lib/illum-world/live";
 import { pathwayHours, PATHWAYS } from "@/lib/illum-world/pathways";
 import { roleContract } from "@/lib/illum-world/role-contracts";
 
@@ -13,43 +15,49 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pathways" },
 };
 
-const frame = "rounded-3xl border-2 border-[#1d1a4a] bg-white p-6 shadow-[4px_4px_0_#1d1a4a] dark:border-violet-300 dark:bg-[#201b49]";
+const WHATS_IN = [
+  ["Every week", "A lesson, marked practice, a free course from a provider such as The Open University or Harvard, and a project."],
+  ["At the end", "A capstone of your own and a live simulation of a working day in the role."],
+  ["To pass", "Every module, the simulation and a minimum number of weeks. It can’t be rushed, which is what makes it worth showing."],
+];
 
 export default function PathwaysPage() {
-  return <main className="mx-auto max-w-6xl px-5 py-12 text-[#1d1a4a] dark:text-white">
-    <header className="max-w-3xl">
-      <p className="text-sm font-black uppercase tracking-widest text-[#5141b5] dark:text-violet-300">IllumWorld learning</p>
-      <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-6xl">Try a job in 30 minutes. Learn it properly in 8 weeks.</h1>
-      <p className="mt-5 text-lg leading-8">There are two sizes of course. A <strong>live simulation</strong> lets you experience a working day. A <strong>career pathway</strong> teaches the skills over several weeks, with lessons, practice, projects and the simulation as your final test.</p>
+  return <div className="site-page">
+    <header className="site-wrap grid gap-5 pt-12 pb-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14 lg:pt-16">
+      <h1 className="site-h1-sm">Learn a job properly, a week at a time</h1>
+      <div className="self-end">
+        <p className="site-lead">Career pathways teach the skills behind a role over 8 to 10 weeks. Free, from beginner level, at about 5 hours a week.</p>
+        <Link href="#simulations" className="site-link mt-2">Only have 30 minutes? Try a live simulation</Link>
+      </div>
     </header>
 
-    <section className="mt-10 grid gap-5 md:grid-cols-2" aria-label="Course sizes">
-      <div className={frame}><Zap className="size-7 text-amber-500" aria-hidden /><h2 className="mt-3 text-2xl font-black">Small course job: live simulation</h2>
-        <ul className="mt-3 space-y-1.5"><li>About 25–35 minutes</li><li>A simulated working day with your manager and team</li><li>Real material, decisions and a written deliverable</li><li>Certificate of completion</li></ul>
-        <p className="mt-3 text-sm">Best for: finding out whether you’d enjoy the job.</p></div>
-      <div className={frame}><GraduationCap className="size-7 text-[#5141b5]" aria-hidden /><h2 className="mt-3 text-2xl font-black">Big course job: career pathway</h2>
-        <ul className="mt-3 space-y-1.5"><li>6–10 weeks at about 5 hours a week</li><li>Weekly lessons, marked practice and free courses from The Open University, Harvard and others</li><li>A project every week and a capstone of your own</li><li>Career Pathway certificate: modules can’t be rushed, and you need a minimum number of weeks</li></ul>
-        <p className="mt-3 text-sm">Best for: building skills you can show an employer, college or university.</p></div>
+    <section className="site-wrap" aria-label="Career pathways">
+      <ul>{PATHWAYS.map((p) => <li key={p.id} className="border-t-2 border-[var(--site-rule)] py-10 lg:py-14">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
+          <div>
+            <div className="flex items-start gap-5"><RoleLogo roleId={p.role} /><div><h2 className="text-3xl leading-tight sm:text-4xl">{p.title}</h2><p className="site-soft mt-1">{p.level.replace(" · ", ", ")}</p></div></div>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed">{p.summary}</p>
+            <Link href={`/pathways/${p.id}`} className="site-btn mt-6">See the {p.weeks}-week programme <ArrowRight className="size-4" aria-hidden /></Link>
+          </div>
+          <div className="self-end"><HoursGrid hours={p.modules.map((m) => m.hours)} label={`Study hours by week for ${p.title}: ${p.modules.map((m) => `week ${m.week}, ${m.hours} hours`).join("; ")}`} /><p className="mt-2 text-sm"><span className="font-bold">About {pathwayHours(p)} hours over {p.weeks} weeks.</span> Each block is an hour.</p></div>
+        </div>
+      </li>)}</ul>
     </section>
 
-    <section className="mt-14" aria-labelledby="big-title">
-      <h2 id="big-title" className="text-3xl font-black">Career pathways</h2>
-      <ul className="mt-5 grid gap-5 md:grid-cols-2">{PATHWAYS.map(p => <li key={p.id}><Link href={`/pathways/${p.id}`} className={`${frame} group flex h-full flex-col`}>
-        <p className="text-sm font-bold text-[#5141b5] dark:text-violet-300">{p.level}</p>
-        <h3 className="mt-1 text-2xl font-black">{p.title}</h3>
-        <p className="mt-2 flex-1 leading-7">{p.summary}</p>
-        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold"><span className="inline-flex items-center gap-1"><Clock3 className="size-4" aria-hidden />{p.weeks} weeks · {p.hoursPerWeek}</span><span>About {pathwayHours(p)} hours</span><span>{p.modules.length} modules</span></p>
-        <span className="mt-4 inline-flex items-center gap-2 font-bold text-[#5141b5] dark:text-violet-300">See the full programme <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
-      </Link></li>)}</ul>
-      <p className="mt-4 text-sm">More pathways are being written. Each one is built around a live simulation and researched free courses.</p>
+    <section className="bg-[#1d1a4a] text-white dark:bg-[#121036]" aria-labelledby="inside-title">
+      <div className="site-wrap py-16 lg:py-20">
+        <h2 id="inside-title" className="site-h2 max-w-2xl">What’s in a pathway</h2>
+        <dl className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">{WHATS_IN.map(([k, v]) => <div key={k} className="border-t-4 border-[#ffd23f] pt-4"><dt className="site-h3">{k}</dt><dd className="mt-2 leading-relaxed text-white/85">{v}</dd></div>)}</dl>
+      </div>
     </section>
 
-    <section className="mt-14" aria-labelledby="small-title">
-      <h2 id="small-title" className="text-3xl font-black">Live simulations</h2>
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{LIVE_SCENARIOS.map(s => { const c = roleContract(s.role); return c && <li key={s.role}><Link href={liveHref(s.role)} className={`${frame} block h-full p-5`}>
-        <h3 className="text-lg font-black">{c.title}</h3><p className="mt-1 text-sm">{c.workplace}</p><p className="mt-3 text-sm font-bold">About {scenarioMinutes(s)} minutes</p>
+    <section id="simulations" className="site-wrap scroll-mt-28 pt-16 lg:pt-20" aria-labelledby="small-title">
+      <h2 id="small-title" className="site-h2">Try the job first</h2>
+      <p className="site-lead mt-4">Each pathway has a live simulation you can do any time. It’s one working day in about half an hour, with its own certificate.</p>
+      <ul className="mt-8 grid gap-x-12 md:grid-cols-2">{LIVE_SCENARIOS.map((s) => { const c = roleContract(s.role); return c && <li key={s.role} className="border-t-2 border-[var(--site-rule)]"><Link href={`/world/contracts/${s.role}`} className="site-row -mx-3 flex min-h-20 items-center gap-4 rounded-xl px-3 py-3">
+        <RoleLogo roleId={s.role} workplace={c.workplace} size="sm" /><span className="min-w-0 flex-1"><h3 className="text-lg font-bold">{c.title}</h3><span className="site-soft text-sm">{c.workplace}, about {scenarioMinutes(s)} minutes</span></span><ArrowRight className="site-go size-5 shrink-0" aria-hidden />
       </Link></li>; })}</ul>
-      <Link href="/world/contracts" className="mt-5 inline-flex min-h-11 items-center gap-2 font-bold underline">See all simulations <ArrowRight className="size-4" aria-hidden /></Link>
+      <Link href="/world/contracts" className="site-link mt-4">See every role you can try</Link>
     </section>
-  </main>;
+  </div>;
 }

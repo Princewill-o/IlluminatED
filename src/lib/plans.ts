@@ -1,7 +1,7 @@
 /**
  * One description of what each plan costs and what it unlocks, used by the
  * homepage, /pricing and the upgrade prompts. Paid prices must match the Stripe
- * prices checked at checkout (src/lib/premium-actions.ts). Only list what the
+ * prices checked at checkout (src/lib/stripe-catalogue.json). Only list what the
  * code actually unlocks today; anything planned goes in PLAN_ROADMAP.
  */
 export type PlanId = "free" | "plus" | "plus_experience" | "schools";
@@ -32,27 +32,25 @@ export const PLANS: Plan[] = [
     note: "No card needed",
     includes: [
       "Workplace simulations in every IllumWorld district",
-      "Completion certificates for the simulations you finish",
-      "Career guides, jobs and apprenticeship routes",
+      "Career pathways with lessons and marked projects",
+      "Certificates for the simulations and pathways you finish",
+      "Career guides and apprenticeship routes",
       "The 3D world: explore the districts and customise your look",
       "Season Pass free track",
-      "Ask Tiggy: 15 messages to try it",
     ],
   },
   {
     id: "plus",
     name: "Plus",
-    forWho: "Students revising for exams",
-    promise: "A study helper whenever you're stuck.",
+    forWho: "Students who love IllumWorld",
+    promise: "More to do in IllumWorld. Learning and certificates stay free.",
     monthly: "£5.99",
     yearly: "£59.90",
     note: "or £59.90 a year (2 months free). Cancel any time.",
     includes: [
-      "Ask Tiggy up to 200 messages a day",
-      "Full worked solutions and longer explanations",
-      "A stronger AI model that remembers more of your chat",
       "No adverts in the game",
-      "Season Pass premium track and exotic companions",
+      "Season Pass premium track",
+      "Exotic companions",
       "Build your own player world for friends",
     ],
   },
@@ -60,14 +58,14 @@ export const PLANS: Plan[] = [
     id: "plus_experience",
     name: "Plus+ Experience",
     forWho: "Students thinking about careers",
-    promise: "Everything in Plus, plus practice at the world of work.",
+    promise: "Everything in Plus, with more jobs to practise.",
     monthly: "£12.99",
     yearly: "£129.90",
     note: "7-day free trial, then £12.99 a month or £129.90 a year.",
     includes: [
       "Everything in Plus",
-      "Simulated interviews and work shifts in the Career District",
-      "Completion records for eligible activities",
+      "Practice interviews and work shifts at the city’s companies",
+      "Professional roles in the city: doctor, nurse, police officer, firefighter, builder and teacher",
     ],
   },
   {

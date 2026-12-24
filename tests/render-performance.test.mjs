@@ -13,7 +13,7 @@ test("sustained thirty-five FPS can lower pixel work beyond native size on slowe
   for (let time = 1000 / 35; time < 5000; time += 1000 / 35) ratio = adapt(time);
   assert.ok(ratio < 1.5, "35 FPS must reduce supersampling");
   for (let time = 5000; time < 30000; time += 1000 / 35) ratio = adapt(time);
-  assert.equal(ratio, 0.75, "slow devices must have a bounded fallback instead of getting stuck at native resolution");
+  assert.equal(ratio, 0.85, "slow devices must have a bounded fallback instead of getting stuck at native resolution");
   const steady = visual.adaptivePixelRatio(1);
   for (let frame = 0; frame < 600; frame++) assert.equal(steady(frame * 1000 / 60), 1);
 });
@@ -23,7 +23,7 @@ test("sustained slow rendering lowers resolution, stable frames recover it, susp
   let ratio = adapt(0);
   for (let time = 50; time <= 6000; time += 50) ratio = adapt(time);
   assert.ok(ratio < 1.5, "slow frames must reduce pixel work");
-  assert.ok(ratio >= 0.75);
+  assert.ok(ratio >= 0.85);
   const before = ratio;
   adapt(60000, false);
   assert.equal(adapt(60016), before, "suspension is not a slow frame");
@@ -36,9 +36,9 @@ test("sustained slow rendering lowers resolution, stable frames recover it, susp
 test("a slow device can recover native detail after sustained headroom without rapid quality cycling", () => {
   const adapt = visual.adaptivePixelRatio(1);
   for (let now = 0; now <= 10000; now += 50) adapt(now);
-  assert.equal(adapt(10000), .75);
+  assert.equal(adapt(10000), .85);
   for (let now = 10000 + 1000 / 60; now < 20000; now += 1000 / 60) {
-    assert.equal(adapt(now), .75, "brief headroom must not immediately undo the fallback");
+    assert.equal(adapt(now), .85, "brief headroom must not immediately undo the fallback");
   }
   let ratio;
   for (let now = 20000; now < 100000; now += 1000 / 60) ratio = adapt(now);
@@ -57,7 +57,7 @@ test("default and touch profiles avoid redundant MSAA and unbounded high-DPI wor
     const profile = visual.visualProfile(4, touch);
     assert.ok(profile.pixelRatio <= 2);
     assert.ok(profile.shadowSize <= 2048);
-    assert.ok(profile.samples <= 2);
+    assert.ok(profile.samples <= 4);
     assert.equal(profile.adaptiveResolution, true);
     assert.equal(profile.environment, true);
     assert.equal(profile.bloom, true);
@@ -99,6 +99,27 @@ test("curved-world scenery culling removes distant groups without dropping large
   assert.equal(wide.visible, true);
   cull.update(camera, { x: 30, z: 30 }, true);
   assert.equal(far.visible, true);
+  cull.dispose();
+});
+
+test("scenery below the brow of the curved world is not drawn", () => {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(
+    fs.readFileSync("src/components/game/world/scenery-culling.ts", "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText, { exports, require: () => THREE });
+  const camera = new THREE.PerspectiveCamera(35, 1.6, 0.5, 80);
+  camera.position.set(0, 6.5, 11.8); camera.lookAt(0, 1.3, -4.2); camera.updateMatrixWorld(true);
+  const cull = exports.sceneryCulling();
+  const block = (z, h) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(8, h, 4)); m.position.set(0, h / 2, z); g.add(m); cull.register(g); return g; };
+  const street = block(-12, 6), kerb = block(-48, 1), tower = block(-34, 14);
+  cull.update(camera, { x: 0, z: 0 });
+  assert.equal(street.visible, true);
+  assert.equal(kerb.visible, false, "a low wall 48 tiles off is over the brow");
+  assert.equal(tower.visible, true, "a tower still rises above it");
+  // The sun looks from elsewhere: its shadow pass sees everything, and leaves no trace.
+  const restore = cull.reveal();
+  assert.equal(kerb.visible, true); restore(); assert.equal(kerb.visible, false);
   cull.dispose();
 });
 

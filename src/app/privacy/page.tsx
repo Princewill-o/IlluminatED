@@ -53,13 +53,10 @@ export default function PrivacyPage() {
             account yourself in settings, at any time.
           </li>
           <li>
-            If you're under 18 and ask for a paid tutor, we ask a parent or
-            guardian to agree first.
+            If you're under 18, a parent or carer must approve before you can message an employer.
           </li>
           <li>
-            When you use Ask Tiggy, your messages go to an AI model provider to
-            get an answer. We don't keep them: we only count how many you've
-            sent today.
+            When you chat with an AI resident in the city, your messages go to an AI model provider to get a reply. We don't keep them: we only count how many you've sent today.
           </li>
         </ul>
       }
@@ -104,8 +101,7 @@ export default function PrivacyPage() {
       <h3>When you use the site</h3>
       <ul>
         <li>
-          <strong>Quiz progress</strong>: which questions you've answered, how
-          many you got right, and your quiz rounds.
+          <strong>Practice, simulation and pathway progress</strong>: the work you submit, how many answers you got right and the certificates you earn.
         </li>
         <li>
           <strong>Study and career choices</strong>: signed-in syllabus
@@ -121,22 +117,15 @@ export default function PrivacyPage() {
           Requests are visible only to the two people involved.
         </li>
         <li>
-          <strong>Tutoring</strong>: your tutor requests (subject, topic, the
-          kind of help, how fast you need it, details and availability you
-          type), the price, and messages between you and your tutor. If you're
-          under 18, we also store{" "}
-          <strong>a parent or guardian's email address</strong> so we can ask
-          for their agreement.
+          <strong>Past tutoring requests</strong>: we no longer offer tutoring. If you used it, we still hold your request, its messages, the price and any parent or guardian email you gave.
         </li>
         <li>
-          <strong>Ask Tiggy</strong>: we <strong>don't store</strong> what you
-          type to Tiggy or its replies on our servers. We keep only{" "}
-          <strong>how many messages you've sent today</strong> (for the daily
-          limit). If a message suggests you or someone else may be at risk, we
-          also record a <strong>safeguarding flag</strong>: just a category
-          (such as "self-harm" or "abuse") and the time, linked to your account,
-          never the message itself. Your current conversation is kept only in
-          your browser tab (see our <Link href="/cookies">cookies page</Link>).
+          <strong>AI chat with city residents</strong>: we{" "}
+          <strong>don't store</strong> what you type or the replies on our
+          servers. We keep only <strong>how many messages you've sent today</strong>{" "}
+          (for the daily limit). If you used our retired Ask Tiggy helper, we may
+          still hold a <strong>safeguarding flag</strong>: a category and the
+          time, never the message itself.
         </li>
         <li>
           <strong>Premium</strong>: if you subscribe, we store your plan, its
@@ -184,15 +173,14 @@ export default function PrivacyPage() {
         <tbody>
           <tr>
             <td>
-              Run your account, save your quiz progress, show your dashboard and
-              suggest what to revise next
+              Run your account, save your progress, issue certificates, show your dashboard and suggest what to do next
             </td>
             <td>
               <strong>Contract</strong>: it's the service you signed up for
             </td>
           </tr>
           <tr>
-            <td>Run the forum and match you with a tutor when you ask</td>
+            <td>Run the forum</td>
             <td>
               <strong>Contract</strong>
             </td>
@@ -210,8 +198,7 @@ export default function PrivacyPage() {
           </tr>
           <tr>
             <td>
-              Answer your questions with Ask Tiggy, count your daily messages
-              and run Premium subscriptions
+              Run AI chat in the city, count your daily messages and run Premium subscriptions
             </td>
             <td>
               <strong>Contract</strong>
@@ -219,8 +206,7 @@ export default function PrivacyPage() {
           </tr>
           <tr>
             <td>
-              Record Ask Tiggy safeguarding flags so moderators can check if
-              someone may need help
+              Keep existing safeguarding flags so moderators can check if someone may need help
             </td>
             <td>
               <strong>Legitimate interests</strong> and safeguarding (see below)
@@ -233,10 +219,10 @@ export default function PrivacyPage() {
             </td>
           </tr>
           <tr>
-            <td>Paid tutoring for learners under 18</td>
+            <td>Messages between employers and learners under 18</td>
             <td>
-              <strong>Consent</strong> from a parent or guardian, as well as
-              contract. A parent or guardian can withdraw consent at any time
+              <strong>Consent</strong> from a parent or carer, who can withdraw it
+              at any time
             </td>
           </tr>
           <tr>
@@ -255,9 +241,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         We don't make any decisions about you by computer alone that have legal
-        or similarly serious effects. Ask Tiggy's safeguarding check only shows
-        you where to get help and lets a moderator know; a person decides
-        whether anything else needs to happen.
+        or similarly serious effects. The safeguarding check in AI chat only shows you where to get help.
       </p>
 
       <h2 id="children">Children and young people</h2>
@@ -281,8 +265,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>No behavioural profiling for adverts.</strong> Contextual event adverts can appear in game screens. The only
-          personalisation is suggesting topics to revise, based on your own quiz
-          answers. That's the main point of the dashboard, and it's never used
+          personalisation is suggesting what to do next, based on your own progress. That's the main point of the dashboard, and it's never used
           for anything else.
         </li>
         <li>
@@ -296,18 +279,15 @@ export default function PrivacyPage() {
           <strong>No geolocation.</strong> We don't track where you are.
         </li>
         <li>
-          <strong>No contact details on the forum or in tutor messages.</strong>{" "}
+          <strong>No contact details on the forum.</strong>{" "}
           Emails and phone numbers are blocked automatically, so all contact
           stays on the platform.
         </li>
         <li>
-          <strong>Parents and guardians</strong> are asked to agree before an
-          under-18 gets paid tutoring, and should pay for or agree to Premium.
+          <strong>Parents and guardians</strong> are asked to agree before an under-18 messages an employer, and should pay for or agree to Premium.
         </li>
         <li>
-          <strong>Ask Tiggy is clearly an AI.</strong> It never asks for
-          personal details, and messages with email addresses, phone numbers or
-          postcodes aren't sent to it.
+          <strong>AI residents are game characters.</strong> They are told never to ask for personal details, and messages we detect as containing contact details aren't sent to the model.
         </li>
       </ul>
 
@@ -383,34 +363,31 @@ export default function PrivacyPage() {
           <tr>
             <td>Stripe (only if card payments are switched on)</td>
             <td>
-              Taking payments for tutoring and Premium subscriptions, and the
+              Taking payments for Premium subscriptions, and the
               page where you manage your subscription. We never see your card
               number
             </td>
             <td>UK, EU and US, with approved safeguards</td>
           </tr>
           <tr>
-            <td>Hugging Face (only when Ask Tiggy is switched on)</td>
+            <td>Hugging Face (only when AI chat is switched on)</td>
             <td>
-              Sending your Ask Tiggy messages to an AI model provider it works
-              with, to generate Tiggy's replies. Along with the conversation we
-              send your stage, year group, age range and subjects, so answers
-              fit your course, but never your email, username or account ID. We
-              don't store the messages ourselves
+              Sending your chat with a city resident to an AI model provider it works with, to generate the reply. We send the recent conversation, but never your email, username or account ID. We don't store the messages ourselves
             </td>
             <td>US and EU, with approved safeguards</td>
           </tr>
           <tr>
             <td>Resend (only if we switch on email notifications)</td>
-            <td>Sending emails, such as sign-in links and tutoring updates</td>
+            <td>
+              Sending emails, such as account links, a welcome, certificates and
+              payment receipts. We send your email address and the message
+            </td>
             <td>With approved safeguards</td>
           </tr>
         </tbody>
       </table>
       <p>
-        Tutors see what you write in a tutor request and your messages with
-        them, but not your email address. Moderators can see reports, hidden
-        posts and tutoring messages when they need to keep people safe.
+        Moderators can see reports, hidden posts and messages between employers and under-18s when they need to keep people safe.
       </p>
       <h3>Public information services</h3>
       <p>
@@ -421,9 +398,7 @@ export default function PrivacyPage() {
         guidance), <strong>Skills England</strong> (apprenticeships) and{" "}
         <strong>Gutendex</strong> (free set texts from Project Gutenberg). We
         send them only the words you search for, through our own server, so they
-        don't receive your IP address or anything that identifies you. When Ask
-        Tiggy looks up official guidance on GOV.UK, our server sends a fixed
-        topic name (such as "student finance"), never your message. If our
+        don't receive your IP address or anything that identifies you. If our
         server can't reach them, your browser may ask them directly, and they'll
         see your IP address as with any website.
       </p>
@@ -454,7 +429,7 @@ export default function PrivacyPage() {
         </thead>
         <tbody>
           <tr>
-            <td>Your account, learner details and quiz progress</td>
+            <td>Your account, learner details, progress and certificates</td>
             <td>Until you delete your account</td>
           </tr>
           <tr>
@@ -483,25 +458,22 @@ export default function PrivacyPage() {
             </td>
           </tr>
           <tr>
-            <td>Tutoring requests, messages and guardian emails</td>
+            <td>Past tutoring requests, messages and guardian emails</td>
             <td>
               Until you delete your account. If you paid, the payment records
               are kept for 6 years, because tax law requires it
             </td>
           </tr>
           <tr>
-            <td>Ask Tiggy messages</td>
-            <td>
-              Not stored by us. Your browser tab keeps the current conversation
-              until you close it or start a new chat
-            </td>
+            <td>AI chat messages</td>
+            <td>Not stored by us</td>
           </tr>
           <tr>
-            <td>Ask Tiggy daily message counts</td>
+            <td>AI chat daily message counts</td>
             <td>About a week, and deleted with your account</td>
           </tr>
           <tr>
-            <td>Ask Tiggy safeguarding flags</td>
+            <td>Existing safeguarding flags</td>
             <td>
               12 months, then deleted automatically. If your account is deleted,
               the flag is no longer linked to you
@@ -551,8 +523,7 @@ export default function PrivacyPage() {
           format, such as a spreadsheet file.
         </li>
         <li>
-          <strong>Withdraw consent</strong>: a parent or guardian can withdraw
-          consent for tutoring at any time.
+          <strong>Withdraw consent</strong>: a parent or guardian can withdraw consent for employer messages at any time.
         </li>
       </ul>
       <p>

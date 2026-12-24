@@ -29,7 +29,7 @@ export function PageHeader({
       >
         <div>
           {crumbs && <Crumbs items={crumbs} />}
-          <h1 className="max-w-3xl text-4xl tracking-tight text-balance md:text-5xl">
+          <h1 className="site-h1-sm max-w-4xl">
             {title}
           </h1>
           {intro && (
@@ -182,7 +182,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "text-muted-foreground inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
+        "text-muted-foreground inline-flex items-center rounded-md border px-2 py-0.5 text-sm font-medium",
         className,
       )}
     >
@@ -229,13 +229,13 @@ export function SourceLine({
   return (
     <p
       className={cn(
-        "text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs",
+        "text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm",
         className,
       )}
     >
       {items.map((i, n) =>
         i.href ? (
-          <ExternalLink key={n} href={i.href} className="text-xs">
+          <ExternalLink key={n} href={i.href} className="text-sm">
             {i.label}
           </ExternalLink>
         ) : (

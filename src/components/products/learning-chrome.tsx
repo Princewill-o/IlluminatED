@@ -17,18 +17,16 @@ import { useSignedIn } from "@/lib/use-signed-in";
 
 const WORLD: Navbar1Group = { label: "IllumWorld", items: [
   { title: "Enter IllumWorld", href: "/games/world?map=city", description: "Create your character and explore the city" },
-  { title: "Career pathways", href: "/pathways", description: "8-week programmes with lessons, projects and a certificate" },
+  { title: "Career pathways", href: "/pathways", description: "8 to 10 weeks of lessons, projects and a certificate" },
   { title: "Virtual work experience", href: "/world/contracts", description: "Live simulations and short workplace scenarios" },
-  { title: "Industry districts", href: "/#districts", description: "Technology, finance, healthcare, law and more" },
-  { title: "Certificates", href: "/world/contracts#certificates", description: "Keep a record of the simulations you complete" },
-  { title: "My Work", href: "/world/my-work", description: "Projects, feedback and certificates" },
+  { title: "Industry districts", href: "/#districts", description: "Technology, finance, healthcare and more" },
+  { title: "Employers", href: "/world/employers", description: "Browse simulations by company" },
+  { title: "My Work", href: "/world/my-work", description: "Your projects, feedback and certificates" },
 ] };
 const CAREERS: Navbar1Group = { label: "Careers", items: [
   { title: "Explore careers", href: "/careers", description: "Careers, apprenticeships and T Levels" },
-  { title: "Jobs & routes", href: "/jobs", description: "Work and university routes matched to your interests" },
-  { title: "Employers", href: "/companies", description: "Browse companies and their workplaces" },
+  { title: "Verify a certificate", href: "/verify", description: "Check a record number" },
   { title: "Your next steps", href: "/next-steps", description: "Plan what comes after school or college" },
-  { title: "Ask Tiggy", href: "/tiggy", description: "Your AI guide for questions along the way" },
 ] };
 const SCHOOLS: Navbar1Group = { label: "Schools", items: [
   { title: "For schools & universities", href: "/schools", description: "Career education, pilots and support" },
@@ -39,6 +37,7 @@ const SCHOOLS: Navbar1Group = { label: "Schools", items: [
 ] };
 const EMPLOYERS: Navbar1Group = { label: "Employers", items: [
   { title: "For employers", href: "/employers", description: "Reach future talent inside IllumWorld" },
+  { title: "Employer profiles", href: "/world/employers", description: "Companies in IllumWorld simulations" },
   { title: "Join as an employer", href: "/employers/join", description: "Verify with your work email" },
   { title: "Employer office", href: "/employers/office", description: "Your virtual office, advice and office hours" },
 ] };
@@ -97,29 +96,45 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
     logo={product ? <><span className="hidden min-[480px]:inline-flex"><ProductBrand product={product.id} /></span><span className="min-[480px]:hidden"><ProductBrand product={product.id} compact /></span></> : <Logo wordmarkClassName="max-[480px]:hidden" />}
     groups={groups}
     actions={<>{subject && <div className="hidden md:block"><ProductSwitcher initialProduct={subject.id} compact align="right" /></div>}<ThemeToggle className="size-11 rounded-full" /></>}
-    cta={signedIn === false ? <div className="flex items-center gap-2"><Link prefetch={false} href="/sign-in" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href="/sign-in?mode=sign-up" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton className="min-h-11 rounded-full px-4" />}
+    cta={signedIn !== true ? <div className="flex items-center gap-2"><Link prefetch={false} href="/sign-in" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href="/sign-in?mode=sign-up" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton className="min-h-11 rounded-full px-4" />}
     mobileCta={<div className="space-y-4"><Link href="/dashboard" className="flex min-h-11 items-center justify-center rounded-full border font-semibold">My dashboard</Link><AccountButton className="min-h-12 w-full justify-center rounded-full text-base" /></div>}
   />;
 }
 
 const FOOTER_GROUPS = [
   {label:"IllumWorld",items:[{href:"/games/world?map=city",title:"Enter IllumWorld"},{href:"/pathways",title:"Career pathways"},{href:"/world/contracts",title:"Virtual work experience"},{href:"/#districts",title:"Industry districts"},{href:"/world/my-work",title:"My Work & certificates"},{href:"/verify",title:"Verify a certificate"},{href:"/dashboard",title:"My dashboard"}]},
-  {label:"Careers",items:[{href:"/careers",title:"Explore careers"},{href:"/jobs",title:"Jobs & routes"},{href:"/companies",title:"Employers"},{href:"/next-steps",title:"Your next steps"},{href:"/tiggy",title:"Ask Tiggy"}]},
-  {label:"Organisations",items:[{href:"/schools",title:"Schools & universities"},{href:"/book",title:"Request a demo"},{href:"/school",title:"School dashboard"},{href:"/employers",title:"Employers"},{href:"/pricing",title:"Plans & pricing"}]},
+  {label:"Careers",items:[{href:"/world/employers",title:"Browse employers"},{href:"/careers",title:"Explore careers"},{href:"/next-steps",title:"Your next steps"}]},
+  {label:"Organisations",items:[{href:"/schools",title:"Schools & universities"},{href:"/book",title:"Request a demo"},{href:"/school",title:"School dashboard"},{href:"/employers",title:"For employers"},{href:"/pricing",title:"Plans & pricing"}]},
   {label:"Get to know us",items:[{href:"/about",title:"About IlluminatED"},{href:"/creators",title:"Creators"},{href:"/faq",title:"FAQ"},{href:"/safeguarding",title:"Safeguarding"},{href:"/your-data",title:"Your data"},{href:"/accessibility",title:"Accessibility"}]},
 ];
 /** Academic products are paused for a future independent launch; existing links keep working. */
-const MORE_PRODUCTS = [...PRODUCTS.filter(p=>p.id!=="world").map(p=>({href:p.path,title:p.name})),{href:"/curriculum",title:"IllumED Slides"},{href:"/learn",title:"Revision library"}];
+const MORE_PRODUCTS = [...PRODUCTS.filter(p=>p.id!=="world").map(p=>({href:p.path,title:p.name})),{href:"/curriculum",title:"IllumED Slides"},{href:"/learn",title:"Lesson library"}];
 
 export function LearningFooter() {
   const hub = useUmbrellaHref();
-  return <footer className="mt-20 border-t border-border bg-background text-foreground">
-    <div className="mx-auto grid max-w-7xl gap-12 px-5 py-12 sm:px-6 lg:grid-cols-[1fr_2.4fr] lg:py-16">
-      <div><Link href={hub} aria-label="IlluminatED home" className="inline-flex min-h-11 items-center rounded-xl"><Logo /></Link><p className="mt-5 max-w-xs text-lg font-semibold tracking-tight">Experience your future before you choose it.</p><p className="mt-3 max-w-xs text-sm leading-7 text-muted-foreground">IllumWorld by IlluminatED: virtual workplaces, career simulations and real opportunities in one interactive world.</p><Link href="/games/world?map=city" className="mt-5 inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold hover:bg-muted">Enter IllumWorld →</Link><div className="mt-8"><h2 className="text-xs font-semibold text-muted-foreground">More from IlluminatED</h2><ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{MORE_PRODUCTS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className="inline-flex min-h-8 items-center text-xs text-muted-foreground hover:text-foreground hover:underline underline-offset-4">{item.title}</Link></li>)}</ul></div></div>
-      <nav aria-label="Site footer" className="grid grid-cols-2 gap-x-7 gap-y-10 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-        {FOOTER_GROUPS.map(group=><div key={group.label}><h2 className="text-sm font-semibold">{group.label}</h2><ul className="mt-4 space-y-2">{group.items.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className="inline-flex min-h-8 items-center text-sm leading-6 text-muted-foreground hover:text-foreground hover:underline underline-offset-4">{item.title}</Link></li>)}</ul></div>)}
+  const quiet = "inline-flex min-h-11 items-center text-white/80 underline-offset-4 hover:text-white hover:underline";
+  return <footer className="relative mt-40 bg-[#1d1a4a] text-white [--ring:#ffd23f] dark:bg-[#08072a]">
+    {/* The city at the end of the day. Decorative. */}
+    <svg aria-hidden viewBox="0 0 1440 90" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-[calc(100%-1px)] block h-[72px] w-full text-[#1d1a4a] dark:text-[#08072a]">
+      <path fill="currentColor" d="M0 90V52h70V34h54v18h40V22h18V10h10v12h34v38h62V44h88v16h30V28h60v32h84V40l34-18 34 18v20h70V46h44V16h50v44h66V36h96v24h40V24h20V8h8v16h40v36h74V48h92v12h42V30h64v30h58V42h60V20h46v40h72V50h64v40z" />
+      <g fill="#ffd23f">{[84,98,186,204,348,372,428,446,646,662,700,790,822,916,934,1080,1100,1212,1232,1330].map((x,i)=><rect key={x} x={x} y={i%2?74:64} width="6" height="8" />)}</g>
+    </svg>
+    <div className="site-wrap grid gap-12 pt-12 pb-14 lg:grid-cols-[1fr_2fr] lg:gap-16">
+      <div>
+        <Link href={hub} aria-label="IlluminatED home" className="dark inline-flex min-h-11 items-center rounded-xl"><Logo /></Link>
+        <p className="site-display mt-6 max-w-xs text-2xl leading-tight font-bold [font-family:var(--font-archivo)]">Experience your future before you choose it.</p>
+        <Link href="/games/world?map=city" className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#ffd23f] px-5 font-bold text-[#1d1a4a] hover:bg-[#ffdc6b]">Enter IllumWorld</Link>
+      </div>
+      <nav aria-label="Site footer" className="grid grid-cols-2 gap-x-7 gap-y-9 md:grid-cols-4">
+        {FOOTER_GROUPS.map(group=><div key={group.label}><h2 className="font-bold">{group.label}</h2><ul className="mt-2 text-[0.9375rem]">{group.items.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></div>)}
       </nav>
     </div>
-    <div className="border-t border-border"><div className="mx-auto max-w-7xl px-5 py-7 sm:px-6"><nav aria-label="Legal"><ul className="flex flex-wrap gap-x-6 gap-y-2">{LEGAL_LINKS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className="inline-flex min-h-8 items-center text-xs font-medium text-muted-foreground hover:text-foreground">{item.title}</Link></li>)}</ul></nav><p className="mt-5 max-w-4xl text-xs leading-6 text-muted-foreground">© {new Date().getFullYear()} IlluminatED. Workplace simulations are educational. Completion certificates record learning activity and are not employment or a regulated qualification.</p></div></div>
+    <div className="border-t border-white/20"><div className="site-wrap py-7 text-sm">
+      <div className="flex flex-wrap justify-between gap-x-10 gap-y-1">
+        <nav aria-label="Legal"><ul className="flex flex-wrap gap-x-6">{LEGAL_LINKS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></nav>
+        <nav aria-label="School products"><ul className="flex flex-wrap gap-x-6">{MORE_PRODUCTS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></nav>
+      </div>
+      <p className="mt-4 max-w-4xl leading-6 text-white/75">© {new Date().getFullYear()} IlluminatED. Workplace simulations are educational. Completion certificates record learning activity and are not employment or a regulated qualification.</p>
+    </div></div>
   </footer>;
 }

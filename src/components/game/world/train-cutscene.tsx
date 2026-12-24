@@ -275,6 +275,8 @@ export function TrainCutscene({ to, line, avatar, onArrive, onStudy }: { to: str
       scene.traverse(object=>{const mesh=object as THREE.Mesh;if(mesh.geometry)geometries.add(mesh.geometry);for(const material of Array.isArray(mesh.material)?mesh.material:mesh.material?[mesh.material]:[]){materials.add(material);for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value);}});
       geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
       renderer.dispose();
+      // A shader still compiling must not be checked against a context that has gone.
+      renderer.debug.checkShaderErrors = false;
       renderer.forceContextLoss();
       el.removeChild(renderer.domElement);
     };

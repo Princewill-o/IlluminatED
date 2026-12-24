@@ -16,7 +16,7 @@ The former repair-trainee activity is no longer promoted on these public entry p
 
 The Maths, Science and English pages offer a year selector, short original practice and links into the existing lesson catalogue. English has Language and Literature views of the same feed. Science separates Combined Science, Biology, Chemistry and Physics at GCSE. Each subject is accessible independently of the game.
 
-Screenshots from the playable game are served from `/landing/world-current-square.jpg` and `/landing/world-current-workplace.jpg`.
+Screenshots from the playable game are served from `/landing/city-square.webp` and `/landing/city-hospital.webp`.
 
 Run the focused checks with `node --test tests/world-game-identity.test.mjs tests/role-contracts.test.mjs tests/secondary-subjects.test.mjs tests/learning-products.test.mjs`.
 

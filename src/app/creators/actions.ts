@@ -45,7 +45,12 @@ export async function submitCreatorVideo(input: { platform: string; url: string;
   ]
     .filter(Boolean)
     .join("\n\n");
-  const emailed = await sendEmail({ to: CREATOR_INBOX, subject: `Creator video: ${username} on ${p.data.platform}`, text: body });
+  // The note stays in the database (creator_submissions): emails never carry what a learner wrote.
+  const emailed = await sendEmail({
+    to: CREATOR_INBOX,
+    subject: `Creator video: ${username} on ${p.data.platform}`,
+    text: `${username} sent a creator video on ${p.data.platform}.${p.data.note ? " They added a note, saved with the submission." : ""}\n\n${p.data.url}`,
+  });
   // If email isn't set up on the server, the page offers a ready-made email instead.
   const mailto = emailed ? null : `mailto:${CREATOR_INBOX}?subject=${encodeURIComponent(`Creator video: ${username}`)}&body=${encodeURIComponent(body)}`;
   return { ok: true as const, mailto };

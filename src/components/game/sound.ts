@@ -1,7 +1,7 @@
 "use client";
 
 /** Tiny synthesised sound effects (no audio files to download). */
-type Cue = "right" | "wrong" | "promote" | "tick" | "fired" | "click" | "chirp" | "step" | "door" | "train";
+type Cue = "right" | "wrong" | "promote" | "tick" | "fired" | "click" | "chirp" | "step" | "door" | "door-open" | "door-close" | "train";
 
 let ctx: AudioContext | null = null;
 const KEY = "arcade-sound";
@@ -87,6 +87,15 @@ export function play(cue: Cue, enabled: boolean) {
       case "door":
         tone(392, 0, 0.12, "sine", 0.04);
         tone(523, 0.1, 0.18, "sine", 0.04);
+        break;
+      case "door-open":
+        // A soft latch, then a short slide.
+        tone(240, 0, 0.04, "triangle", 0.025);
+        for (let i = 0; i < 4; i++) tone(120 + i * 14, 0.05 + i * 0.05, 0.07, "sine", 0.012);
+        break;
+      case "door-close":
+        for (let i = 0; i < 3; i++) tone(150 - i * 14, i * 0.05, 0.07, "sine", 0.011);
+        tone(92, 0.2, 0.1, "triangle", 0.03);
         break;
       case "train":
         // Two-tone chime, then the rumble of the train pulling away.

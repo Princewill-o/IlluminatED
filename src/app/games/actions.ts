@@ -145,28 +145,45 @@ export async function saveAvatar(
   if (!parsed.success) return { ok: false, error: FRIENDLY.invalid_avatar };
   const sb = await getSupabase();
   if (!sb) return { ok: false, error: friendly() };
-  // "Original" dyes are the default: leave them out so outfits save the same way everywhere.
-  // The default build ("body-1") is left out the same way, so older saves and newer ones match.
-  const toSave = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => !String(v).endsWith("-auto") && v !== "body-1"));
+  // Defaults are left out ("Original" dyes, the first build, no cape), so older saves and newer ones
+  // match and a database that hasn't had the newest slots added still accepts the outfit.
+  const toSave: Record<string, string> = Object.fromEntries(Object.entries(parsed.data)
+    .filter(([, v]) => !String(v).endsWith("-auto") && v !== "body-1" && v !== "cape-none")
+    .map(([k, v]) => [k, String(v)]));
   let { error } = await sb.rpc("game_set_avatar", { p_avatar: toSave });
-  // Until the brands migration is applied the database doesn't know the brand
-  // slot: save everything else rather than failing the whole outfit.
-  if (error && "brand" in toSave && /invalid_avatar|not_owned/.test(error.message)) {
-    const { brand: _brand, ...rest } = toSave;
-    void _brand;
-    ({ error } = await sb.rpc("game_set_avatar", { p_avatar: rest }));
+  // Items newer than the database (the site can be deployed first): save everything it does know.
+  if (error && /invalid_avatar|not_owned/.test(error.message)) {
+    const { data: known } = await sb.from("cosmetic_items").select("id").in("id", Object.values(toSave));
+    if (known?.length) {
+      const ids = new Set(known.map((row) => row.id as string)), missing = Object.keys(toSave).filter((slot) => !ids.has(toSave[slot]));
+      if (missing.length) {
+        for (const slot of missing) delete toSave[slot];
+        ({ error } = await sb.rpc("game_set_avatar", { p_avatar: toSave }));
+      }
+    }
   }
-  // Until the body-shapes migration is applied, the database doesn't know the build or the dress:
-  // save the rest of the outfit rather than failing it.
-  if (error && ("body" in toSave || toSave.top === "top-dress") && /invalid_avatar|not_owned/.test(error.message)) {
-    const { body: _body, ...rest } = toSave;
-    void _body;
-    if (rest.top === "top-dress") rest.top = "top-tee";
-    ({ error } = await sb.rpc("game_set_avatar", { p_avatar: rest }));
+  // Slots added by later migrations: if the database refuses them, save the rest of the outfit
+  // rather than failing it all.
+  for (const slot of ["cape", "body", "brand"]) {
+    if (!error || !/invalid_avatar|not_owned/.test(error.message)) break;
+    if (!(slot in toSave) && !(slot === "body" && toSave.top === "top-dress")) continue;
+    delete toSave[slot];
+    if (toSave.top === "top-dress") toSave.top = "top-tee";
+    ({ error } = await sb.rpc("game_set_avatar", { p_avatar: toSave }));
   }
   if (error) return { ok: false, error: friendly(error.message) };
   revalidatePath("/games", "layout");
   return { ok: true };
+}
+
+/** What the in-game wardrobe needs: your look, everything you own and your Clout. */
+export async function loadWardrobe() {
+  const { getAccount } = await import("@/lib/account/server");
+  const account = await getAccount();
+  if (!account) return { ok: false as const, error: "Sign in to change your outfit." };
+  const { loadPlayer } = await import("@/lib/game/server");
+  const player = await loadPlayer(account.id);
+  return { ok: true as const, avatar: player.avatar, owned: player.owned, clout: player.clout, ready: player.ready };
 }
 
 export async function createChallenge(

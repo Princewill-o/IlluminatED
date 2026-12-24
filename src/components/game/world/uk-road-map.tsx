@@ -119,7 +119,7 @@ export function UKRoadMap({
         aria-labelledby="uk-atlas-title"
         className="pixel-panel uk-atlas flex h-full max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/25 bg-[#f8f5ee] text-[#152d36] [color-scheme:light] shadow-2xl"
       >
-        <header className="pixel-ribbon flex shrink-0 items-center gap-3 border-b border-[#d9dfd5] px-5 py-4 sm:px-7">
+        <header className="flex shrink-0 items-center gap-3 border-b border-[#d9dfd5] px-5 py-4 sm:px-7">
           <span className="grid size-11 place-items-center rounded-2xl bg-[#1a584c] text-[#e9f4da]">
             <MapPinned size={23} />
           </span>

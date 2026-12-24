@@ -1,0 +1,283 @@
+/* The in-world HUD: one light, rounded kit for every corner. Widgets use these classes; the
+   catch-all at the end brings older widgets that still set their own colours into line. */
+.hud-rail {
+  --hud-ink: #14233b;
+  --hud-soft: #5b6980;
+  --hud-line: rgb(20 35 59 / 0.1);
+  --hud-paper: rgb(255 255 255 / 0.95);
+  --hud-blue: #2457cb;
+  --hud-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 6px 18px rgb(16 28 54 / 0.2);
+  color: var(--hud-ink);
+}
+.hud-card,
+.hud-dock {
+  background: var(--hud-paper);
+  color: var(--hud-ink);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: var(--hud-shadow);
+}
+.hud-dock {
+  padding: 4px;
+}
+.hud-dock:empty {
+  display: none;
+}
+.hud-btn {
+  position: relative;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hud-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+.hud-btn:hover {
+  background: rgb(36 87 203 / 0.1);
+}
+.hud-btn:active {
+  transform: scale(0.95);
+}
+.hud-btn[aria-expanded="true"],
+.hud-btn[aria-pressed="true"] {
+  background: rgb(36 87 203 / 0.14);
+  color: var(--hud-blue);
+}
+.hud-btn--main {
+  background: var(--hud-blue);
+  color: #fff;
+}
+.hud-btn--main:hover {
+  background: #1c48ad;
+}
+.hud-tools .hud-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+}
+@media (pointer: coarse) {
+  .hud-tools .hud-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 639px) {
+  .hud-tools[data-open="false"] {
+    display: none;
+  }
+}
+.hud-rail :is(button, a, summary):focus-visible {
+  outline: 3px solid #ffb703;
+  outline-offset: 2px;
+}
+.hud-pop {
+  position: absolute;
+  z-index: 30;
+  background: #fff;
+  color: var(--hud-ink);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgb(16 28 54 / 0.28);
+  animation: hud-pop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.hud-meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(20 35 59 / 0.12);
+}
+.hud-meter > * {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 500ms ease;
+}
+/* Prompts at the foot of the screen: the one thing to press right now. */
+.hud-prompt {
+  display: inline-flex;
+  min-height: 48px;
+  max-width: min(28rem, 100%);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--hud-ink, #14233b);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(16 28 54 / 0.32);
+}
+.hud-key {
+  display: inline-grid;
+  min-width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--hud-blue, #2457cb);
+  color: #fff;
+  font-size: 13px;
+}
+/* Older widgets: same corner radius, no hard pixel shadows. */
+.hud-item [class*="jelly"]:not(.iphone *) {
+  border-width: 0;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgb(16 28 54 / 0.24);
+}
+.hud-item .pixel-panel {
+  color: var(--hud-ink);
+  background: var(--hud-paper);
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  box-shadow: var(--hud-shadow);
+}
+@keyframes hud-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-pop {
+    animation: none;
+  }
+  .hud-btn,
+  .hud-meter > * {
+    transition: none;
+  }
+}
+
+/* ── Emote wheel ── */
+.emote-wheel {
+  position: absolute;
+  inset: 0;
+  z-index: 100004;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px;
+  background: radial-gradient(circle at 50% 45%, rgb(12 22 44 / 0.5), rgb(12 22 44 / 0.12) 70%);
+  color: #14233b;
+}
+.emote-wheel__dial {
+  position: relative;
+  width: min(400px, 92vw, 58vh);
+  aspect-ratio: 1;
+  flex: none;
+}
+.emote-wheel__slot {
+  position: absolute;
+  display: grid;
+  width: 23.5%;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 28%;
+  background: linear-gradient(#a9ccff, #e4eeff);
+  box-shadow: 0 6px 0 rgb(12 22 44 / 0.28);
+  translate: -50% -50%;
+  transition: scale 120ms cubic-bezier(0.2, 0.9, 0.3, 1.6), background-color 120ms;
+  animation: emote-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.5) backwards;
+}
+.emote-wheel__slot img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.emote-wheel__slot:hover, .emote-wheel__slot:focus-visible { scale: 1.14; z-index: 1; border-color: #ffcf4a; outline: none; }
+.emote-wheel__slot:active { scale: 0.96; }
+.emote-wheel__slot[data-locked] { background: #c9d1df; }
+.emote-wheel__slot[data-locked] img { filter: grayscale(1) brightness(0.8); opacity: 0.55; }
+.emote-wheel__name {
+  position: absolute;
+  right: -8px;
+  bottom: -7px;
+  left: -8px;
+  padding: 2px 2px;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.emote-wheel__key {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 8px;
+  background: #14233b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.emote-wheel__middle {
+  position: absolute;
+  inset: 29%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 8px 28px rgb(12 22 44 / 0.3);
+}
+.emote-wheel__turn { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: #e8eefa; }
+.emote-wheel__turn:hover { background: #d5e1f8; }
+.emote-wheel__say { display: flex; max-width: 540px; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.emote-wheel__say button { min-height: 36px; padding: 0 13px; border-radius: 12px; background: rgb(255 255 255 / 0.94); font-size: 13px; font-weight: 700; }
+.emote-wheel__say button:hover { background: #ffcf4a; }
+@media (max-width: 639px) {
+  .emote-wheel { justify-content: flex-start; padding-top: 72px; }
+  .emote-wheel__say { width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 6px; }
+  .emote-wheel__say button { min-height: 44px; flex: none; }
+}
+@keyframes emote-in { from { opacity: 0; scale: 0.3; left: 50%; top: 50%; } }
+
+/* ── Wardrobe: an app window over the running game ── */
+.wardrobe {
+  position: absolute;
+  inset: 0;
+  z-index: 100011;
+  display: grid;
+  place-items: center;
+  background: rgb(12 22 44 / 0.42);
+  animation: wardrobe-shade 160ms ease-out;
+}
+.wardrobe__window {
+  display: flex;
+  width: min(1120px, 94%);
+  height: min(780px, 92%);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 30px 90px rgb(8 16 34 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.12);
+  animation: wardrobe-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@media (max-width: 767px) {
+  .wardrobe { place-items: end stretch; }
+  .wardrobe__window { width: 100%; height: 94%; border-radius: 22px 22px 0 0; animation-name: wardrobe-up; }
+}
+@keyframes wardrobe-shade { from { opacity: 0; } }
+@keyframes wardrobe-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
+@keyframes wardrobe-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wardrobe, .wardrobe__window, .emote-wheel__slot { animation: none; }
+}

@@ -60,9 +60,8 @@ export function GameMenu({ place, onContinue, onLeave, onSwitch, onEvents, onSav
     <div className="pixel-menu-backdrop absolute inset-0 z-[100012] grid place-items-center p-4" onClick={onContinue}>
       <section role="dialog" aria-modal="true" aria-labelledby="game-menu-title" onClick={(e) => e.stopPropagation()}
         className="pixel-panel pixel-menu flex max-h-[min(92dvh,46rem)] w-full max-w-lg flex-col">
-        <div className="pixel-ribbon text-center text-sm">Game paused</div>
+        <h2 id="game-menu-title" className="pixel-menu-title">Paused</h2>
         <div className="pixel-menu-body flex min-h-0 flex-1 flex-col">
-          <h2 id="game-menu-title" className="sr-only">Pause menu</h2>
           <p className="flex items-center gap-1.5 text-sm font-bold"><MapPin className="size-4 shrink-0" aria-hidden />{place}</p>
           <div role="tablist" aria-label="Pause menu" className="mt-3 grid grid-cols-3 gap-2">
             {([["menu", "Menu", Play], ["learning", "Learning", GraduationCap], ["settings", "Settings", Settings]] as const).map(([id, label, Icon]) => (

@@ -68,14 +68,7 @@ export default function BtecHub() {
                 external assessments.
               </li>
               <li>
-                Put every assignment deadline in the{" "}
-                <a
-                  className="text-primary underline underline-offset-4"
-                  href="/revision"
-                >
-                  revision planner
-                </a>
-                .
+                Put every assignment deadline in your calendar and work back from it.
               </li>
               <li>
                 For external units, find the sample assessment on your

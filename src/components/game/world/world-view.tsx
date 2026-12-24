@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
 
-import { Bike, Bus, CarFront, DoorOpen, Gamepad2, MessageCircle, Sparkles, TrainFront } from "lucide-react";
+import { Bike, Bus, CarFront, DoorOpen, Gamepad2, Keyboard, MessageCircle, Sparkles, TrainFront, Users } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { ControllerLegend } from "./controller-legend";
@@ -15,7 +15,9 @@ import { LearningTracker } from "./learning-tracker";
 import { drawMap } from "./tiles";
 import { WorldFigure, poseWorldFigure } from "../character";
 import { AffiliationBadge } from "./affiliation-badge";
+import { useCityArea } from "./area-title";
 import { LIFT_CABIN, ARRIVE_LEVEL, AUTOPILOT, ArtScenery, CAMERA_VIEW, steersByLook, LEVEL_JUMP, NPC_SPOTS, ONLINE, PLAYER, PLAYER_VEHICLE, SHOVE, TRAFFIC_BOXES, WORLD_RULES, fadeArtProps } from "./art";
+import { EmoteWheel } from "./emote-wheel";
 import { HomeFloorPlan } from "./home-floor-plan";
 import { RoomChat } from "./room-chat";
 import { TrainTimes } from "./train-times";
@@ -28,12 +30,14 @@ import { AvatarFigure } from "../avatar";
 import { npcLook } from "../char3d";
 import type { TechEvent } from "../event-ads";
 import { play, soundOn } from "../sound";
+import { hasFrontDoor } from "./door3d";
 import { RIDE, TRAIN_CALL } from "./train-state";
 
 import { doActivity } from "@/components/game/world/use-needs";
 import type { WorldAffiliation } from "@/game/core/affiliation";
 import { driveStep, nearestDrivingSpot, nudgePedestrianFromTraffic, vehicleFits, type DrivingCollision, type VehicleObstacle } from "@/game/core/driving";
 import { edgeLoop } from "@/game/core/edge-loop";
+import { REACTION_MOVE } from "@/game/core/emotes";
 import { displayFrames } from "@/game/core/frame-budget";
 import type { HomeAction } from "@/game/core/homes";
 import { roadCruiseSpeed, crashImpact } from "@/game/core/living-world";
@@ -45,12 +49,18 @@ import { freeRoadLoop, motorwayCarArrival } from "@/game/core/uk-navigation";
 import { isUKScene, loopRoadPosition } from "@/game/core/uk-world";
 import { BUS_LENGTH, BUS_WIDTH, CAR_LENGTH, CAR_WIDTH } from "@/game/core/vehicles";
 import { GRAPHICS_KEY, detectGraphicsTier, readGraphicsSetting, type GraphicsSetting, type GraphicsTier } from "@/game/core/visual-quality";
-import { EMOTES, PHRASES, REGIONS, TILE, WALK_SPEED, blocked, chatText, elevationAt, levelMap, type Portal, type WorldMap, portalAt, roomAt, safeSpot, serverById, step } from "@/game/core/world";
-import { nearbyPlayers, VISIBLE_PLAYERS } from "@/game/core/world-network";
+import { PLAYER_RADIUS, REGIONS, TILE, WALK_SPEED, blocked, chatText, elevationAt, levelMap, type Portal, type WorldMap, portalAt, roomAt, safeSpot, serverById, step } from "@/game/core/world";
+import { nearbyPlayers, shownMove, VISIBLE_PLAYERS } from "@/game/core/world-network";
 import { retainNearbySnapshot } from "@/game/core/world-ui-snapshots";
 import { cn } from "@/lib/utils";
 
 
+
+/** Holding Shift: a run, for longer walks. */
+const RUN = 1.6;
+/** How long the last step through a door takes. */
+const STEP_IN_MS = 260;
+const NO_TRAIL = { points: [] };
 const SPRITE_H = 64;
 const SPRITE_W = 64;
 
@@ -368,7 +378,12 @@ export function WorldView({
   const [roster, setRoster] = useState<RemotePlayer[] | null>(null);
   const nearRef = useRef<Portal | null>(null);
   const roomRef = useRef<string | null>(null);
-  const { players, reportMove, stopped, say } = world;
+  const { players, reportMove, stopped, say, showEmote } = world;
+  useEffect(() => {
+    const did = (event: Event) => showEmote(String((event as CustomEvent).detail?.id ?? ""));
+    window.addEventListener("illumed:did", did);
+    return () => window.removeEventListener("illumed:did", did);
+  }, [showEmote]);
   // Your live ambulance rescue is shared with everyone in the room.
   const reportRescue = world.reportRescue;
   useEffect(() => {
@@ -450,7 +465,7 @@ export function WorldView({
       // Local video capture can lift the on-screen player cap (development only).
       const limit = process.env.NODE_ENV === "development" ? (window as unknown as { __crowd?: { limit?: number } }).__crowd?.limit : undefined;
       const list = limit ? [...players.current.values()].filter(rp => !hidden.has(rp.id)).sort((a, b) => Math.hypot(a.x - pos.current.x, a.y - pos.current.y) - Math.hypot(b.x - pos.current.x, b.y - pos.current.y)).slice(0, limit) : nearbyPlayers(players.current.values(), pos.current, hidden);
-      return list.map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, level: rp.level, avatar: rp.avatar, car: rp.car, pet: rp.pet ?? null, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: rp.chat && rp.chat.until > now ? rp.chat.text : null }));
+      return list.map((rp) => ({ id: rp.id, x: rp.x, y: rp.y, walking: rp.walking, level: rp.level, avatar: rp.avatar, car: rp.car, pet: rp.pet ?? null, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, emote: rp.emote ?? null, chat: rp.chat && rp.chat.until > now ? rp.chat.text : null }));
     },
     [players, hidden],
   );
@@ -502,6 +517,7 @@ export function WorldView({
   }, [enter]);
   const [showControls,setShowControls]=useState(false);
   const portalCooldown = useRef(performance.now()+1800);
+  const stepIn = useRef<{ portal: Portal; x: number; y: number; at: number } | null>(null);
   const portalCallback = useRef(onPortal);
   portalCallback.current = onPortal;
 
@@ -511,10 +527,10 @@ export function WorldView({
       if (e.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (pausedRef.current || e.target instanceof HTMLElement && e.target.closest("button, a, [role=dialog], [contenteditable=true]")) return;
       const k = e.key.toLowerCase();
-      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) || k === " " && carRef.current) {
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k) || k === " " && carRef.current) {
         e.preventDefault();
         keys.current.add(k);
-        target.current = null;
+        if (k !== "shift") target.current = null;
       } else if (k === "e" || k === "enter") {
         if(!e.repeat)enter();
       }
@@ -596,6 +612,7 @@ export function WorldView({
       const p = pos.current;
       const before = { x: p.x, y: p.y, heading: p.heading, speed: p.speed };
       let collision: DrivingCollision | undefined;
+      let stepped: { x: number; y: number } | null = null;
       const obstacles: VehicleObstacle[] = driving && (map.art === "london" || isUKScene(map.id)) ? [
         ...TRAFFIC_BOXES.filter((t): t is NonNullable<typeof t> => Boolean(t)),
         ...NPC_SPOTS.map((person, i) => ({ ...person, hw: 5, hh: 5, kind: "pedestrian" as const, id: `resident-${i}` })),
@@ -667,7 +684,15 @@ export function WorldView({
       };
       // The lift: you come out on the other floor, at its doors.
       if (LEVEL_JUMP.pending) { LEVEL_JUMP.pending = false; PLAYER.level = LEVEL_JUMP.level; p.x = LEVEL_JUMP.x; p.y = LEVEL_JUMP.y; }
-      let next = driven ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current));
+      // Through a building's door: the last step carries you onto the threshold, then the journey starts.
+      const entering = stepIn.current;
+      if (entering && !pausedRef.current) {
+        const k = Math.min(1, (now - entering.at) / STEP_IN_MS), r = entering.portal.rect;
+        dx = 0; dy = -1;
+        stepped = { x: entering.x + (r.x + r.w / 2 - entering.x) * k, y: entering.y + (r.y + PLAYER_RADIUS + 1 - entering.y) * k };
+        if (k >= 1) { stepIn.current = null; walkInput.current = { x: 0, y: 0 }; const { portal } = entering; window.setTimeout(() => portalCallback.current(portal), 0); }
+      } else if (entering) stepIn.current = null;
+      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") ? RUN : 1)));
       if(map.id.startsWith("lift-cabin") && LIFT_CABIN.doors<.85) next={x:Math.max(2.4*TILE,Math.min(6.6*TILE,next.x)),y:Math.max(1.4*TILE,Math.min(4.6*TILE,next.y))};
       // Shoved: slide back over about a third of a second, stopping at walls.
       if (!driven && (SHOVE.x || SHOVE.y)) {
@@ -833,9 +858,11 @@ export function WorldView({
       for (const rp of players.current.values()) {
         const ox = rp.x;
         const oy = rp.y;
-        rp.x += (rp.tx - rp.x) * ease;
-        rp.y += (rp.ty - rp.y) * ease;
-        const walking = Math.hypot(rp.x - ox, rp.y - oy) > 0.3;
+        const shown = shownMove(rp.trail ?? NO_TRAIL, now);
+        if (shown) { rp.x = shown.x; rp.y = shown.y; rp.heading = shown.heading; }
+        else { rp.x += (rp.tx - rp.x) * ease; rp.y += (rp.ty - rp.y) * ease; }
+        const walking = shown?.moving ?? Math.hypot(rp.x - ox, rp.y - oy) > 0.3;
+        rp.walking = walking;
         place(els.current.get(rp.id), rp.id, rp.x, rp.y, rp.x - ox, rp.y - oy, walking);
         const b = bubbles.current.get(rp.id);
         if (b) {
@@ -856,9 +883,9 @@ export function WorldView({
           portalCallback.current(boardingPortal);
         }
       }
-      if (portal?.to.kind === "map" && moved && !pausedRef.current && now > portalCooldown.current) {
+      if (portal?.to.kind === "map" && moved && !pausedRef.current && !stepIn.current && now > portalCooldown.current) {
         const enters = driving || map.kind !== "city" || dy < -.05;
-        if (enters) {portalCooldown.current=now+2500;portalCallback.current(portal);}
+        if (enters) {portalCooldown.current=now+2500;if(driving||!hasFrontDoor(map,portal))portalCallback.current(portal);else stepIn.current={portal,x:p.x,y:p.y,at:now};}
       }
       if (portal?.id !== nearRef.current?.id) {
         nearRef.current = portal;
@@ -875,6 +902,17 @@ export function WorldView({
     return () => { cancelAnimationFrame(raf); PLAYER_VEHICLE.active = false; };
   }, [map, players, reportMove, stopped, onRoom, zoom, is3d]);
 
+  const closeSheet = useCallback(() => setSheet(false), []);
+  // B opens the emote wheel.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== "KeyB" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || pausedRef.current) return;
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return;
+      setSheet((open) => !open);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const sayIt = (id: string) => {
     const text = chatText(id);
     if (!text) return;
@@ -882,9 +920,12 @@ export function WorldView({
     myChat.current = { text, until: Date.now() + 4500 };
     if (meBubble.current) meBubble.current.textContent = text;
     say(id);
+    const move = REACTION_MOVE[id];
+    if (move) window.dispatchEvent(new CustomEvent("illumed:emote", { detail: { id: move } }));
     setSheet(false);
   };
 
+  const area = useCityArea(map.id === "city");
   const status = offlinePreview ? {text:"Offline preview",dot:"#83ca9d"} : STATUS[world.status];
   // Local video capture only: lets a script add simulated players (development builds).
   const [, crowdTick] = useState(0);
@@ -1010,14 +1051,15 @@ export function WorldView({
       {/* HUD */}
       {map.kind === "station" && <TrainTimes />}
       <HudSlot area="tl" order={0}>
-        <button type="button" onClick={onChangeServer} className="min-h-11 max-w-full rounded-2xl border border-[#c8b182]/40 bg-[#183b35]/95 px-3 py-2 text-left text-xs text-[#fff3d8] shadow-[0_8px_24px_rgba(12,30,28,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8b182]" aria-label={`Change server · ${map.name}`}>
-          <span className="block truncate font-black">{map.name}</span>
-          {map.kind !== "home" && <span className="mt-0.5 hidden text-[10px] text-white/70 sm:block">{map.id === "m25" || map.id === "rotherhithe" ? "Vehicle traffic · no pedestrians" : "Ambient residents · computer controlled"}</span>}
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-[#d8d4e0] sm:text-xs">
-            <span className="size-2 rounded-full" style={{ background: status.dot }} aria-hidden />
-            {status.text}
-            {world.status === "live" && world.ping !== null && <span className="text-[#8d85a0]">· {world.ping} ms</span>}
-            <span className="text-[#8d85a0]">· {serverId.startsWith("pw-") ? "Player world" : REGIONS.find(r => r.id === serverById(serverId)?.region)?.name}</span>
+        <button type="button" onClick={onChangeServer} title="Change server" className="hud-card flex min-h-11 max-w-full items-center gap-2.5 px-3 py-1.5 text-left">
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: status.dot }} aria-hidden />
+          <span className="min-w-0">
+            <span className="block truncate text-sm leading-tight font-black">{area ?? map.name}</span>
+            <span className="block truncate text-[11px] leading-tight font-semibold text-[#5b6980]">
+              {area ? `${map.name} · ` : ""}{status.text}
+              {world.status === "live" && world.ping !== null && ` · ${world.ping} ms`}
+              <span className="hidden sm:inline"> · {serverId.startsWith("pw-") ? "Player world" : REGIONS.find(r => r.id === serverById(serverId)?.region)?.name}</span>
+            </span>
           </span>
         </button>
       </HudSlot>
@@ -1027,13 +1069,15 @@ export function WorldView({
             type="button"
             onClick={() => setRoster(r => (r ? null : [...players.current.values()]))}
             aria-expanded={Boolean(roster)}
-            className="min-h-11 rounded-2xl bg-black/70 px-3 py-2 text-xs font-black text-white backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label={`${world.count} here now`}
+            title="Who's here"
+            className="hud-btn"
             aria-live="polite"
           >
-            {world.count} here
+            <Users className="size-[18px]" aria-hidden /> {world.count}
           </button>
           {roster && typeof document !== "undefined" && createPortal(
-            <div className="fixed right-3 top-16 z-[100020] w-64 overflow-hidden rounded-2xl bg-white text-[#1d1a4a] shadow-2xl ring-1 ring-black/10">
+            <div className="fixed right-3 top-48 z-[100020] w-64 overflow-hidden rounded-2xl bg-white text-[#1d1a4a] shadow-2xl ring-1 ring-black/10">
               <p className="border-b px-4 py-3 text-xs font-black uppercase tracking-wider text-[#5b56c8]">In {map.name} now</p>
               <ul className="max-h-72 overflow-y-auto py-1 text-sm">
                 <li className="flex items-center justify-between px-4 py-2 font-bold">
@@ -1084,9 +1128,9 @@ export function WorldView({
           <button
             type="button"
             onClick={enter}
-            className="arcade-btn min-h-11 max-w-full rounded-2xl bg-[#f2d9a6] px-4 py-2.5 text-center text-xs leading-snug font-black whitespace-normal text-[#0d1726] sm:max-w-md sm:rounded-full sm:px-6 sm:text-sm"
+            className="hud-prompt"
           >
-            {near.label} {touch ? "" : "(E)"}
+            {!touch && <span className="hud-key" aria-hidden>E</span>}<span>{near.label}</span>
           </button>
         </HudSlot>
       )}
@@ -1099,43 +1143,26 @@ export function WorldView({
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); keys.current.add(" "); }}
           onPointerUp={() => keys.current.delete(" ")} onPointerCancel={() => keys.current.delete(" ")} onContextMenu={(e) => e.preventDefault()}
           className="pointer-events-auto grid size-20 touch-none place-items-center rounded-full border-4 border-[#7a1410] bg-[#e5483d] text-sm font-black text-white shadow-[0_5px_0_#7a1410] select-none active:translate-y-1 active:shadow-none">BRAKE</button>}{gamepadConnected && <span className="max-w-52 rounded-lg bg-black/70 p-2 text-[10px] leading-relaxed text-white"><ControllerLegend driving={Boolean(car)} connected /></span>}</div> : (
-          <div className="rounded-xl bg-black/70 px-3 py-2 text-[10px] leading-relaxed text-[#f0eee9] sm:text-xs"><button type="button" aria-expanded={showControls} onClick={()=>setShowControls(v=>!v)} className="min-h-9 font-bold">{showControls?"Hide controls":"Controls"}</button>{showControls&&<p>
+          <div className={showControls ? "hud-card max-w-72 px-3 pb-3 text-xs leading-relaxed" : "hud-dock"}><button type="button" aria-expanded={showControls} onClick={()=>setShowControls(v=>!v)} className="hud-btn"><Keyboard className="size-5" aria-hidden />{showControls?"Hide controls":"Controls"}</button>{showControls&&<p>
             {car ? "W / ↑ accelerate · S / ↓ reverse · A D / ← → steer · Space brake" : "W A S D or ↑ ↓ ← → move · E / Enter interact"}
             <span className="mt-1 block"><ControllerLegend driving={Boolean(car)} connected={gamepadConnected} /></span>
           </p>}</div>
         )}
       </HudSlot>
-      <HudSlot area="br" order={5}>
-          {sheet && (
-            <div className="absolute right-0 bottom-16 w-64 rounded-3xl border border-white/10 bg-[#14223a] p-3 shadow-2xl">
-              <div className="grid grid-cols-3 gap-1">
-                {EMOTES.map((e) => (
-                  <button key={e.id} type="button" onClick={() => sayIt(e.id)} className="jelly rounded-xl bg-[#1b2c48] py-2 text-xs font-black hover:bg-[#2a2040]">
-                    {e.label}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {PHRASES.map((p) => (
-                  <button key={p.id} type="button" onClick={() => sayIt(p.id)} className="jelly rounded-full bg-[#1b2c48] px-3 py-1.5 text-xs font-bold hover:bg-[#2a2040]">
-                    {p.text}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-[10px] text-[#8d85a0]">Safe chat: set reactions and phrases only.</p>
-            </div>
-          )}
+      <HudSlot area="br-nav" order={2} className="static">
           <button
             type="button"
             onClick={() => setSheet((s) => !s)}
             aria-expanded={sheet}
             aria-label="Emotes and phrases"
-            className="jelly grid size-11 place-items-center rounded-full bg-[#2b5fd9] text-xl shadow-[0_4px_0_0_rgba(0,0,0,0.5)] active:scale-95 sm:size-12"
+            title="Emotes (B)"
+            className="hud-btn"
           >
-            <MessageCircle className="size-6 text-white" aria-hidden />
+            <MessageCircle className="size-5" aria-hidden />
           </button>
       </HudSlot>
 
+      {sheet && <EmoteWheel userId={me.id} onSay={sayIt} onClose={closeSheet} />}
       {picked && (
         <div className="absolute inset-0 grid place-items-center bg-black/60 p-6" onClick={() => setPicked(null)}>
           <div className="w-full max-w-xs rounded-3xl border border-white/10 bg-[#14223a] p-5 text-center" onClick={(e) => e.stopPropagation()}>

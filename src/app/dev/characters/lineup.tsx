@@ -8,9 +8,9 @@ import { buildCharacter, npcLook, type Character3D } from "@/components/game/cha
 import { ADVENTURERS } from "@/game/core/adventurers";
 import { BLOCKY_OUTFITS } from "@/game/core/blocky-outfits";
 import { CHARACTER_STYLES } from "@/game/core/character-styles";
-import { look, type Avatar } from "@/game/core/cosmetics";
-import { characterPreset } from "@/game/core/creative-looks";
+import { COSMETICS, look, type Avatar } from "@/game/core/cosmetics";
 import { HEROES } from "@/game/core/heroes";
+import { characterPreset } from "@/game/core/people-looks";
 
 /** ?set=residents | players, &clip=walk, &bg=white for transparent-style renders. */
 const PLAYERS: Partial<Avatar>[] = [
@@ -42,12 +42,16 @@ export function CharacterLineup() {
     const zoom = Number(params.get("zoom") ?? 1);
     camera.position.set(0, 1.0, 9.5 / zoom);
     camera.lookAt(0, 0.62, 0);
+    if (params.get("slot")) { const mid = Number(params.get("y") ?? -0.9); camera.position.set(0, mid + 0.4, 11 / zoom); camera.lookAt(0, mid, 0); }
     scene.add(new THREE.HemisphereLight("#ffffff", "#8a7f70", 1.6));
     const sun = new THREE.DirectionalLight("#fff4e0", 2.4);
     sun.position.set(3, 6, 5); sun.castShadow = true; scene.add(sun);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(8, 48), new THREE.MeshStandardMaterial({ color: "#e9e1d3" }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    ground.visible = !params.get("slot"); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const looks = params.get("set") === "residents" ? Array.from({ length: 8 }, (_, i) => npcLook(i + Number(params.get("seed") ?? 0))) : PLAYERS.map((p) => look(p as Avatar));
+    // ?slot=hat: every item of one kind on the same person, in rows.
+    const slot = params.get("slot"), base = Object.fromEntries((params.get("wear") ?? "").split(",").filter(Boolean).map((x) => x.split(":")));
+    if (slot) looks.splice(0, looks.length, ...COSMETICS.filter((c) => c.slot === slot && !c.id.includes("blocky") && !c.id.includes("hero")).map((c) => look({ ...base, [slot]: c.id } as Avatar)));
     const only = params.get("only");
     const list = only ? [looks[Number(only)]] : looks;
     const chars: Character3D[] = [];
@@ -56,7 +60,8 @@ export function CharacterLineup() {
     const turn = Number(params.get("turn") ?? 0);
     void Promise.all(list.map((a, i) => buildCharacter(a, 1.22).then((c) => {
       if (stop) { c.dispose(); return; }
-      c.object.position.x = (i - (list.length - 1) / 2) * 0.95;
+      const wide = slot ? 8 : list.length;
+      c.object.position.set(((i % wide) - (wide - 1) / 2) * 0.86, slot ? -Math.floor(i / wide) * 1.45 : 0, 0);
       c.object.rotation.y = turn;
       scene.add(c.object); c.play(clip); chars.push(c);
     }))).then(() => { (window as unknown as { __ready: boolean }).__ready = true; });
@@ -72,7 +77,7 @@ export function CharacterLineup() {
     loop();
     return () => { stop = true; chars.forEach((c) => c.dispose()); renderer.dispose(); el.innerHTML = ""; };
   }, []);
-  return <div ref={ref} className="h-[100svh] w-full" />;
+  return <div ref={ref} className="fixed inset-0 z-50" />;
 }
 
 /**
@@ -98,9 +103,9 @@ export function ThumbRenderer() {
         const c = await buildCharacter(look(avatar), 1.22);
         scene.add(c.object); c.object.rotation.y = turn; c.play(clip);
         for (let t = 0; t < seconds; t += 1 / 30) c.update(1 / 30);
-        if (frame === "head") { camera.position.set(0, 1.0, 2.0); camera.lookAt(0, 0.98, 0); }
+        if (frame === "head") { camera.position.set(0, 0.98, 2.5); camera.lookAt(0, 0.92, 0); }
         else if (frame === "top") { camera.position.set(0, 0.85, 3.3); camera.lookAt(0, 0.72, 0); }
-        else { camera.position.set(0, 0.72, 3.7); camera.lookAt(0, 0.62, 0); }
+        else { camera.position.set(0, 0.74, 3.55); camera.lookAt(0, 0.6, 0); }
         renderer.render(scene, camera);
         const url = renderer.domElement.toDataURL("image/png");
         c.dispose();

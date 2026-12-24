@@ -1,4 +1,4 @@
-import MANIFEST from "../../../public/world3d/blocky-outfits/manifest.json";
+import MANIFEST from "./outfit-sets.json";
 
 export interface OutfitPerks {
   focusDecayMultiplier: number;
@@ -11,9 +11,6 @@ export interface OutfitPerks {
 export const BLOCKY_OUTFITS = MANIFEST.outfits;
 export type BlockyOutfit = (typeof BLOCKY_OUTFITS)[number];
 export const blockyOutfitFor = (id?: string) => BLOCKY_OUTFITS.find(outfit => outfit.id === id);
-export const blockyOutfitAsset = (id?: string) => {
-  const outfit=blockyOutfitFor(id); return outfit ? `/world3d/blocky-outfits/${outfit.file}` : null;
-};
 export function outfitPerks(id?: string): OutfitPerks {
   const outfit=blockyOutfitFor(id);
   const neutral:OutfitPerks={focusDecayMultiplier:1,energyDecayMultiplier:1,studyFocusBonus:0,socialBonus:0,hygieneBonus:0,label:'Original outfit'};

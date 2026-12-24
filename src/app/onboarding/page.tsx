@@ -65,9 +65,8 @@ export default async function OnboardingPage({
           : "Welcome to IlluminatED"}
       </h1>
       <p className="text-muted-foreground mt-3 max-w-xl leading-relaxed">
-        Tell us what you study and where you want to go next. We’ll use your
-        answers to put the right subjects, practice and opportunities on your
-        dashboard. Then Tiggy will show you around. You can change your choices later.
+        Tell us what you study and where you want to go next, so your dashboard
+        fits you. It takes about two minutes, and you can change your answers later.
       </p>
       <div className="mt-8">
         <DetailsForm

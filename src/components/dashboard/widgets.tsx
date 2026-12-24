@@ -204,10 +204,10 @@ export function ExamCountdown({
           </div>
         </div>
         <Link
-          href="/quizzes?mode=mixed"
+          href="/practice"
           className="bg-primary text-primary-foreground hover:bg-primary/90 relative mr-20 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold sm:mr-24"
         >
-          {weekPct >= 1 ? "Target hit. Keep going" : "Start a mixed quiz"}
+          {weekPct >= 1 ? "Target hit. Keep going" : "Practise questions"}
         </Link>
       </div>
     </div>

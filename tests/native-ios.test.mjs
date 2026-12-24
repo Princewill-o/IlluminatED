@@ -67,6 +67,7 @@ test("middleware blocks iOS checkout before any auth request, including client n
     "@/lib/native-ios": native,
     "@/lib/game/local-preview": projectData("src/lib/game/local-preview.ts"),
     "@/lib/learning/products": projectData("src/lib/learning/products.ts"),
+    "@/lib/public-paths": projectData("src/lib/public-paths.ts"),
     "@/lib/social/config": { socialConfigured: true },
   }).middleware;
   const makeRequest = (path, agent) => ({
@@ -119,12 +120,10 @@ test("checkout actions stop before touching accounts, Stripe or the database in 
     "@/lib/stripe": {
       getStripe: () => assert.fail("must not create a checkout"),
     },
-    "@/lib/campaign": {},
     "@/lib/site": {},
   });
   for (const name of [
     "startSubscriptionCheckout",
-    "startPremiumCheckout",
     "openBillingPortal",
   ]) {
     await assert.rejects(
@@ -187,4 +186,15 @@ test("native assets have an opaque 1024 icon and every Swift source belongs to t
   assert.ok(project.includes("PrivacyInfo.xcprivacy"));
   assert.ok(project.includes("RevisionPack.json"));
   assert.ok(project.includes("LaunchScreen.storyboard"));
+});
+
+test("only Swift files are compiled into the iPhone app", async () => {
+  const project = (await import("node:fs")).readFileSync("ios/IlluminatED.xcodeproj/project.pbxproj", "utf8");
+  const files = [...project.matchAll(/isa = PBXSourcesBuildPhase;[\s\S]*?files = \(([\s\S]*?)\);/g)].flatMap((m) => m[1].match(/[0-9A-F]{24}/g) ?? []);
+  if (!files.length) throw new Error("no sources");
+  for (const id of files) {
+    const ref = project.match(new RegExp(`${id}[^=]*= \\{[^}]*fileRef = ([0-9A-F]{24})`))?.[1];
+    const type = project.match(new RegExp(`${ref}[^=]*= \\{[^}]*lastKnownFileType = "?([\\w.]+)`))?.[1];
+    if (type !== "sourcecode.swift") throw new Error(`${id} compiles a ${type}`);
+  }
 });

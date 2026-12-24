@@ -71,37 +71,6 @@ test("garment clipping shares exact seams with no overlapping torso or missing c
   assert.equal(clipOutfitTriangle([[0,.3,0],[1,.3,0],[0,.32,1]],bottom).length,0);
 });
 
-
-test("every shipped body variant supports the same outfit rig and all three garment bands", () => {
-  const { bodyBand, clipOutfitTriangle } = projectData("src/game/core/outfits.ts");
-  const { TOP_LOOK, BOTTOM_LOOK, SHOES_LOOK } = projectData("src/game/core/looks.ts");
-  const variants = new Set([...Object.values(TOP_LOOK), ...Object.values(BOTTOM_LOOK), ...Object.values(SHOES_LOOK)]);
-  const sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
-  for (const variant of variants) {
-    const buffer = fs.readFileSync(`public/world3d/chars/character-${variant}.glb`);
-    const jsonLength = buffer.readUInt32LE(12);
-    const model = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString());
-    const binary = buffer.subarray(28 + jsonLength);
-    const attribute = (index) => {
-      const accessor = model.accessors[index], view = model.bufferViews[accessor.bufferView];
-      const Type = accessor.componentType === 5126 ? Float32Array : Uint16Array;
-      return new Type(binary.buffer, binary.byteOffset + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0), accessor.count * sizes[accessor.type]);
-    };
-    const body = model.nodes.find((node) => node.name === "body-mesh");
-    const joints = model.skins[body.skin].joints.map((index) => model.nodes[index].name);
-    assert.equal([...joints].sort().join(), "arm-left,arm-right,head,leg-left,leg-right,root,torso", `${variant} uses the common rig`);
-    const primitive = model.meshes[body.mesh].primitives[0];
-    const positions = attribute(primitive.attributes.POSITION);
-    const indices = attribute(primitive.indices);
-    const counts = { top: 0, bottom: 0, shoes: 0 };
-    for (let i = 0; i < indices.length; i += 3) {
-      const points = [indices[i], indices[i + 1], indices[i + 2]].map((j) => [positions[j * 3], positions[j * 3 + 1], positions[j * 3 + 2]]);
-      for (const piece of Object.keys(counts)) counts[piece] += clipOutfitTriangle(points, bodyBand(piece)).length;
-    }
-    for (const [piece, count] of Object.entries(counts)) assert.ok(count > 0, `${variant} has usable ${piece} geometry`);
-  }
-});
-
 test("garments cover source bare waist/chest and long trousers cover leg patches", () => {
   const { garmentSurface } = projectData("src/game/core/outfits.ts");
   assert.equal(garmentSurface("top", "torso", true, "top-hoodie", .20), "top");

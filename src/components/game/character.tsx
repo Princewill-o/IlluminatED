@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import META_JSON from "../../../public/characters/meta.json";
 
 import { type Avatar, DEFAULT_AVATAR } from "@/game/core/cosmetics";
-import { HAIR_LOOK } from "@/game/core/looks";
+import { HAIR_LOOK, SPRITE_STAND_IN } from "@/game/core/looks";
 import { outfitColours, outfitVariants } from "@/game/core/outfits";
 
-/** Small avatars use snapshots of the same supplied Blocky models as the 3D world.
+/** Small avatars use snapshots of the same people kit as the 3D world.
  * Legacy sprite helpers remain available to existing callers and tests. */
 
 export type Mood = "happy" | "sad" | "wow" | "cool" | "cross";
@@ -60,7 +60,9 @@ const pick = (...names: string[]) => names.find(has) ?? names[names.length - 1];
  * Kenney mini-character pieces (see game/core/looks.ts); hats, held items, pets
  * and animal heads are our own sheets on the same rig.
  */
-export function layersFor(a: Avatar, showPet = true): { back: Layer[]; front: Layer[]; overHead: Layer[]; pet: Layer | null } {
+export function layersFor(worn: Avatar, showPet = true): { back: Layer[]; front: Layer[]; overHead: Layer[]; pet: Layer | null } {
+  const drawn = (id: string) => SPRITE_STAND_IN[id] ?? id;
+  const a = { ...worn, hair: drawn(worn.hair), hat: drawn(worn.hat), held: drawn(worn.held) };
   const { skin, hair, ...colours } = outfitColours(a);
   const variants = outfitVariants(a);
   const animal = ANIMAL_HEADS.has(a.head ?? "");
