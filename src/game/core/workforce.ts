@@ -165,8 +165,8 @@ function policeStation(): WorkSpot[] {
 function court(): WorkSpot[] {
   const jury: WorkSpot[] = Array.from({ length: 6 }, (_, i) => ({ id: `jury-${i + 1}`, x: 2.5 + (i % 2), z: 3.2 + Math.floor(i / 2) * 1.1, heading: Math.PI / 2, activity: "sit", role: "juror", seatY: 0.42 }));
   return [
-    { id: "judge", x: 10.5, z: 1.6, heading: 0, activity: "clipboard", role: "judge" },
-    { id: "clerk", x: 10.5, z: 3.7, heading: 0, activity: "typing", role: "staff", seatY: 0.45 },
+    { id: "judge", x: 11, z: 1.6, heading: 0, activity: "clipboard", role: "judge", seatY: 0.4 },
+    { id: "clerk", x: 11, z: 3.7, heading: 0, activity: "typing", role: "staff", seatY: 0.45 },
     { id: "prosecution", x: 6, z: 5.6, heading: Math.PI, activity: "clipboard", role: "barrister" },
     { id: "defence", x: 15, z: 5.6, heading: Math.PI, activity: "clipboard", role: "barrister" },
     { id: "witness", x: 18.5, z: 3.4, heading: -Math.PI / 2, activity: "idle" as WorkActivity, role: "witness" },
