@@ -4578,7 +4578,7 @@ export function World3D({
         b.root.position.set(b.x, (map.deck ? elevationAt(map, b.x * TILE, b.z * TILE, o.level ?? 0).z : 0) + updateHop(b, dt), b.z);
         b.root.visible = !o.car;
         const otherHead = b.char?.object.getObjectByName("Head");
-        if (otherHead) { otherHead.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + 0.32, headPoint.z); }
+        if (otherHead) { otherHead.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + 0.56, headPoint.z); }
         else bentPoint(projectedPoint, b.x, 1.3 + b.root.position.y, b.z);
         const labelPoint = projectedPoint.project(camera);
         const labelX = (labelPoint.x + 1) * viewportWidth / 2;
