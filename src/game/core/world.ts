@@ -1766,7 +1766,10 @@ export function universityInteriorMap(id:string): WorldMap|null {
 }
 export function supermarketMap():WorldMap {
  const g=new Grid(30,25,".");g.border("#");
- for(const x of [8,15,22])g.fill(x,6,2,10,"#");
+ // Delivery bay, bakery and chilled wall at the back; produce on the left; aisles facing the door; tills and help desk at the front.
+ // B cages and pallets, O bakery, F fridges and freezers, t produce, b shelves, r tills, A help desk, d self-checkouts, L trolleys and stands, p plants.
+ for(const [x,y,w,h,c] of [[1,1,2,3,"B"],[6,1,2,2,"B"],[9,1,12,1,"F"],[22,1,7,1,"O"],[23,3,4,1,"o"],[2,6,3,2,"t"],[2,9,3,2,"t"],[2,12,3,2,"t"],[9,4,5,1,"b"],[15,4,5,1,"b"],[9,7,5,1,"b"],[15,7,5,1,"b"],[9,10,11,1,"F"],[9,14,5,1,"b"],[15,14,5,1,"b"],[23,6,5,1,"b"],[23,9,5,1,"b"],[23,12,5,1,"b"],[23,15,5,1,"r"],[23,18,5,1,"r"],[23,21,5,1,"r"],[18,20,1,3,"d"],[17,17,4,1,"A"],[2,21,6,1,"L"],[10,20,2,1,"k"],[2,17,1,1,"L"],[4,17,3,1,"L"],[12,22,1,1,"p"],[28,3,1,1,"p"]] as const)g.fill(x,y,w,h,c);
+ g.fill(14,24,2,1,"e");
  return finish({id:"supermarket",kind:"office",name:"Tesco · practice store",structures:[],portals:[{id:"exit",rect:px(14,23,2,1),label:"Back to London",to:{kind:"map",mapId:"city",label:"London"}}],rooms:[],spawn:centre(14,21),accent:"#2b5fd9",sign:{x:15,y:2,text:"Stock shelves · serve customers · learn"}},g);
 }
 
