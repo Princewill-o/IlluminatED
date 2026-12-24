@@ -1,6 +1,6 @@
 import sys
 from film import film
-crew=open("scripts/film/crew.js").read()
+crew=open("/home/claude/shots/crew.js").read()
 V=False
 def T(a,b,lines,chip=None,pos="b",small=False): return dict(a=a,b=b,lines=lines,chip=chip,pos=pos,small=small)
 # role: (map, x, y, activity, title, chip, extra crew)
@@ -61,11 +61,11 @@ WIN="""()=>{const v=innerHeight>innerWidth,b=document.body;document.documentElem
 window.__frame=t=>{const e=1-Math.pow(1-Math.min(1,t/.7),4);b.style.transform=v?`translateY(${25+(1-e)*60}%) perspective(1800px) rotateX(${(1-e)*30+4-t*.8}deg) scale(.92)`:`translateX(${14.5+(1-e)*50}%) perspective(1800px) rotateY(${-16-(1-e)*30+t*1.6}deg) scale(.68)`}}"""
 WINR=WIN.replace('25+(1-e)*60','15+(1-e)*60').replace('scale(.92)','scale(.70)')
 def page(name,url,secs,w,h,setup,actions,titles,css="",stills=None,scale=1.5,win=True,pre=0):
-  film(name,url,secs,int(w/scale),int(h/scale),hud=True,ready=False,settle=7,setup="()=>{("+setup+")();"+("("+(WINR if name=="race-v" else WIN)+")()" if win else "")+"}",actions=actions,titles=titles,css=css,stills=stills,mobile=dict(device_scale_factor=scale),pre=pre)
+  film(name,url,secs,int(w/scale),int(h/scale),hud=True,ready=False,settle=7,setup="()=>{("+setup+")();"+("("+(WINR if name in("race-v","race-V") else WIN)+")()" if win else "")+"}",actions=actions,titles=titles,css=css,stills=stills,mobile=dict(device_scale_factor=scale),pre=pre)
 click=lambda r:"()=>{const r=new RegExp(%r,'i');[...document.querySelectorAll('button,a')].find(b=>r.test(b.textContent.trim())&&b.offsetParent)?.click()}"%r
 CLEAN="header,aside,nav[aria-label],[data-sidebar],.skip-link{display:none!important}"
-ANS="""()=>{const T=document.body.innerText,b=[...document.querySelectorAll('button')].filter(b=>/^[1-4]\\s*[-−]?[\\d.,]+$/.test(b.innerText.trim().replace(/\\n/g,' ')));let m,v=null;if(m=T.match(/What is ([\\d.]+)% of ([\\d.]+)/))v=m[1]*m[2]/100;else if(m=T.match(/(\\d+) ?([-−+×÷]) ?(\\d+)/)){const x=+m[1],y=+m[3];v={'-':x-y,'−':x-y,'+':x+y,'×':x*y,'÷':x/y}[m[2]]}
-const val=e=>Number(e.innerText.trim().replace(/\\n/g,' ').replace(/^[1-4]\\s*/,'').replace('−','-'));const pick=b.find(e=>Math.abs(val(e)-v)<.01);window.__ans=[v,b.length,!!pick];(pick||b[0])?.click()}"""
+ANS="""()=>{const L=document.body.innerText.split('\\n').map(x=>x.trim()),b=[...document.querySelectorAll('button')].filter(b=>/^[1-4]\\s*[-−]?[\\d.,]+$/.test(b.innerText.trim().replace(/\\n/g,' ')));let v=null;const m=document.body.innerText.match(/What is ([\\d.]+)% of ([\\d.]+)/);if(m)v=m[1]*m[2]/100;else{const q=L.find(x=>/^[-−(]*\\d[\\d\\s.()]*[-−+×÷]/.test(x)&&/^[-−+×÷()\\d\\s.]+$/.test(x));if(q)v=Function('return '+q.replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/'))()}
+const val=e=>Number(e.innerText.trim().replace(/\\n/g,' ').replace(/^[1-4]\\s*/,'').replace('−','-'));const pick=b.find(e=>v!==null&&Math.abs(val(e)-v)<.01);pick?.click()}"""
 def panic(secs,w,h,stills=None):
   page("panic"+("-v" if h>w else ""),"/games/promotion-panic/barklays",secs,w,h,click("^clock in"),[(1.0,ANS),(2.2,"!Enter")],[T(.05,9,["Beat","the boss"],"Mini games","l",True)],stills=stills,scale=2)
 def sim(secs,w,h,stills=None):

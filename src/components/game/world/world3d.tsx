@@ -3300,7 +3300,8 @@ export function World3D({
       extra.root.position.set(x, 0, z); extra.root.rotation.y = turn; scene.add(extra.root);
       const wait = setInterval(() => { if (extra.char) { clearInterval(wait); if (!startEmote(extra, clip)) extra.char.play(clip); } }, 50);
       return extra;
-    } });
+    }, bodies, emergency: async (kind: "police" | "ambulance") => { const rig = await createEmergencyVehicle(kind, load, bendAll); scene.add(rig.root); return rig; },
+      car: async (kind: string) => { const group = new THREE.Group(); await placeRealisticCar(group, kind, load, bendAll); scene.add(group); return group; } });
     redress.current = (a) => { void me.wear(a).then((worn) => { if (worn && !reduce) { const { x, y, z } = me.root.position; emoteFx.play("sparkle", x, y, z, 1.1); emoteFx.play("sparkle", x, y, z, 0.5); emoteFx.play("ring", x, y, z, 0.05); } }).catch(() => {}); };
     // Keep your character recognisable in crowds and behind tall buildings.
     const playerRing = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.48, 36), new THREE.MeshBasicMaterial({ color: "#62e5ff", transparent: true, opacity: 0.88, depthWrite: false }));
