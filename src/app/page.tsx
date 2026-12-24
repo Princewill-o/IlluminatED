@@ -138,7 +138,7 @@ export default function Home() {
     </section>
 
     <section className="site-wrap grid items-center gap-12 py-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16 lg:py-24" aria-labelledby="walk-title">
-      <figure className="site-settle"><Image src="/landing/world-current-square.jpg" alt="IllumWorld’s town hall and fountain square, captured inside the game" width={1600} height={900} sizes="(min-width:1024px) 55vw, 95vw" className="site-object aspect-[16/10] w-full object-cover" /></figure>
+      <figure className="site-settle"><Image src="/landing/city-square.webp" alt="IllumWorld’s town hall and fountain square, captured inside the game" width={1600} height={900} sizes="(min-width:1024px) 55vw, 95vw" className="site-object aspect-[16/10] w-full object-cover" /></figure>
       <div>
         <h2 id="walk-title" className="site-h2">Walk to work, or go straight to your desk</h2>
         <p className="site-lead mt-5">IllumWorld is a 3D city you can explore with your own character. Walk into a workplace and meet the people who work there. Short on time? Every simulation also opens straight from the list.</p>

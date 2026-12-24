@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 const THINGS = [
-  { title: "Make a character", text: "Choose your look and head into the city as yourself.", src: "/landing/world-street.webp", alt: "A character on a street in IllumWorld" },
-  { title: "Get to know the place", text: "Streets, homes, a university and workplaces, with residents to meet on the way.", src: "/landing/world-university.webp", alt: "The university building in IllumWorld" },
-  { title: "Walk into work", text: "Find a workplace, take an in-game role and make the decisions that come with it.", src: "/landing/world-current-workplace.jpg", alt: "A character approaching a helpdesk in an IllumWorld workplace" },
+  { title: "Make a character", text: "Choose your look and head into the city as yourself.", src: "/landing/city-characters.webp", alt: "IllumWorld characters with different hair, outfits and glasses" },
+  { title: "Get to know the place", text: "Streets, homes, a university and workplaces, with residents to meet on the way.", src: "/landing/city-evening.webp", alt: "A character on a London street at night in IllumWorld" },
+  { title: "Walk into work", text: "Find a workplace, take an in-game role and make the decisions that come with it.", src: "/landing/city-hospital.webp", alt: "A character at the reception desk of the hospital in IllumWorld" },
 ];
 
 export default function IllumWorldHome() {
@@ -30,7 +30,7 @@ export default function IllumWorldHome() {
           <Link href="/world/contracts" className="site-btn">See the jobs</Link>
         </div>
       </div>
-      <figure><Image src="/landing/world-current-square.jpg" alt="A character and computer-controlled residents in IllumWorld’s town hall and fountain square" width={1152} height={648} priority sizes="(min-width:1024px) 55vw, 95vw" className="site-object aspect-[16/11] w-full object-cover" /><figcaption className="site-soft mt-4 text-sm">Captured inside the game.</figcaption></figure>
+      <figure><Image src="/landing/city-square.webp" alt="A character and computer-controlled residents in IllumWorld’s town hall and fountain square" width={1152} height={648} priority sizes="(min-width:1024px) 55vw, 95vw" className="site-object aspect-[16/11] w-full object-cover" /><figcaption className="site-soft mt-4 text-sm">Captured inside the game.</figcaption></figure>
     </section>
 
     <section className="site-wrap" aria-labelledby="things-title">

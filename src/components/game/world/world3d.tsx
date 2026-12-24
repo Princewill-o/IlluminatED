@@ -38,7 +38,6 @@ import { addMeadow } from "./meadow3d";
 import { makeNameplate } from "./nameplate";
 import { createNavigationTrail } from "./navigation-trail";
 import { type Pet3D, makePet } from "./pet3d";
-import { type Plane3D, planeModel } from "./plane3d";
 import { presentSceneFrame } from "./present-frame";
 import { registerSceneCapture } from "./scene-continuity";
 import { createLighting, createRenderer, skyColours } from "./scene-setup";
@@ -3112,7 +3111,6 @@ export function World3D({
     const doorSpots: DoorSpot[] = [];
     // Doors only on the fronts of real buildings outdoors (never stations, trains or interiors).
     const doorBuildings = indoors ? [] : (london ? buildLondon().things : ukScene?.things ?? []).flatMap((t) => t.kind === "building" ? [{ x: t.x, y: t.y, w: t.w, h: t.h }] : []);
-    let apronJet: Plane3D | null = null;
     const doors = new Map<string, Door>(), doorPeople: { x: number; z: number }[] = [];
     const doorAccents = ["#2f6b5a", "#7b2d3b", "#22408a", "#8a5a1f", "#3d5360", "#5b3a8a"];
     const ringMat = new THREE.MeshBasicMaterial({ color: "#f2d9a6", transparent: true, opacity: 0.55 });
@@ -4024,15 +4022,6 @@ export function World3D({
       body.root.visible = false; scene.add(body.root);
       return { body, pad: 0, wait: 0, ox: 0, oz: 0 };
     });
-    // Your flight waits on the apron outside Gate 1.
-    if (map.id === "tutorial") {
-      const jet = planeModel(bend); jet.update(0, 0, 1);
-      jet.root.position.set(35.5, 0, -7.5); world.add(jet.root); apronJet = jet;
-      const apron = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), new THREE.MeshLambertMaterial({ color: "#7d8794" })); bend(apron.material);
-      apron.rotation.x = -Math.PI / 2; apron.position.set(22, -0.03, -20.2); apron.receiveShadow = true; world.add(apron);
-      const line = new THREE.Mesh(new THREE.PlaneGeometry(26, 0.22), new THREE.MeshLambertMaterial({ color: "#ffd873" })); bend(line.material);
-      line.rotation.x = -Math.PI / 2; line.position.set(33, -0.01, -7.5); world.add(line);
-    }
     const tutor = map.id === "tutorial" ? makeBody({...npcLook(80),top:"top-suit",topColor:"topcol-navy",hat:"hat-cap"}, null, true) : null;
     const tutorCaption = tutor ? sign("Ava · your guide",{bg:"#2b5fd9",fg:"#ffffff",w:2.2,h:0.36}) : null;
     if (tutor && tutorCaption) { tutorCaption.position.set(0,2.05,0); tutor.root.add(tutorCaption); tutor.root.position.set(TUTOR.x/TILE,0,TUTOR.y/TILE); scene.add(tutor.root); }
@@ -5394,7 +5383,6 @@ export function World3D({
 
     return () => {
       cancelAnimationFrame(raf);
-      apronJet?.dispose();
       releaseCapture();sparksGeometry.dispose();sparks.material.dispose();
       disposed = true;
       if(process.env.NODE_ENV === "development") {
