@@ -11,6 +11,7 @@ import { downtownBuildingAsset } from "./supplied-building-assets";
 import { TRAINING_WORKPLACES, trainingWorkplace } from "./training-workplaces";
 import { UK_GATEWAYS } from "./uk-world";
 import { universityById } from "./universities";
+import { workplaceLayout, pieceTile } from "./workplace-layouts";
 import { ROOM_CAPACITY } from "./world-network";
 
 /**
@@ -306,159 +307,17 @@ export function workplaceMap(id: string): WorldMap | null {
   const training = trainingWorkplace(id);
   const w = WORKPLACES.find((workplace) => workplace.id === id) ?? training;
   if (!w) return null;
+  // Each workplace has its own floor plan; the 3D room draws the same pieces on the same tiles.
   const design = officeDesign(id, w.sector),
-    g = new Grid(
-      28 + (design.seed % 3) * 2,
-      22 + ((design.seed >>> 4) % 2) * 2,
-      ".",
-    );
+    layout = workplaceLayout(id),
+    g = new Grid(layout.cols, layout.rows, "."),
+    mid = Math.floor(g.cols / 2),
+    { stations } = layout,
+    desk = layout.pieces.find((p) => p.kind === "rcpt")!;
   g.border("#");
-  for (let x = 2; x < g.cols - 2; x++) g.set(x, 0, "W");
-  const mid = Math.floor(g.cols / 2),
-    stations: { x: number; y: number; label: string }[] = [];
-  g.fill(3, g.rows - 6, 4, 1, "r");
-  g.fill(g.cols - 7, g.rows - 6, 4, 1, "s");
-  g.set(g.cols - 5, g.rows - 8, "o");
-  g.set(2, 2, "p");
-  g.set(g.cols - 3, 2, "p");
-  if (id === "pizzazz") {
-    g.fill(2, 2, 8, 1, "O");
-    g.fill(3, 6, 7, 1, "k");
-    g.fill(3, 10, 7, 1, "k");
-    g.set(2, 9, "F");
-    g.fill(16, 2, 8, 5, ",");
-    g.fill(17, 3, 6, 1, "k");
-    g.set(24, 3, "F");
-    for (const y of [9, 13]) {
-      g.fill(19, y, 3, 1, "t");
-      g.set(18, y, "c");
-      g.set(22, y, "c");
-    }
-    stations.push(
-      { x: 4, y: 7, label: "Pizza prep · check tickets and allergens" },
-      { x: 4, y: 11, label: "Dispatch counter · delivery shifts" },
-      { x: 18, y: 4, label: "Kitchen station · start shift" },
-    );
-  } else if (id === "tescow") {
-    for (const x of [4, 11, 18]) {
-      g.fill(x, 3, 3, 6, "b");
-      stations.push({ x: x + 1, y: 10, label: "Stock aisle · start shift" });
-    }
-    g.fill(20, 13, 4, 1, "k");
-    g.set(24, 13, "F");
-  } else if (id === "macrosoft") {
-    // IT helpdesk: walk-up counter, two rows of support desks with screens, a glass server room.
-    g.fill(mid - 3, g.rows - 9, 6, 1, "A");
-    stations.push({ x: mid - 2, y: g.rows - 8, label: "Walk-up helpdesk · fix it in person" });
-    for (const y of [4, 8])
-      for (let x = 3; x < 17; x += 4) { g.fill(x, y, 3, 1, "d"); g.set(x + 1, y - 1, "v"); g.set(x + 1, y + 1, "c"); }
-    stations.push({ x: 4, y: 5, label: "Ticket queue · first-line support" }, { x: 12, y: 9, label: "Remote support desk" });
-    g.fill(19, 2, 1, 9, "G"); g.set(19, 6, ".");
-    for (const y of [3, 6, 9]) g.fill(21, y, g.cols - 23, 1, "b");
-    stations.push({ x: 22, y: 4, label: "Server room · check the racks" }, { x: 8, y: 9, label: "Password reset desk · verify the user" });
-  } else if (id === "goggle") {
-    // Tech floor: pods of four desks, glass meeting pods, a whiteboard wall and a lounge.
-    for (const [x, y] of [[3, 3], [10, 3], [3, 9], [10, 9]]) { g.fill(x, y, 2, 2, "d"); g.set(x - 1, y, "c"); g.set(x + 2, y + 1, "c"); g.set(x, y - 1, "v"); }
-    stations.push({ x: 3, y: 5, label: "Dev pod · fix the failing build" }, { x: 10, y: 11, label: "Dev pod · code review" });
-    g.fill(17, 2, 1, 6, "G"); g.fill(17, 7, g.cols - 19, 1, "G"); g.set(21, 7, ".");
-    g.fill(19, 3, 5, 2, "t"); g.set(18, 3, "c"); g.set(24, 4, "c");
-    g.fill(2, 13, 10, 1, "v");
-    stations.push({ x: 20, y: 5, label: "Meeting pod · sprint planning" }, { x: 4, y: 14, label: "Whiteboard wall · system design" });
-    g.fill(g.cols - 9, g.rows - 10, 6, 2, "l"); g.fill(g.cols - 8, g.rows - 9, 4, 1, "s");
-    stations.push({ x: g.cols - 8, y: g.rows - 11, label: "Lounge · pair programming" });
-  } else if (id === "barklays") {
-    // Bank branch: teller counters behind glass, a queue, advice desks and the vault.
-    g.fill(3, 4, g.cols - 6, 1, "G");
-    for (let x = 4; x < g.cols - 4; x += 5) { g.fill(x, 3, 3, 1, "r"); g.set(x + 1, 4, "."); }
-    stations.push({ x: 5, y: 5, label: "Teller counter · serve the queue" });
-    for (const y of [8, 10]) g.fill(mid - 4, y, 8, 1, "o");
-    for (const x of [3, g.cols - 7]) { g.fill(x, 12, 4, 1, "A"); g.set(x + 1, 13, "c"); }
-    stations.push({ x: 4, y: 13, label: "Mortgage & savings advice" }, { x: g.cols - 6, y: 13, label: "Fraud desk · check the account" }, { x: 10, y: 5, label: "Teller counter 2 · cash and change" }, { x: mid, y: 6, label: "Queue · greet the next customer" });
-    g.fill(g.cols - 6, 2, 4, 1, "b");
-    // Back office behind the advice desks.
-    for (const x of [mid - 6, mid + 2]) { g.fill(x, 15, 3, 1, "d"); g.set(x + 1, 16, "c"); g.set(x + 1, 14, "v"); }
-  } else if (id === "st-plasters") {
-    // Ward: reception, a nurses' station and two rows of patient bays.
-    g.fill(3, g.rows - 9, 5, 1, "r");
-    stations.push({ x: 4, y: g.rows - 8, label: "Ward reception · book the patient in" });
-    g.fill(mid - 3, 9, 6, 1, "A");
-    stations.push({ x: mid - 2, y: 10, label: "Nurses' station · triage the list" });
-    for (let x = 3; x < g.cols - 3; x += 5) { g.fill(x, 3, 2, 3, "t"); g.set(x + 2, 4, "c"); g.fill(x + 3, 2, 1, 5, "G"); }
-    stations.push({ x: 5, y: 6, label: "Bay 1 · take observations" }, { x: 10, y: 6, label: "Bay 2 · check on the patient" }, { x: 15, y: 6, label: "Bay 3 · update the chart" });
-    // Ward office with computers for notes.
-    for (const x of [g.cols - 10, g.cols - 6]) { g.fill(x, 13, 3, 1, "d"); g.set(x + 1, 12, "v"); g.set(x + 1, 14, "c"); }
-  } else if (id === "lawz") {
-    // Law firm: library stacks, a boardroom and fee-earner desks.
-    for (const y of [3, 6, 9]) g.fill(3, y, 8, 1, "b");
-    stations.push({ x: 4, y: 4, label: "Law library · research the case" });
-    g.fill(15, 3, 8, 3, "t"); for (let x = 15; x < 23; x += 2) { g.set(x, 2, "c"); g.set(x, 6, "c"); }
-    g.fill(14, 2, 1, 6, "G"); g.set(14, 4, ".");
-    stations.push({ x: 18, y: 7, label: "Boardroom · client meeting" });
-    for (let x = 4; x < g.cols - 6; x += 6) { g.fill(x, 12, 3, 1, "d"); g.set(x + 1, 13, "c"); }
-    stations.push({ x: 5, y: 13, label: "Paralegal desk · review the contract" }, { x: 11, y: 13, label: "Trainee desk · draft the letter" }, { x: 4, y: 10, label: "Archive · confidential files" });
-  } else if (id === "netflics") {
-    // Media studio: a wall of screens, edit suites and a green-room sofa.
-    g.fill(3, 2, g.cols - 6, 1, "v");
-    for (let x = 3; x < g.cols - 5; x += 5) { g.fill(x, 5, 3, 1, "d"); g.set(x + 1, 4, "v"); g.set(x + 1, 6, "c"); }
-    stations.push({ x: 4, y: 6, label: "Edit suite · cut the trailer" }, { x: 14, y: 6, label: "Social desk · write the post" });
-    g.fill(mid - 3, 10, 6, 1, "v"); g.fill(mid - 3, 11, 6, 2, "l");
-    stations.push({ x: mid - 2, y: 13, label: "Analytics screen · campaign results" }, { x: 9, y: 6, label: "Edit suite 2 · colour grade" }, { x: g.cols - 8, y: g.rows - 11, label: "Green room · brief the guest" });
-    g.fill(g.cols - 9, g.rows - 10, 6, 2, "l"); g.fill(g.cols - 8, g.rows - 9, 4, 1, "s");
-  } else {
-    const variant = (design.seed >>> 6) % 4;
-    const xs =
-      variant === 0
-        ? [4, 10, 19]
-        : variant === 1
-          ? [3, 15, 23]
-          : variant === 2
-            ? [5, 13, 21]
-            : [3, 10, 22];
-    xs.forEach((x, i) => {
-      const y = 3 + ((i + variant) % 2) * 5;
-      g.fill(
-        x,
-        y,
-        3,
-        1,
-        design.theme === "finance"
-          ? "r"
-          : design.theme === "science"
-            ? "k"
-            : "d",
-      );
-      g.set(x + 1, y - 1, design.theme === "logistics" ? "b" : "v");
-      g.set(x + 1, y + 1, "c");
-      stations.push({
-        x,
-        y: y + 2,
-        label: `${design.room} · station ${i + 1}`,
-      });
-    });
-    const partition = 10 + (design.seed % 4);
-    g.fill(partition, 2, 1, 8, "G");
-    g.set(partition, 5, ".");
-    g.set(partition, 6, ".");
-    g.fill(2, g.rows - 10, 4, 1, "b");
-    g.set(g.cols - 3, g.rows - 9, "k");
-    g.set(g.cols - 3, g.rows - 10, "F");
-    if (design.theme === "creative") {
-      g.fill(g.cols - 10, 11, 6, 1, "v");
-      g.fill(g.cols - 10, 12, 6, 2, "l");
-    }
-    if (design.theme === "logistics") {
-      g.fill(4, 12, 3, 1, "b");
-      g.fill(10, 12, 3, 1, "b");
-    }
-    for (const x of [4, g.cols - 8]) {
-      g.fill(x, g.rows - 10, 3, 1, "d");
-      g.set(x + 1, g.rows - 8, "c");
-      stations.push({
-        x,
-        y: g.rows - 9,
-        label: `${design.lounge} · work desk`,
-      });
-    }
+  for (const p of layout.pieces) {
+    const ch = pieceTile(p);
+    if (ch) g.fill(p.x, p.y, p.w, p.d, ch);
   }
   return withUpperFloor(finish(
     {
@@ -485,7 +344,7 @@ export function workplaceMap(id: string): WorldMap | null {
         },
         {
           id: "recruitment",
-          rect: px(3, g.rows - 5, 4, 1),
+          rect: px(desk.x, desk.y + 1, desk.w, 1),
           label: training ? "Reception · open training contract" : "Reception · apply for a role",
           to: training
             ? { kind: "role-contracts", role: training.role }
