@@ -4544,7 +4544,7 @@ export function World3D({
       // Anchor the name tag just above the real head (bone position, bent like the world), so it
       // sits right in every camera view.
       const headBone = me.char?.object.getObjectByName("Head");
-      if (headBone) { headBone.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + (want ? 0.9 : 0.32), headPoint.z); }
+      if (headBone) { headBone.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + (want ? 0.9 : 0.56), headPoint.z); }
       else bentPoint(projectedPoint, mx, (want ? 1.5 : 1.3) + meZ, mz);
       const screen = projectedPoint.project(camera);
       const sx = (screen.x + 1) * viewportWidth / 2;

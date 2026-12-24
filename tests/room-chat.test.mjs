@@ -28,3 +28,14 @@ test("disconnected sends fail and unknown players cannot create chat bubbles",as
   assert.match(await h.world.sendChat("Hello"),/disconnected/);
   h.dispose();
 });
+test("an emote reaches the other player's screen; made-up ones and double sends don't",async()=>{
+  const a=worldHarness({local:0,signed:true}),b=worldHarness({local:1,signed:true});
+  await flush();a.sync();b.sync();await flush();await a.advance(100);await b.advance(100);
+  a.world.showEmote("backflip");a.world.showEmote("cheer");
+  const sent=a.sent.filter(p=>p.event==="e");
+  assert.equal(sent.length,1);
+  const hear=payload=>b.channels.at(-1).emit("broadcast","e",{payload}),them=()=>b.world.players.current.get(playerId(0)).emote;
+  hear({i:playerId(0),e:"not-a-move"});assert.ok(!them());
+  hear(sent[0].payload);assert.equal(them().id,"backflip");
+  a.dispose();b.dispose();
+});
