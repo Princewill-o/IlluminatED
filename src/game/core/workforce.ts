@@ -176,6 +176,19 @@ function court(): WorkSpot[] {
   ];
 }
 
+/** Behind the counters of shops, restaurants, hotels and the Study Quarter: [x, z, doing, role]. */
+const COUNTER_STAFF: Record<string, [number, number, WorkActivity, WorkRole][]> = {
+  food: [[3, 2.5, "cook", "chef"], [6.6, 2.5, "serve", "staff"], [10, 2.5, "serve", "staff"]],
+  "venue-bootz": [[4, 2.5, "clipboard", "doctor"], [9, 2.5, "serve", "nurse"]],
+  "venue-starbucks": [[2.6, 2.5, "cook", "chef"], [5.4, 2.5, "serve", "staff"]],
+  "hotel-0": [[4.3, 9.5, "serve", "staff"], [5.9, 9.5, "phone", "staff"], [10.5, 3.5, "serve", "chef"]],
+  "hotel-1": [[4.3, 9.5, "serve", "staff"], [5.9, 9.5, "clipboard", "staff"], [11, 1.5, "serve", "chef"]],
+  supermarket: [[25.5, 14.5, "serve", "staff"], [25.5, 17.5, "serve", "staff"], [19, 16.5, "serve", "staff"]],
+  "study-lobby": [[4, 15.6, "clipboard", "staff"], [22, 15.6, "serve", "staff"]],
+};
+const FOOD = new Set(["venue-pizzazz", "venue-mcdonalds", "venue-kfc"]);
+const counterStaff = (id: string): WorkSpot[] => (COUNTER_STAFF[FOOD.has(id) ? "food" : id] ?? []).map(([x, z, activity, role], i) => ({ id: `counter-${i}`, x, z, heading: 0, activity, role }));
+
 export function workforceFor(map: WorldMap, things: readonly Thing[] = []): WorkSpot[] {
   if (map.id === "police-station") return policeStation();
   if (map.id === "court") return court();
@@ -183,5 +196,5 @@ export function workforceFor(map: WorldMap, things: readonly Thing[] = []): Work
   if (map.kind === "station") return station(map);
   if (map.id === "m25") return motorway();
   if (map.kind === "city" || map.kind === "campus") return streets(map, things);
-  return [];
+  return counterStaff(map.id);
 }

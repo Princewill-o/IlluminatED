@@ -1868,7 +1868,6 @@ function garageScene(world: THREE.Group, map: WorldMap) {
   box(world, "#8c8f96", 1, 0, 2, W - 1, 0.02, H - 1);
   box(world, "#b9b2c7", 0.9, 0, 1.9, W - 0.9, 2.9, 2);
   // Purple bay lines and numbers.
-  const bays = [3.5, 7.5];
   for (const x of [1.6, 5.5, 9.5]) box(world, "#7a3cf0", x - 0.05, 0.021, 2.6, x + 0.05, 0.025, 8.6);
   // Tool wall: pegboard, shelves and a workbench.
   box(world, "#c99c5b", 10.5, 0.9, 2.05, 14.6, 2.3, 2.12);
@@ -1883,6 +1882,11 @@ function garageScene(world: THREE.Group, map: WorldMap) {
   const label = sign("Your garage", { bg: "#13203a", fg: "#ffffff", w: 3, h: 0.5, badge: true });
   label.position.set(W / 2, 2.4, 2.06);
   world.add(label);
+  garageVehicles(world);
+}
+/** What's yours in the garage, whatever the room looks like. */
+function garageVehicles(world: THREE.Group) {
+  const bays = [3.5, 7.5];
   // The cars you own, nose to the door. Up to two bays; the rest wait on AutoHub.
   const paint = (c: string) => (CAR_PAINT.colours[c] ? `${c}@${CAR_PAINT.colours[c]}` : c);
   GARAGE.cars.slice(0, 2).forEach((car, i) => {
@@ -2834,7 +2838,7 @@ export function World3D({
     if (indoors) {
       const inside = interior(world, map, jobs, station);
       updateRoom = inside.userData.room ?? null;
-      if (map.id === "garage" && !updateRoom) garageScene(world, map);
+      if (map.id === "garage") { if (updateRoom) garageVehicles(world); else garageScene(world, map); }
       else if (map.kind === "home") {
         buildRoomShell(world, map.room ?? DEFAULT_ROOM);
         for (const x of [3, 16]) {
@@ -4127,7 +4131,7 @@ export function World3D({
       body.root.position.set(x,0,z);scene.add(body.root);
       const caption=sign(["Subject guide","Events ambassador","Networking mentor"][i%3],{bg:"#ffffff",fg:"#13203a",w:2.5,h:0.35});
       caption.position.set(x,1.9,z);world.add(caption);
-      box(world,["#b7d8f1","#d8c7f2","#bce0bd"][i%3],x-1,0,z-1.3,x+1,0.65,z-0.7);
+      if (!updateRoom) box(world,["#b7d8f1","#d8c7f2","#bce0bd"][i%3],x-1,0,z-1.3,x+1,0.65,z-0.7);
     }
     let guideIndex = 0;
     for (const portal of map.portals) {

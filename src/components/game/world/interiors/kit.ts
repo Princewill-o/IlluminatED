@@ -201,6 +201,8 @@ export function drawShell(kit: RoomKit, design: RoomDesign) {
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const ch = rows[z][x];
     if (!wallAt(x, z)) {
+      // The track pit is dug by world3d.
+      if (kit.map.kind === "station" && ch === "X") continue;
       if (stairs?.down && x >= stairs.x && x < stairs.x + 2 && z >= stairs.y && z < stairs.y + 4) continue;
       kit.box(design.floor(x, z, ch), x, -0.05, z, x + 1, 0.01, z + 1);
       continue;
