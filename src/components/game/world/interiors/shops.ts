@@ -169,7 +169,7 @@ function townHall(map: WorldMap): RoomDesign {
 /** The big store where shelf stackers train: every department in one hall. */
 function supermarket(map: WorldMap): RoomDesign {
   const BLUE = "#2465b0", RED = "#e0483c", SUN = "#ffcf4a", LEAF = "#3f8a4e", PALE = "#f3f7f9";
-  const AISLES: [string, string][] = [["1", "CEREAL"], ["2", "BISCUITS"], ["3", "TINS"], ["4", "PASTA"], ["7", "SNACKS"], ["8", "HOUSEHOLD"], ["9", "TEA"], ["10", "BABY"], ["11", "PETS"]];
+  const AISLES: [string, string][] = [["1", "CEREAL"], ["2", "BISCUITS"], ["3", "TINS"], ["4", "PASTA"], ["5", "SNACKS"], ["6", "HOUSEHOLD"], ["7", "TEA"], ["8", "BABY"], ["9", "PETS"]];
   return {
     floor: (x, z) => (x < 8 && z < 5 ? ((x + z) % 2 ? "#aab1b8" : "#9fa7af") : x < 8 && z < 16 ? ((x + z) % 2 ? "#d3ebc8" : "#c3e0b6") : x > 21 && z < 5 ? ((x + z) % 2 ? "#ecd0a4" : "#e2c08d") : z > 22 && x > 11 && x < 18 ? "#454c57" : (x + z) % 2 ? "#f4f7f8" : "#e2e9ed"),
     wall: PALE, skirting: "#17457d", dado: { colour: "#d5e2ea", height: 0.8, rail: BLUE },
@@ -181,14 +181,14 @@ function supermarket(map: WorldMap): RoomDesign {
         else for (let i = 0; i < 2; i++) k.at(i + 0.08, 0.2, () => { k.box(STEEL, 0, 0.1, 0, 0.84, 0.15, 1.5); for (const x of [0.02, 0.8]) { for (let j = 0; j < 7; j++) k.box(STEEL, x, 0.12, 0.02 + j * 0.24, x + 0.025, 1.45, 0.045 + j * 0.24); k.box(STEEL, x, 1.42, 0, x + 0.03, 1.46, 1.5).box(STEEL, x, 0.75, 0, x + 0.03, 0.78, 1.5); } for (let s = 0; s < 3; s++) goods(k, 80 + s + i * 4, 0.06, 0.78, 0.15 + s * 0.42, 0.2, 1.35, 0.4, "boxes"); for (const x of [0.08, 0.76]) for (const z of [0.1, 1.4]) k.cyl(INK, x, z, 0, 0.1, 0.05); });
       });
       k.runs("F").forEach((r, i) => k.at(r.x, r.z, () => {
-        if (!i) { fridge(k, 6, "#e9eff3", { seed: 21, stock: "bottles", colours: ["#ffffff", "#f4f7ff", "#9fd0ea", "#ffe9b0"], h: 2.0 }); k.at(6, 0, () => fridge(k, 6, "#e9eff3", { seed: 33, stock: "mixed", h: 2.0 })); return; }
+        if (!i) { fridge(k, 6, "#e9eff3", { seed: 21, stock: "boxes", colours: ["#ffffff", "#5fa8d8", "#58b07a", "#e0483c", "#ffe9b0"], h: 2.0 }); k.at(6, 0, () => fridge(k, 6, "#e9eff3", { seed: 33, stock: "mixed", h: 2.0 })); return; }
         // Back-to-back freezers down the chilled aisle.
         freezerChest(k, 5.5, 1, "#e9eff3", "#3f9fd0", 5); k.at(5.5, 0, () => freezerChest(k, 5.5, 1, "#e9eff3", "#3f9fd0", 8));
       }));
       for (const r of k.runs("O")) k.at(r.x, r.z, () => bakeryCounter(k, r.w, "#b5602c"));
       for (const r of k.runs("o")) k.at(r.x, r.z, () => { k.box("#a9713f", 0.04, 0, 0.1, r.w - 0.04, 0.56, 0.9).box("#fff0d2", 0.02, 0.56, 0.06, r.w - 0.02, 0.62, 0.94); for (let i = 0; i < 9; i++) k.at(0.35 + i * 0.41, 0.5, () => { if (i % 3 === 0) { plate(k); k.at(0, 0, () => croissant(k), 0.4, 0.02); } else if (i % 3 === 1) k.soft("#c07c38", -0.12, 0, -0.26, 0.12, 0.18, 0.26, 0.08); else k.ball("#e2a653", 0, 0.09, 0, 0.15, 0.75); }, 0, 0.62); });
       k.runs("t").forEach((r, i) => k.at(r.x, r.z, () => stall(k, r.w, r.d, i * 3)));
-      k.runs("b").forEach((r, i) => k.at(r.x, r.z, () => shelfUnit(k, r.w, { h: 1.35, seed: 100 + i * 17, strip: [SUN, RED, LEAF, "#8f67b8"][i % 4], stock: (["boxes", "bags", "tins", "mixed", "bags", "bottles", "boxes", "mixed", "bags"] as const)[i] })));
+      k.runs("b").forEach((r, i) => k.at(r.x, r.z, () => shelfUnit(k, r.w, { h: 1.35, seed: 100 + i * 17, strip: [SUN, RED, LEAF, "#8f67b8"][i % 4], stock: (["boxes", "boxes", "tins", "mixed", "bags", "bottles", "boxes", "boxes", "bags"] as const)[i] })));
       k.runs("b").forEach((r, i) => { if (AISLES[i]) aisleSign(k, r.x + r.w / 2, 1.38, r.z + 0.5, ...AISLES[i], i % 2 ? RED : BLUE); });
       k.runs("r").forEach((r, i) => k.at(r.x, r.z, () => checkout(k, r.w, BLUE, String(i + 1), { load: i < 2 })));
       for (const r of k.runs("d")) k.at(r.x + 1, r.z, () => { for (let i = 0; i < r.d; i++) k.at(0, i, () => selfCheckout(k, SUN), -Math.PI / 2); });

@@ -233,27 +233,24 @@ export function hotelMap(id: string): WorldMap | null {
   if (!hotel || hotel.kind !== "building") return null;
   const W = HOTEL_W, H = HOTEL_H, ramp = HOTEL_DECK.ramp, lift = HOTEL_LIFT;
   const blank = (): string[][] => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? "#" : ".")));
-  const t = blank(), u = blank().map((row, y) => row.map((c, x) => (x >= 1 && x < W - 1 && y >= 1 && y <= 5 ? "." : "#")));
-  for (let x = 2; x < W - 2; x++) t[0][x] = "W";
+  const t = blank(), u: string[][] = blank().map((row, y) => row.map((c, x) => (x >= 1 && x < W - 1 && y >= 1 && y <= 5 ? "." : "#")));
   type HotelProp = Prop & { deck?: boolean };
   const P = (model: string, x: number, y: number, w: number, d: number, extra: Partial<HotelProp> = {}): HotelProp => ({ model, x, y, w, d, ...extra });
+  // Row 1 stays clear: it lies under the guest-room doors. The lobby is drawn by its room design (interiors/hotels.ts) from these tiles: r reception, b key rack, L luggage
+  // trolley, p plants, k bar or tea counter, F its shelves, Q armchairs, s sofas, o low tables, O fire, T fountain, t tables, v clock.
+  const lobby: [number, number, number, number, string][] = [
+    [3, 10, 4, 1, "r"], [3, 8, 4, 1, "b"], [3, 9, 4, 1, "X"], [1, 13, 1, 1, "p"], [22, 13, 1, 1, "p"], [22, 1, 1, 1, "p"],
+    ...(base === "hotel-0"
+      ? [[8, 12, 1, 1, "L"], [1, 9, 1, 1, "v"], [11, 8, 3, 1, "s"], [11, 10, 3, 1, "o"], [9, 9, 1, 1, "Q"], [15, 9, 1, 1, "Q"], [22, 10, 1, 3, "O"], [19, 11, 1, 1, "Q"], [19, 13, 1, 1, "Q"], [8, 2, 6, 1, "F"], [8, 4, 6, 1, "k"], [15, 3, 1, 1, "t"], [22, 7, 1, 1, "p"]]
+      : [[8, 13, 1, 1, "L"], [1, 9, 1, 1, "p"], [11, 8, 2, 2, "T"], [9, 8, 1, 2, "s"], [14, 8, 1, 2, "s"], [8, 6, 1, 1, "p"], [15, 6, 1, 1, "p"], [15, 12, 1, 1, "Q"], [17, 12, 1, 1, "Q"], [16, 12, 1, 1, "o"], [20, 12, 1, 1, "t"], [22, 9, 1, 1, "O"], [9, 2, 5, 1, "k"], [8, 4, 1, 1, "t"], [11, 4, 1, 1, "t"], [14, 4, 1, 1, "t"], [1, 5, 1, 1, "p"]]) as [number, number, number, number, string][],
+  ];
+  for (const [x, y, w, h, ch] of lobby) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) t[j][i] = ch;
+  // Up on the gallery: plants and benches between the room doors (Blender furniture, which fades when you walk beneath).
   const props: HotelProp[] = [
-    // Reception desk and the lobby lounge.
-    P("hall-desk", 3, 10, 4, 1), P("tall-plant", 1, 9, 1, 1), P("tall-plant", 8, 9, 1, 1),
-    P("cafe-sofa", 10, 11, 2, 1, { turn: 2 }), P("cafe-table", 10, 10, 2, 1), P("cafe-armchair", 9, 10, 1, 1, { turn: 1 }), P("cafe-armchair", 12, 10, 1, 1, { turn: 3 }),
-    P("cafe-sofa", 14, 11, 2, 1, { turn: 2 }), P("cafe-table", 14, 10, 2, 1),
-    P("tall-plant", 1, 13, 1, 1), P("tall-plant", 22, 13, 1, 1), P("tall-plant", 22, 9, 1, 1),
-    // Under the gallery: a quiet seating nook.
-    P("hall-bench", 7, 3, 2, 1), P("hall-bench", 12, 3, 2, 1), P("tall-plant", 21, 1, 1, 1),
-    // Up on the gallery: plants and benches between the room doors.
     P("tall-plant", 22, 2, 1, 1, { deck: true, lift: HOTEL_DECK.height }), P("hall-bench", 7, 4, 2, 1, { deck: true, lift: HOTEL_DECK.height }),
     P("hall-bench", 13, 4, 2, 1, { deck: true, lift: HOTEL_DECK.height }),
   ];
-  for (const p of props) {
-    if (p.model === "pendant") continue;
-    const grid = p.deck ? u : t;
-    for (let y = p.y; y < p.y + p.d; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y][x] = "t";
-  }
+  for (const p of props) for (let y = p.y; y < p.y + p.d; y++) for (let x = p.x; x < p.x + p.w; x++) u[y][x] = "t";
   // The staircase rising north onto the gallery, with balustrades.
   for (let y = ramp.y; y < ramp.y + ramp.h; y++) {
     for (let x = ramp.x; x < ramp.x + ramp.w; x++) { t[y][x] = "."; u[y][x] = "."; }
@@ -281,7 +278,7 @@ export function hotelMap(id: string): WorldMap | null {
     spawn: { x: 11.5 * TILE, y: (H - 3) * TILE }, accent: hotel.accent ?? "#315b50",
     sign: { x: 12, y: 8, text: `Reception · rooms from ${Math.min(...Object.values(HOTELS[base].rates))} Clout a night` },
     props: props.map((p) => ({ model: p.model, x: p.x, y: p.y, w: p.w, d: p.d, lift: p.lift, turn: p.turn })),
-    theme: { floor: ["#d9cbb5", "#d1c0a4"], wall: "#efe6d4", skirting: hotel.accent ?? "#315b50" },
+    theme: base === "hotel-0" ? { floor: ["#7c3b3f", "#733539"], wall: "#24485a", skirting: "#17313e" } : { floor: ["#c99b68", "#bd8f5d"], wall: "#eaf0dc", skirting: "#5f7f55" },
     deck: { tiles: u.map((r) => r.join("")), height: HOTEL_DECK.height, ramp },
   }, Object.assign(new Grid(W, H, "."), { t }));
 }
@@ -1020,8 +1017,9 @@ export function stationMap(stationId: string): WorldMap | null {
   const rows = 19;
   const g = new Grid(cols, rows, ".");
   g.border("#");
-  for (let x = 1; x < cols - 1; x++) g.set(x, 0, "W");
-  // Ticket hall: machines, a help point, benches.
+  // Ticket hall: machines, a help desk, a news stand and plants; pillars and a snack machine on the platform.
+  g.fill(6, 3, 2, 1, "A");
+  g.fill(20, 3, 3, 1, "T");
   g.fill(2, 2, 3, 1, "v");
   g.fill(25, 2, 3, 1, "v");
   g.fill(3, 5, 1, 1, "p");
@@ -1033,6 +1031,8 @@ export function stationMap(stationId: string): WorldMap | null {
   g.fill(1, 8, cols - 2, 7, ",");
   g.fill(4, 10, 4, 1, "s");
   g.fill(22, 10, 4, 1, "s");
+  for (const x of [10, 19]) g.set(x, 11, "o");
+  g.fill(14, 10, 2, 1, "F");
   // The track: solid, drawn over by the station art.
   g.fill(1, 15, cols - 2, 3, "X");
   return finish(
@@ -1364,40 +1364,26 @@ export const TUTORIAL_MAP_ID = "tutorial";
  * IlluminatED Airport, Terminal 1: where every new player starts. Four halls
  * teach the basics as you go through the airport: walk in, check in (interact),
  * clear security (answer a question), and the departure lounge (eat, phone,
- * board at Gate 1). Furniture is the Blender interiors kit.
+ * board at Gate 1). The room design (interiors/transport.ts) draws it.
  */
 export function tutorialMap(): WorldMap {
   const g = new Grid(44, 18, ".");
   g.border("#");
-  for (let x = 2; x < 42; x += 3) g.set(x, 0, "W");
   // Partitions with doorways that alternate, so you follow Ava through the terminal.
-  g.fill(10, 1, 1, 16, "#"); g.fill(10, 7, 1, 4, ".");
-  g.fill(20, 1, 1, 16, "#"); g.fill(20, 11, 1, 4, ".");
-  g.fill(30, 1, 1, 16, "#"); g.fill(30, 4, 1, 4, ".");
-  const props: Prop[] = [];
-  const put = (model: string, x: number, y: number, w: number, d: number, tile = "t") => {
-    props.push({ model, x, y, w, d });
-    g.fill(x, y, w, d, tile);
-  };
-  // Hall 1: entrance. Plants and a row of seats.
-  for (const [x, y] of [[2, 2], [8, 2], [2, 15], [8, 15]]) put("tall-plant", x, y, 1, 1, "p");
-  put("gate-seats", 2, 5, 3, 1, "s");
-  put("gate-seats", 5, 13, 3, 1, "s");
-  // Hall 2: check-in desks and self-service kiosks.
-  put("checkin-desk", 13, 2, 3, 1, "r");
-  put("kiosk", 16, 2, 1, 1, "r"); put("kiosk", 17, 2, 1, 1, "r");
-  put("gate-seats", 12, 14, 3, 1, "s"); put("gate-seats", 16, 14, 3, 1, "s");
-  put("tall-plant", 18, 9, 1, 1, "p");
-  // Hall 3: security.
-  put("security-arch", 22, 2, 3, 1); put("security-arch", 25, 2, 3, 1);
-  put("kiosk", 22, 8, 1, 1); put("kiosk", 23, 8, 1, 1); put("kiosk", 26, 8, 1, 1); put("kiosk", 27, 8, 1, 1);
-  put("tall-plant", 22, 15, 1, 1, "b"); put("tall-plant", 28, 15, 1, 1, "b");
-  // Hall 4: departure lounge: café, departure board, seats and Gate 1.
-  put("cafe-counter", 32, 14, 5, 1, "r");
-  put("departures", 33, 2, 3, 1);
-  put("checkin-desk", 40, 2, 3, 1, "A");
-  put("gate-seats", 37, 11, 3, 1, "s");
-  for (const [x, y] of [[32, 2], [42, 15]]) put("tall-plant", x, y, 1, 1, "p");
+  // They are low glass screens (Q) so you can see the whole terminal; only the ends round the baggage belt are full walls.
+  for (const [x, door] of [[10, 7], [20, 11], [30, 4]]) { g.fill(x, 1, 1, 16, "Q"); g.fill(x, door, 1, 4, "."); }
+  g.fill(10, 1, 1, 2, "#"); g.fill(20, 1, 1, 2, "#");
+  // Furniture tiles, drawn by the room design (interiors/transport.ts). Ava's route (flight-school.tsx) must stay clear.
+  const put = (tile: string, ...spots: [number, number, number, number][]) => { for (const [x, y, w, h] of spots) g.fill(x, y, w, h, tile); };
+  put("p", [2, 2, 1, 1], [8, 2, 1, 1], [1, 15, 1, 1], [9, 15, 1, 1], [18, 9, 1, 1], [21, 2, 1, 1], [29, 2, 1, 1], [31, 2, 1, 1], [42, 15, 1, 1]);
+  put("s", [2, 5, 3, 1], [5, 13, 3, 1], [12, 14, 3, 1], [16, 14, 3, 1], [24, 14, 3, 1], [33, 3, 3, 1], [37, 11, 3, 1], [38, 13, 3, 1]);
+  // Hall 1: the turning aeroplane and baggage trolleys. Hall 2: baggage belt, desks, self-service kiosks, queue ropes, bag gauge, snack machines.
+  put("T", [6, 5, 2, 2]); put("L", [3, 15, 4, 1]);
+  put("k", [11, 1, 9, 1]); put("r", [13, 2, 3, 1]); put("v", [16, 2, 2, 1]); put("o", [17, 5, 3, 1], [17, 7, 3, 1]); put("F", [11, 5, 1, 1], [11, 12, 1, 2]);
+  // Hall 3: bag scanner and body scanner in a line you walk through, with the officers' desk beyond.
+  put("t", [21, 8, 3, 1], [26, 8, 4, 1]); put("A", [23, 2, 4, 1]); put("b", [21, 16, 2, 1], [28, 16, 2, 1]);
+  // Hall 4: café and its tables, duty-free shelves, Gate 1's desk.
+  put("r", [32, 14, 5, 1]); put("X", [32, 15, 5, 1]); put("k", [32, 16, 5, 1]); put("o", [38, 16, 1, 1], [40, 16, 1, 1]); put("b", [42, 7, 1, 4]); put("A", [40, 2, 3, 1]);
   const portals: Portal[] = [
     { id: "tut-desk", rect: px(14, 3, 3, 1), label: "Check-in desk: check in your bag", to: { kind: "tutorial", step: "interact" } },
     { id: "tut-study", rect: px(23, 3, 4, 1), label: "Security: answer the officer's question", to: { kind: "tutorial", step: "study" } },
@@ -1411,7 +1397,6 @@ export function tutorialMap(): WorldMap {
       name: "IlluminatED Airport · Terminal 1",
       structures: [],
       portals,
-      props,
       theme: { floor: ["#f4f3ef", "#e9e7e1"], wall: "#f3efe6", skirting: "#b68a5e" },
       rooms: [
         { name: "Terminal entrance · learn to move", rect: px(1, 1, 9, 16) },
@@ -1548,6 +1533,8 @@ export function garageMap(): WorldMap {
   const t = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x): string => (y < 2 || x === 0 || x === W - 1 || y === H - 1 ? "#" : ".")));
   t[H - 1][2] = "e"; t[H - 1][3] = "e";
   for (let x = 9; x < 14; x++) t[H - 1][x] = "e";
+  // Workbench and tool chest, shelves, tyre stack, charger, and the posts of the car lift. The bays (x 2-5, 6-9) stay clear for your cars.
+  for (const [x, y, ch] of [[10, 2, "k"], [11, 2, "k"], [12, 2, "k"], [13, 2, "k"], [14, 2, "F"], [1, 2, "b"], [1, 3, "b"], [1, 4, "b"], [1, 7, "o"], [5, 5, "L"], [9, 5, "L"], [14, 4, "d"], [14, 5, "d"], [14, 8, "v"], [6, 2, "T"], [3, 2, "T"]] as const) t[y][x] = ch;
   return {
     id: "garage",
     kind: "home",

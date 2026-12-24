@@ -71,7 +71,6 @@ export const venueFurniture = (mapId: string): Placed[] => { const v = venueById
 function layout(v: Venue): Placed[] {
   const P = (model: string, x: number, y: number, w: number, d: number, extra: Partial<Placed> = {}): Placed => ({ model, x, y, w, d, solid: true, ...extra });
   const U = (model: string, x: number, y: number, w: number, d: number, extra: Partial<Placed> = {}) => P(model, x, y, w, d, { deck: true, lift: DECK.height, ...extra });
-  const plants = [P("tall-plant", 1, 13, 1, 1), P("tall-plant", 20, 13, 1, 1)];
   switch (v.theme) {
     case "cafe":
       return [
