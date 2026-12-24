@@ -151,6 +151,17 @@ export async function saveAvatar(
     .filter(([, v]) => !String(v).endsWith("-auto") && v !== "body-1" && v !== "cape-none")
     .map(([k, v]) => [k, String(v)]));
   let { error } = await sb.rpc("game_set_avatar", { p_avatar: toSave });
+  // Items newer than the database (the site can be deployed first): save everything it does know.
+  if (error && /invalid_avatar|not_owned/.test(error.message)) {
+    const { data: known } = await sb.from("cosmetic_items").select("id").in("id", Object.values(toSave));
+    if (known?.length) {
+      const ids = new Set(known.map((row) => row.id as string)), missing = Object.keys(toSave).filter((slot) => !ids.has(toSave[slot]));
+      if (missing.length) {
+        for (const slot of missing) delete toSave[slot];
+        ({ error } = await sb.rpc("game_set_avatar", { p_avatar: toSave }));
+      }
+    }
+  }
   // Slots added by later migrations: if the database refuses them, save the rest of the outfit
   // rather than failing it all.
   for (const slot of ["cape", "body", "brand"]) {

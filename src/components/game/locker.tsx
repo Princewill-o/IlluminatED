@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
 
-import { Eye, Footprints, Hand, RotateCw } from "lucide-react";
+import { Check, Dices, Footprints, Hand, Lock, RotateCw, Search, Shirt, Undo2 } from "lucide-react";
 
-import { AvatarFigure } from "./avatar";
 import type { Facing } from "./character";
 import { Character3DPreview, type CharacterAnimation } from "./character-3d-preview";
+import { itemPicture } from "./inventory-thumb";
 import { play, soundOn } from "./sound";
 
 import { buyItem, saveAvatar } from "@/app/games/actions";
@@ -17,8 +17,8 @@ import { notifyPlayerChanged } from "@/components/app/app-shell";
 import { usePass } from "@/components/game/season/pass-store";
 import { ADVENTURERS, BLENDER_PRESETS } from "@/game/core/adventurers";
 import { PREVIEW_AVATAR_KEY, PREVIEW_AVATAR_EVENT, normaliseBlockyAvatar } from "@/game/core/blocky-customization";
-import { BLOCKY_OUTFITS, blockyPieceOutfit, outfitPerks } from "@/game/core/blocky-outfits";
-import { CHARACTER_STYLES, applyCharacterStyle, stylesForCharacter, type StyleCollection } from "@/game/core/character-styles";
+import { blockyPieceOutfit, outfitPerks } from "@/game/core/blocky-outfits";
+import { CHARACTER_STYLES, applyCharacterStyle } from "@/game/core/character-styles";
 import { BRANDS } from "@/game/core/chibi-looks";
 import { companyById } from "@/game/core/companies";
 import {
@@ -30,32 +30,32 @@ import {
   SLOTS,
   type Slot,
   isFree,
+  cosmeticById,
   look,
   unlockLabel,
 } from "@/game/core/cosmetics";
-import { outfitColours } from "@/game/core/outfits";
 import { characterPreset, kitThumb } from "@/game/core/people-looks";
 import { cn } from "@/lib/utils";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
-const HEAD_SLOTS = new Set<Slot>(["head", "eyes", "brows", "mouth", "extras", "hair", "hairColor", "hat", "face"]);
-/** Colour slots show as swatches; each style slot has its colour right underneath. */
-const COLOUR_SLOTS = new Set<Slot>(["skin", "hairColor", "topColor", "bottomColor", "shoesColor"]);
-const PAIRED: Partial<Record<Slot, Slot>> = { hair: "hairColor", top: "topColor", bottom: "bottomColor", shoes: "shoesColor" };
+const HEAD_SLOTS = new Set<Slot>(["head", "eyes", "brows", "mouth", "extras", "hair", "hat", "face"]);
+/** Colours that go with a slot, shown as swatches above the grid. */
+const DYE: Partial<Record<Slot, Slot>> = { hair: "hairColor", brows: "hairColor", top: "topColor", bottom: "bottomColor", shoes: "shoesColor", body: "skin", eyes: "skin", mouth: "skin" };
 
-/** Every control changes something you can see on the 3D character. */
-const SLOT_GROUPS: { group: string; slots: { slot: Slot; label: string }[] }[] = [
-  { group: "You", slots: [{ slot: "body", label: "Build" }, { slot: "skin", label: "Skin tone" }, { slot: "hair", label: "Hair" }] },
-  { group: "Face", slots: [{ slot: "eyes", label: "Eyes" }, { slot: "brows", label: "Brows" }, { slot: "mouth", label: "Mouth" }, { slot: "extras", label: "Details" }, { slot: "face", label: "Glasses" }] },
-  { group: "Clothes", slots: [{ slot: "top", label: "Tops" }, { slot: "bottom", label: "Bottoms" }, { slot: "shoes", label: "Shoes" }] },
-  { group: "Outfits", slots: [{ slot: "top", label: "Outfits" }] },
-  { group: "Extras", slots: [{ slot: "hat", label: "Headwear" }, { slot: "held", label: "Carry" }, { slot: "cape", label: "Capes" }, { slot: "brand", label: "Labels" }, { slot: "pet", label: "Pets" }] },
-  { group: "Ready-made", slots: [{ slot: "head", label: "Characters" }] },
+/** Equipment squares around the character. */
+const EQUIPMENT: { side: "left" | "right"; slot: Slot; label: string }[] = [
+  { side: "left", slot: "hat", label: "Headwear" }, { side: "left", slot: "face", label: "Eyewear" }, { side: "left", slot: "top", label: "Top" }, { side: "left", slot: "bottom", label: "Bottoms" }, { side: "left", slot: "shoes", label: "Shoes" },
+  { side: "right", slot: "hair", label: "Hair" }, { side: "right", slot: "extras", label: "Beards and details" }, { side: "right", slot: "cape", label: "Back" }, { side: "right", slot: "held", label: "In hand" }, { side: "right", slot: "pet", label: "Pet" },
 ];
-const MODEL_IDS=new Set<string>(ADVENTURERS.map(m=>m.id));
-const allowed=(slot:Slot,id:string)=>slot!=='head'||MODEL_IDS.has(id);
-const clothingName=(_id:string,fallback:string)=>fallback;
-const setName = (id: string) => SETS[id] ?? (companyById(id) ? `${companyById(id)!.name} uniform` : id);
+/** Bags of the inventory. */
+const BAGS: { slot: Slot; label: string }[] = [
+  { slot: "hat", label: "Headwear" }, { slot: "hair", label: "Hair" }, { slot: "top", label: "Tops" }, { slot: "bottom", label: "Bottoms" }, { slot: "shoes", label: "Shoes" }, { slot: "face", label: "Eyewear" },
+  { slot: "extras", label: "Beards" }, { slot: "cape", label: "Back" }, { slot: "held", label: "In hand" }, { slot: "pet", label: "Pets" }, { slot: "body", label: "Build" }, { slot: "eyes", label: "Eyes" }, { slot: "brows", label: "Brows" }, { slot: "mouth", label: "Mouth" }, { slot: "brand", label: "Labels" }, { slot: "head", label: "Characters" },
+];
+const MODEL_IDS = new Set<string>(ADVENTURERS.map((m) => m.id));
+const EMPTY = /-(none|auto)$/;
+/** Dragging carries the item's id. */
+const DRAG = "application/x-illumed-item";
 
 export function Locker({
   initialAvatar,
@@ -73,61 +73,65 @@ export function Locker({
   localPreview?: boolean;
 }) {
   const [avatar, setAvatar] = useState(() => look(initialAvatar));
+  const [saved, setSaved] = useState(() => look(initialAvatar));
   const [facing, setFacing] = useState<Facing>("S");
   const [clip, setClip] = useState<CharacterAnimation>("idle");
-  const turn = () => setFacing((f) => ({ S: "W", W: "N", N: "E", E: "S" } as const)[f]);
-  const [saved, setSaved] = useState(() => look(initialAvatar));
   const [owned, setOwned] = useState(() => new Set(initialOwned));
   const [clout, setClout] = useState(initialClout);
-  const [group, setGroup] = useState(SLOT_GROUPS[0].group);
-  const [slot, setSlot] = useState<Slot>("body");
+  const [bag, setBag] = useState<Slot | "outfits">("hat");
+  const [query, setQuery] = useState("");
+  const [mineOnly, setMineOnly] = useState(false);
+  /** The item under the pointer or last tapped: its card shows below the grid. */
+  const [picked, setPicked] = useState<string | null>(null);
+  /** The slot of the item being dragged, so the right square lights up. */
+  const [dragging, setDragging] = useState<Slot | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const [outfitFamily,setOutfitFamily]=useState('all');
-  const [presetCollection,setPresetCollection]=useState('all');
-  const [styleCollection, setStyleCollection] = useState<StyleCollection | 'all'>('all');
-  const styles = stylesForCharacter(avatar.head).filter(style => styleCollection === 'all' || style.collection === styleCollection);
+
   useEffect(() => {
     if (!localPreview) return;
     try {
       const raw = localStorage.getItem(PREVIEW_AVATAR_KEY);
       if (raw) { const stored = normaliseBlockyAvatar(JSON.parse(raw)); setAvatar(stored); setSaved(stored); }
-    } catch { /* Use the free starting character if local settings are unavailable. */ }
+    } catch { /* Start with the free character when local settings are unavailable. */ }
   }, [localPreview]);
-  const dirty = SLOTS.some(({ slot: s }) => avatar[s] !== saved[s]);
+
   const { pass } = usePass(userId ?? "guest");
   const has = (item: Cosmetic) => isFree(item) || owned.has(item.id) || pass.items.includes(item.id);
-  const previewing = SLOTS.map(({ slot: s }) => COSMETICS.find((c) => c.id === avatar[s])!).filter(
-    (item) => item && !has(item),
-  );
-
-  const sets = useMemo(() => {
-    const out = new Map<string, { total: number; mine: number }>();
-    for (const item of COSMETICS) {
-      if (!item.set || !SETS[item.set]) continue;
-      const s = out.get(item.set) ?? { total: 0, mine: 0 };
-      s.total++;
-      if (isFree(item) || owned.has(item.id) || pass.items.includes(item.id)) s.mine++;
-      out.set(item.set, s);
-    }
-    return out;
-  }, [owned, pass.items]);
+  const dirty = SLOTS.some(({ slot }) => avatar[slot] !== saved[slot]);
+  const trying = SLOTS.map(({ slot }) => cosmeticById(avatar[slot])).filter((item): item is Cosmetic => Boolean(item && !has(item)));
 
   const wear = (item: Cosmetic) => {
-    const preset=BLENDER_PRESETS.find(p=>p.id===item.id);
+    const preset = BLENDER_PRESETS.find((p) => p.id === item.id);
     // Picking a character sets their skin tone, hair and colours too; each can still be changed after.
-    const character = item.slot === 'head' ? characterPreset(item.id) : {};
-    setAvatar((a) => ({ ...a, ...(preset?{head:preset.id,top:preset.outfit,hat:"hat-none",face:"face-none",cape:"cape-none",held:"held-none",topColor:"topcol-auto",bottomColor:"botcol-auto",shoesColor:"shoecol-auto"}:{}), ...character, [item.slot]: item.id, ...(item.slot==='top'?{topColor:'topcol-auto',bottomColor:'botcol-auto',shoesColor:'shoecol-auto'}:{}) }));
+    const character = item.slot === "head" ? characterPreset(item.id) : {};
+    // A new garment arrives in its own colour.
+    const dye = item.slot === "top" ? { topColor: "topcol-auto" } : item.slot === "bottom" ? { bottomColor: "botcol-auto" } : item.slot === "shoes" ? { shoesColor: "shoecol-auto" } : {};
+    setAvatar((a) => ({
+      ...a,
+      ...(preset ? { head: preset.id, top: preset.outfit, hat: "hat-none", face: "face-none", cape: "cape-none", held: "held-none", topColor: "topcol-auto", bottomColor: "botcol-auto", shoesColor: "shoecol-auto" } : {}),
+      ...character, ...dye, [item.slot]: item.id,
+    }));
     setMessage(null);
+    play("click", soundOn());
   };
+  const takeOff = (slot: Slot) => {
+    const none = COSMETICS.find((c) => c.slot === slot && (c.id.endsWith("-none") || c.id === "hair-bald"));
+    if (none) wear(none);
+  };
+  const drop = (id: string) => { const item = cosmeticById(id); if (item) { setPicked(id); wear(item); } setDragging(null); };
 
   const randomise = () => {
-    const next = { ...avatar };
-    for (const s of new Set(SLOT_GROUPS.flatMap(g=>g.slots.map(item=>item.slot)))) {
-      const options = COSMETICS.filter((c) => c.slot === s && has(c) && allowed(s,c.id));
-      next[s] = options[Math.floor(Math.random() * options.length)].id;
-    }
-    setAvatar(next);
+    setAvatar((current) => {
+      const next = { ...current };
+      for (const { slot } of [...BAGS.filter((b) => b.slot !== "head" && b.slot !== "brand"), { slot: "hairColor" as Slot }, { slot: "skin" as Slot }, { slot: "topColor" as Slot }, { slot: "bottomColor" as Slot }]) {
+        const options = COSMETICS.filter((c) => c.slot === slot && has(c));
+        const none = options.find((c) => EMPTY.test(c.id));
+        // Most people don't wear a hat, glasses, a beard and a cape all at once.
+        next[slot] = none && Math.random() < 0.55 ? none.id : options[Math.floor(Math.random() * options.length)].id;
+      }
+      return next;
+    });
     play("click", soundOn());
   };
 
@@ -140,7 +144,7 @@ export function Locker({
       wear(item);
       notifyPlayerChanged();
       play("promote", soundOn());
-      setMessage({ tone: "ok", text: `Bought ${item.name}! Save your outfit to keep it on.` });
+      setMessage({ tone: "ok", text: `${item.name} is yours. Save to keep it on.` });
     });
 
   const save = () =>
@@ -151,377 +155,244 @@ export function Locker({
           localStorage.setItem(PREVIEW_AVATAR_KEY, JSON.stringify(preview));
           window.dispatchEvent(new CustomEvent(PREVIEW_AVATAR_EVENT, { detail: preview }));
           setAvatar(preview); setSaved(preview);
-          setMessage({tone:'ok',text:'Character applied. Open the local game to play with this look.'});
-        } catch { setMessage({tone:'bad',text:'Your browser could not save this look. Please enable local storage and try again.'}); }
+          setMessage({ tone: "ok", text: "Saved. Open the local game to play with this look." });
+        } catch { setMessage({ tone: "bad", text: "Your browser could not save this look. Turn on local storage and try again." }); }
         return;
       }
       const r = await saveAvatar(avatar);
       if (!r.ok) return setMessage({ tone: "bad", text: r.error });
       setSaved(avatar);
       notifyPlayerChanged();
-      setMessage({ tone: "ok", text: "Outfit saved. Looking sharp." });
+      setMessage({ tone: "ok", text: "Saved. You'll look like this everywhere in IllumWorld." });
     });
 
-  const slots = SLOT_GROUPS.find((g) => g.group === group)!.slots;
-  const items = COSMETICS.filter((c) => c.slot === slot && allowed(slot, c.id)
-    && (slot !== "head" || (!c.id.includes("-classic-") && (presetCollection === "all" || BLENDER_PRESETS.find((preset) => preset.id === c.id)?.collection === presetCollection)))
-    && (!["top", "bottom", "shoes"].includes(slot) || outfitFamily === "all" || (outfitFamily === "classics" ? !blockyPieceOutfit(c.id) : blockyPieceOutfit(c.id)?.family === outfitFamily)));
-  const headView = HEAD_SLOTS.has(slot);
+  const items = useMemo(() => {
+    if (bag === "outfits") return [];
+    const words = query.trim().toLowerCase();
+    return COSMETICS.filter((c) => c.slot === bag && (bag !== "head" || (MODEL_IDS.has(c.id) && !c.id.includes("-classic-"))) && (!words || c.name.toLowerCase().includes(words)));
+  }, [bag, query]);
+  const shown = mineOnly ? items.filter(has) : items;
+  const dye = bag === "outfits" ? undefined : DYE[bag];
+  const focus: Slot | null = bag === "outfits" ? null : bag;
+  const card = cosmeticById(picked ?? "") ?? (focus ? cosmeticById(avatar[focus]) : undefined);
+
+  const equipment = (side: "left" | "right") => (
+    <div className="flex flex-col gap-2">
+      {EQUIPMENT.filter((e) => e.side === side).map(({ slot, label }) => {
+        const item = cosmeticById(avatar[slot]);
+        const empty = !item || EMPTY.test(item.id);
+        return (
+          <button
+            key={slot}
+            type="button"
+            title={empty ? label : `${label}: ${item.name}`}
+            aria-label={empty ? `${label}: empty` : `${label}: ${item.name}`}
+            aria-pressed={bag === slot}
+            onClick={() => { setBag(slot); setQuery(""); setPicked(empty ? null : item.id); }}
+            onDoubleClick={() => takeOff(slot)}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG)) e.preventDefault(); }}
+            onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData(DRAG)); }}
+            className={cn("inv-slot size-[3.25rem] sm:size-16", bag === slot && "inv-slot--on", dragging === slot && "inv-slot--target")}
+          >
+            {empty ? <span className="px-1 text-center text-[10px] leading-tight font-bold text-[#5d6b84] dark:text-[#93a3c0]">{label}</span> : <ItemPicture item={item} />}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-
-      <div className="lg:sticky lg:top-6 lg:self-start">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#8fb4ff] to-[#dde8fd] px-6 pt-8 pb-3 dark:from-[#1b2c48] dark:to-[#14223a]">
-          <span aria-hidden className="absolute inset-x-10 bottom-6 h-6 rounded-[50%] bg-black/15" />
-          <Character3DPreview avatar={avatar} facing={facing} clip={clip} focus={group === "Face" || slot === "hair" || slot === "hat" ? "head" : "full"} className="relative mx-auto h-[340px] w-full" />
-          <div className="absolute bottom-3 left-3 flex gap-1.5">
-            <button type="button" onClick={turn} aria-label="Turn around" title="Turn around" className="jelly grid size-11 place-items-center rounded-full bg-white/90 text-[#0d1726] active:scale-95">
-              <RotateCw className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => setClip((c) => (c === "walk" ? "idle" : "walk"))}
-              aria-pressed={clip === "walk"}
-              aria-label="Walk"
-              title="Walk"
-              className={cn("grid size-11 place-items-center rounded-full active:scale-95", clip === "walk" ? "bg-[#f2d9a6] text-[#0d1726]" : "bg-white/90 text-[#0d1726]")}
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(380px,440px)_1fr] lg:gap-7">
+      <section aria-label="Your character" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+        <div className="inv-panel p-3 sm:p-4">
+          <div className="flex items-stretch gap-2 sm:gap-3">
+            {equipment("left")}
+            <div
+              className={cn("relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-gradient-to-b from-[#9cc3ff] to-[#e6effe] dark:from-[#22385c] dark:to-[#152238]", dragging && "ring-4 ring-[#ffcf4a]")}
+              onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG)) e.preventDefault(); }}
+              onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData(DRAG)); }}
             >
-              <Footprints className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFacing("S");
-                setClip((c) => (c === "wave" ? "idle" : "wave"));
-              }}
-              aria-pressed={clip === "wave"}
-              aria-label="Wave"
-              title="Wave"
-              className={cn("grid size-11 place-items-center rounded-full active:scale-95", clip === "wave" ? "bg-[#f2d9a6] text-[#0d1726]" : "bg-white/90 text-[#0d1726]")}
-            >
-              <Hand className="size-4" aria-hidden />
-            </button>
+              <div className="absolute inset-0"><Character3DPreview avatar={avatar} facing={facing} clip={clip} focus={focus && HEAD_SLOTS.has(focus) && focus !== "head" ? "head" : "full"} className="size-full" /></div>
+            </div>
+            {equipment("right")}
           </div>
-          <label className="absolute bottom-3 right-3">
-            <span className="sr-only">Preview character animation</span>
-            <select value={clip} onChange={(event)=>setClip(event.target.value as CharacterAnimation)} className="max-w-36 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-[#0d1726] shadow" aria-label="Preview character animation">
-              {(["idle","walk","run","jump","wave","cheer","dance","look","climb"] as const).map((animation)=><option key={animation} value={animation}>{animation[0].toUpperCase()+animation.slice(1)}</option>)}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={randomise}
-            className="absolute top-3 right-3 rounded-full bg-foreground px-3 py-1.5 text-xs font-black text-background transition active:scale-95"
-          >
-            Surprise me
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StageButton label="Turn round" onClick={() => setFacing((f) => ({ S: "W", W: "N", N: "E", E: "S" } as const)[f])}><RotateCw className="size-4" aria-hidden /></StageButton>
+            <StageButton label="Walk" on={clip === "walk"} onClick={() => setClip((c) => (c === "walk" ? "idle" : "walk"))}><Footprints className="size-4" aria-hidden /></StageButton>
+            <StageButton label="Wave" on={clip === "wave"} onClick={() => { setFacing("S"); setClip((c) => (c === "wave" ? "idle" : "wave")); }}><Hand className="size-4" aria-hidden /></StageButton>
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">Try a move</span>
+              <select value={clip} onChange={(e) => setClip(e.target.value as CharacterAnimation)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-bold">
+                {(["idle", "walk", "run", "jump", "wave", "cheer", "dance", "look", "climb"] as const).map((move) => <option key={move} value={move}>{move === "idle" ? "Standing" : move[0].toUpperCase() + move.slice(1)}</option>)}
+              </select>
+            </label>
+            <StageButton label="Surprise me" onClick={randomise}><Dices className="size-4" aria-hidden /></StageButton>
+          </div>
         </div>
-        <div className="mt-4 text-center">
-          <p className="text-xs font-black uppercase tracking-[.2em] text-muted-foreground">Your character</p>
-          <h2 className="mt-1 text-2xl font-black">{dirty ? "New look" : "Looking good"}</h2>
-          <p className="mt-2 text-xs font-bold text-ink-mint">{outfitPerks(avatar.top).label}</p>
-          {!localPreview && <p className="mt-3 text-xl font-black text-ink-sun">{fmt(clout)} Clout</p>}
-        </div>
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty || pending || (!canSave && !localPreview) || previewing.length > 0}
-            className="arcade-btn flex-1 rounded-full bg-[#f2d9a6] py-3 font-black text-[#0d1726] disabled:opacity-40 disabled:shadow-none"
-          >
-            {localPreview ? (dirty ? "Apply to local game" : "Applied to local game ✓") : (dirty ? "Save outfit" : "Outfit saved ✓")}
-          </button>
-          {dirty && (
-            <button type="button" onClick={() => setAvatar(saved)} className="rounded-full border border-border px-4 font-bold">
-              Undo
-            </button>
-          )}
-        </div>
-        {previewing.length > 0 && (
-          <p className="mt-3 text-sm font-bold text-ink-sun">
-            Previewing {previewing.map((i) => i.name).join(", ")}. Buy it to keep it, or Undo.
-          </p>
-        )}
-        {message && (
-          <p role="status" className={cn("mt-3 text-sm font-bold", message.tone === "ok" ? "text-ink-mint" : "text-ink-coral")}>
-            {message.text}
-          </p>
-        )}
-        {localPreview ? <Link href="/games/city-showcase?map=city" className="mt-3 block rounded-full border border-primary px-4 py-3 text-center text-sm font-bold hover:bg-primary/10">Play with this character →</Link> : !canSave && <p className="mt-3 text-sm text-ink-sun">Saving isn&apos;t switched on yet. You can still try things on.</p>}
-        <div className="mt-5 hidden rounded-2xl bg-card p-4 lg:block">
-          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Sets</p>
-          <ul className="mt-2 space-y-1.5 text-sm">
-            {[...sets].map(([id, s]) => (
-              <li key={id} className="flex justify-between">
-                <span>{SETS[id]}</span>
-                <span className={cn("font-bold", s.mine === s.total ? "text-ink-lime" : "text-muted-foreground")}>
-                  {s.mine === s.total ? "✓ Complete" : `${s.mine}/${s.total}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
 
-      <div className="min-w-0">
-        <div role="tablist" aria-label="Item groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {SLOT_GROUPS.map((g) => (
-            <button
-              key={g.group}
-              role="tab"
-              aria-selected={group === g.group}
-              onClick={() => {
-                setGroup(g.group);
-                setSlot(g.slots[0].slot);
-              }}
-              className={cn(
-                "shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition active:scale-95",
-                group === g.group ? "bg-foreground text-background" : "bg-secondary hover:bg-accent",
-              )}
-            >
-              {g.group}
-            </button>
+        <div className="mt-3 flex items-center gap-2">
+          <button type="button" onClick={save} disabled={!dirty || pending || (!canSave && !localPreview) || trying.length > 0}
+            className="h-12 flex-1 rounded-xl bg-[#2457cb] px-5 font-extrabold text-white transition hover:bg-[#1c48ad] active:scale-[.98] disabled:bg-secondary disabled:text-muted-foreground">
+            {dirty ? "Save character" : "Saved"}
+          </button>
+          {dirty && <button type="button" onClick={() => { setAvatar(saved); setMessage(null); }} className="inline-flex h-12 items-center gap-2 rounded-xl border border-border px-4 font-bold"><Undo2 className="size-4" aria-hidden /> Undo</button>}
+        </div>
+        {trying.length > 0 && <p className="mt-3 text-sm font-bold text-ink-sun">You&apos;re trying on {trying.map((i) => i.name).join(", ")}. Get {trying.length > 1 ? "them" : "it"} first, or undo.</p>}
+        {message && <p role="status" className={cn("mt-3 text-sm font-bold", message.tone === "ok" ? "text-ink-mint" : "text-ink-coral")}>{message.text}</p>}
+        {localPreview ? <Link href="/games/city-showcase?map=city" className="mt-3 inline-block text-sm font-bold underline underline-offset-4">Play with this character</Link> : !canSave && <p className="mt-3 text-sm text-ink-sun">Saving isn&apos;t switched on yet. You can still try things on.</p>}
+      </section>
+
+      <section aria-label="Inventory" className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-extrabold">Inventory</h2>
+          {!localPreview && <p className="font-extrabold tabular-nums">{fmt(clout)} Clout</p>}
+        </div>
+        <div role="tablist" aria-label="Item types" className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-wrap lg:px-0">
+          {[...BAGS, { slot: "outfits" as const, label: "Whole outfits" }].map(({ slot, label }) => (
+            <button key={slot} type="button" role="tab" aria-selected={bag === slot} onClick={() => { setBag(slot); setPicked(null); setQuery(""); }}
+              className={cn("h-11 shrink-0 rounded-xl px-3.5 text-sm font-bold transition", bag === slot ? "bg-foreground text-background" : "bg-secondary hover:bg-accent")}>{label}</button>
           ))}
         </div>
-        {slots.length > 1 && (
-          <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label={`${group} categories`}>
-            {slots.map((s) => (
-              <button
-                key={s.slot}
-                role="tab"
-                aria-selected={slot === s.slot}
-                onClick={() => setSlot(s.slot)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-bold",
-                  slot === s.slot ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground",
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
 
-        {group === "Ready-made" && <section className="mt-5 rounded-2xl border border-border bg-card p-4" aria-label="Ready-made characters">
-          <h3 className="text-xl font-black">Start from a ready-made character</h3>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Pick one to set the hair, skin tone and outfit in one tap, then change anything you like.</p>
-          <label className="mt-3 block text-sm font-bold">Collection
-            <select value={presetCollection} onChange={(event) => setPresetCollection(event.target.value)} className="ml-3 min-h-11 rounded-full border border-border bg-background px-4 py-2">
-              <option value="all">Everyone</option>
-              {[...new Set(BLENDER_PRESETS.map((preset) => preset.collection))].map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
-          </label>
-        </section>}
-        {group === "Outfits" && <section className="mt-5" aria-label="Character styled looks">
-          <div className="rounded-2xl border border-border bg-card p-4">
-                        <h3 className="mt-1 text-xl font-black">{CHARACTER_STYLES.length} ready-made outfits</h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">Whole outfits in one tap: everyday, school, work, weekend and weather. Try one on, then {localPreview ? 'Apply to local game' : 'Save outfit'} when you&apos;re ready, or change any piece after.</p>
-            <p className="mt-2 text-xs text-muted-foreground">Only your clothes change: your character, build, skin, hair and companion stay yours. Every piece is free.</p>
-            <div className="mt-4 flex flex-wrap gap-2" aria-label="Look collections">
-              {(['all', ...new Set(CHARACTER_STYLES.map(style => style.collection))] as const).map(collection => <button key={collection} type="button" aria-pressed={styleCollection === collection} onClick={() => setStyleCollection(collection)} className={cn('rounded-full border px-3 py-2 text-xs font-bold', styleCollection === collection ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-secondary')}>{collection === 'all' ? 'All looks' : collection}</button>)}
-            </div>
-          </div>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {styles.map(style => {
-              const dressed = outfitColours({ ...avatar, ...style.wear }); const palette = [dressed.top, dressed.bottom, dressed.shoes];
+        {bag === "outfits" ? (
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {CHARACTER_STYLES.map((style) => {
               const wearing = Object.entries(style.wear).every(([key, value]) => avatar[key as Slot] === value);
-              const label = BRANDS[style.wear.brand];
-              return <li key={style.id} className={cn('flex flex-col overflow-hidden rounded-2xl border-2 bg-card', wearing ? 'border-[#f2d9a6]' : 'border-border')}>
-                <div className="relative grid h-44 place-items-center bg-secondary/70">
-                  <span className="absolute top-3 left-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground">{style.collection}</span>
-                  <Image src={kitThumb(`look-${style.id}`)} alt={`${style.name} outfit`} width={176} height={176} className="h-44 w-44 object-contain" />
-                  <span className="absolute right-3 bottom-3 flex gap-1" aria-label="Clothing palette">{palette.map((colour, index) => <span key={index} className="size-4 rounded-full border border-black/10" style={{background:colour}} />)}</span>
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <h4 className="text-base font-black">{style.name}</h4>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{style.description}</p>
-                  <p className="mt-2 text-[11px] font-bold text-muted-foreground">{label ? `${label.text} · ` : 'Unbranded · '}{style.wear.cape === 'cape-none' ? 'No cape' : COSMETICS.find(item=>item.id===style.wear.cape)?.name}</p>
-                  <button type="button" aria-label={`Try ${style.name}`} aria-pressed={wearing} onClick={() => { setAvatar(current=>applyCharacterStyle(current, style.id)); setMessage({tone:'ok',text:`Trying ${style.name}. ${localPreview ? 'Apply to local game' : 'Save outfit'} to keep this look.`}); play('click', soundOn()); }} className={cn('mt-4 rounded-full px-4 py-2.5 text-xs font-black', wearing ? 'bg-[#f2d9a6] text-[#0d1726]' : 'bg-primary text-primary-foreground')}>{wearing ? 'Trying on ✓' : 'Try this look'}</button>
-                </div>
-              </li>;
+              return (
+                <li key={style.id}>
+                  <button type="button" aria-pressed={wearing} onClick={() => { setAvatar((current) => applyCharacterStyle(current, style.id)); setMessage(null); play("click", soundOn()); }}
+                    className={cn("inv-slot h-full w-full flex-col !items-stretch p-2 text-left", wearing && "inv-slot--worn")}>
+                    <Image src={kitThumb(`look-${style.id}`)} alt="" width={176} height={220} className="mx-auto h-40 w-auto object-contain" />
+                    <span className="mt-1 block text-sm font-extrabold">{style.name}</span>
+                    <span className="block text-xs leading-4 text-muted-foreground">{style.collection}</span>
+                  </button>
+                </li>
+              );
             })}
           </ul>
-        </section>}
-        {(slot === 'top' || slot === 'bottom' || slot === 'shoes') && group !== "Outfits" && <section className="mt-4 rounded-2xl border border-border bg-card p-4">
-          <h3 className="text-lg font-black">Mix and match</h3>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Any top goes with any bottoms and shoes. Pick a piece, then a colour. Uniforms are costumes: they don&apos;t give you powers.</p>
-          <label className="mt-3 block text-xs font-bold">Clothing style
-            <select aria-label="Clothing style" value={outfitFamily} onChange={e=>setOutfitFamily(e.target.value)} className="ml-3 rounded-full border border-border bg-background px-3 py-2">
-              <option value="all">All styles</option><option value="classics">Classics</option>{[...new Set(BLOCKY_OUTFITS.map(o=>o.family))].map(family=><option key={family} value={family}>{family[0].toUpperCase()+family.slice(1)}</option>)}
-            </select>
-          </label>
-        </section>}
-
-        {group !== "Outfits" && (COLOUR_SLOTS.has(slot) || PAIRED[slot]) && (
-          <Swatches
-            label={COLOUR_SLOTS.has(slot) ? (SLOTS.find((x) => x.slot === slot)?.label ?? "Colour") : "Colour"}
-            items={COSMETICS.filter((c) => c.slot === (COLOUR_SLOTS.has(slot) ? slot : PAIRED[slot]))}
-            value={avatar[COLOUR_SLOTS.has(slot) ? slot : PAIRED[slot]!]}
-            onPick={wear}
-          />
-        )}
-
-        {group !== "Outfits" && !COLOUR_SLOTS.has(slot) && (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" role="tabpanel">
-          {items.map((item) => {
-            const mine = has(item);
-            const wearing = item.slot === "head"
-              ? avatar.head === item.id
-              : avatar[item.slot] === item.id;
-            const preview = { ...avatar, [item.slot]: item.id };
-            const r = RARITY[item.rarity];
-            const outfit = blockyPieceOutfit(item.id);
-            return (
-              <li key={item.id}>
-                <div className={cn("flex h-full flex-col rounded-2xl border-2 bg-card p-2.5", wearing ? "border-[#f2d9a6]" : "border-border")}>
-                  <div
-                    className={cn(
-                      "relative grid place-items-center overflow-hidden rounded-xl bg-secondary pt-2",
-                      !mine && item.unlock && "opacity-60 grayscale",
-                    )}
-                  >
-                    <span
-                      className="absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-black text-[#0d1726]"
-                      style={{ background: r.color }}
-                    >
-                      {r.mark} {r.label}
-                    </span>
-                    {item.slot === "head" ? (
-                      <CharacterPickerThumb avatar={preview} size={152} label={item.name} />
-                    ) : outfit && item.slot !== "top" ? (
-                      <PieceIcon slot={item.slot} colour={item.color ?? outfit.pants} accent={outfit.accent} label={item.name} />
-                    ) : outfit ? (
-                      <Image src={kitThumb(outfit.id)} alt={`${item.name}`} width={152} height={152} className="size-[152px] object-contain" />
-                    ) : ['top','bottom','shoes'].includes(item.slot) ? (
-                      <AvatarFigure avatar={preview} still size={152} showPet={false} title={clothingName(item.id,item.name)} />
-                    ) : item.slot === "brand" ? (
-                      BRANDS[item.id] ? (
-                        <span className="my-10 inline-flex min-w-24 items-center justify-center rounded-full px-4 py-3 text-lg font-black" style={{ background: BRANDS[item.id].bg, color: BRANDS[item.id].fg, borderRadius: BRANDS[item.id].shape === "square" ? 12 : 999 }}>
-                          {BRANDS[item.id].text}
-                        </span>
-                      ) : (
-                        <span className="my-10 text-sm font-bold text-muted-foreground">Plain top</span>
-                      )
-                    ) : item.slot === "skin" || item.slot === "hairColor" ? (
-                      <span className="my-6 size-20 rounded-full border-4 border-[#13203a]" style={{ background: item.color }} aria-hidden />
-                    ) : (
-                      <AvatarFigure
-                        avatar={preview}
-                        still
-                        size={headView ? 112 : 130}
-                        headOnly={headView}
-                        showPet={item.slot === "pet"}
-                        title={item.name}
-                        className={headView ? "mt-4" : ""}
-                      />
-                    )}
-                  </div>
-                  <p className="mt-2 text-sm leading-tight font-bold">{clothingName(item.id, item.name)}</p>
-                  {outfit && <><p className="mt-1 text-xs text-muted-foreground">{outfit.description}</p><p className="mt-1 text-[11px] font-bold text-ink-mint">{outfitPerks(item.id).label}</p></>}
-                                    {item.set && <p className="mt-0.5 text-[11px] text-muted-foreground">{setName(item.set)}</p>}
-                  <div className="mt-auto pt-2">
-                    {wearing ? (
-                      <span className="block rounded-full bg-[#f2d9a6] py-1.5 text-center text-xs font-black text-[#0d1726]">Wearing ✓</span>
-                    ) : mine ? (
+        ) : (
+          <>
+            {dye && <Swatches label={dye === "skin" ? "Skin tone" : "Colour"} items={COSMETICS.filter((c) => c.slot === dye)} value={avatar[dye]} has={has} onPick={(c) => { setPicked(has(c) ? null : c.id); wear(c); }} />}
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                <span className="sr-only">Search {BAGS.find((b) => b.slot === bag)?.label}</span>
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-11 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm" />
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-bold"><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} className="size-5" /> Only what I own</label>
+            </div>
+            <div className="inv-panel mt-3 p-2 sm:p-3">
+              <ul className="grid max-h-[min(58vh,34rem)] grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1.5 overflow-y-auto sm:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))]">
+                {shown.map((item) => {
+                  const mine = has(item), wearing = avatar[item.slot] === item.id;
+                  return (
+                    <li key={item.id}>
                       <button
                         type="button"
-                        onClick={() => wear(item)}
-                        className="jelly w-full rounded-full bg-brand py-1.5 text-xs font-black text-white transition active:scale-95"
+                        draggable
+                        title={item.name}
+                        aria-label={`${item.name}${wearing ? ", wearing" : mine ? "" : item.unlock ? ", locked" : `, ${fmt(item.price)} Clout`}`}
+                        aria-pressed={wearing}
+                        onDragStart={(e) => { e.dataTransfer.setData(DRAG, item.id); e.dataTransfer.effectAllowed = "copy"; setDragging(item.slot); }}
+                        onDragEnd={() => setDragging(null)}
+                        onFocus={() => setPicked(item.id)}
+                        onPointerEnter={(e) => { if (e.pointerType === "mouse") setPicked(item.id); }}
+                        onClick={() => { setPicked(item.id); if (wearing && !EMPTY.test(item.id)) takeOff(item.slot); else wear(item); }}
+                        className={cn("inv-slot aspect-square w-full", wearing && "inv-slot--worn")}
                       >
-                        Try on
+                        <ItemPicture item={item} dim={!mine && Boolean(item.unlock)} />
+                        {wearing && <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-md bg-[#2457cb] text-white"><Check className="size-3.5" strokeWidth={3} aria-hidden /></span>}
+                        {!mine && <span className="absolute right-1 bottom-1 inline-flex items-center gap-0.5 rounded-md bg-[#14233b] px-1.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">{item.unlock ? <Lock className="size-3" aria-hidden /> : fmt(item.price)}</span>}
                       </button>
-                    ) : item.unlock ? (
-                      <span className="block rounded-full bg-foreground/[0.05] px-2 py-1.5 text-center text-[11px] leading-tight font-bold text-muted-foreground">
-                        {unlockLabel(item.unlock, (id) => companyById(id)?.name ?? id)}
-                      </span>
-                    ) : (
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => wear(item)}
-                          className="rounded-full border border-border px-2.5 py-1.5 text-xs font-bold"
-                          aria-label={`Preview ${item.name}`}
-                          title="Preview"
-                        >
-                          <Eye className="size-3.5" aria-hidden />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => buy(item)}
-                          disabled={pending || clout < item.price || !canSave}
-                          className="jelly flex-1 rounded-full bg-[#ffd166] py-1.5 text-xs font-black text-[#0d1726] transition active:scale-95 disabled:opacity-40"
-                        >
-                          {fmt(item.price)}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!shown.length && <p className="p-6 text-center text-sm text-muted-foreground">Nothing here matches. Clear the search or show everything.</p>}
+            </div>
+            {card && <ItemCard item={card} mine={has(card)} wearing={avatar[card.slot] === card.id} busy={pending} canBuy={canSave && clout >= card.price} short={Math.max(0, card.price - clout)} onWear={() => wear(card)} onRemove={() => takeOff(card.slot)} onBuy={() => buy(card)} />}
+          </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
 
-function CharacterPickerThumb({avatar,size,label}:{avatar:Avatar;size:number;label:string}){
-  const model=ADVENTURERS.find((entry)=>entry.id===avatar.head);
-  if(model)return <div className="grid place-items-center" style={{height:size,width:size}}><Image src={kitThumb(model.id)} width={size} height={size} alt={`${label} character preview`} className="h-full w-full object-contain" /></div>;
-  return <AvatarFigure avatar={avatar} still size={size} showPet={false} title={label} />;
+function StageButton({ label, on, onClick, children }: { label: string; on?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={on} className={cn("grid size-11 place-items-center rounded-xl border border-border transition active:scale-95", on ? "bg-foreground text-background" : "bg-background hover:bg-accent")}>{children}</button>;
 }
 
-function Swatches({ label, items, value, onPick }: { label: string; items: Cosmetic[]; value: string; onPick: (c: Cosmetic) => void }) {
+/** Details of one item, like a tooltip that also works by touch and keyboard. */
+function ItemCard({ item, mine, wearing, busy, canBuy, short, onWear, onRemove, onBuy }: { item: Cosmetic; mine: boolean; wearing: boolean; busy: boolean; canBuy: boolean; short: number; onWear: () => void; onRemove: () => void; onBuy: () => void }) {
+  const rarity = RARITY[item.rarity], outfit = blockyPieceOutfit(item.id), empty = EMPTY.test(item.id);
   return (
-    <div className="mt-4 rounded-2xl bg-card p-4">
-      <p className="text-xs font-black tracking-widest text-muted-foreground uppercase">{label}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {items.map((c) => {
-          const on = value === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => onPick(c)}
-              aria-label={c.name}
-              aria-pressed={on}
-              title={c.name}
-              className={cn(
-                "grid size-11 place-items-center rounded-full border-[3px] transition active:scale-90",
-                on ? "border-foreground ring-2 ring-[#f2d9a6] ring-offset-2 ring-offset-card" : "border-white/70 shadow",
-              )}
-              style={{ background: c.color ?? "conic-gradient(#c8322d, #ffd166, #4f9a46, #2b5fd9, #7a5ce6, #c8322d)" }}
-            >
-              {!c.color && <span className="sr-only">{c.name}</span>}
-            </button>
-          );
-        })}
+    <div className="mt-3 flex min-h-[5.5rem] flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-3 pr-4">
+      <span className="inv-slot size-16 shrink-0"><ItemPicture item={item} /></span>
+      <div className="min-w-40 flex-1">
+        <p className="text-lg leading-tight font-extrabold">{item.name}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          <span className="mr-2 inline-flex items-center gap-1.5 font-bold text-foreground"><span className="size-2.5 rounded-sm" style={{ background: rarity.color }} aria-hidden />{rarity.label}</span>
+          {outfit?.description ?? (item.set && SETS[item.set] ? `Part of the ${SETS[item.set]} set` : null)}
+        </p>
+        {outfit && <p className="mt-0.5 text-xs font-bold text-ink-mint">{outfitPerks(item.id).label}</p>}
+        {!mine && item.unlock && <p className="mt-0.5 text-sm font-bold">{unlockLabel(item.unlock, (id) => companyById(id)?.name ?? id)}</p>}
       </div>
+      {!mine && !item.unlock ? (
+        <button type="button" onClick={onBuy} disabled={busy || !canBuy} className="h-11 rounded-xl bg-[#ffcf4a] px-5 font-extrabold text-[#14233b] active:scale-95 disabled:opacity-50">{short > 0 ? `${fmt(short)} Clout short` : `Get for ${fmt(item.price)} Clout`}</button>
+      ) : wearing ? (
+        !empty && <button type="button" onClick={onRemove} className="h-11 rounded-xl border border-border px-5 font-bold">Take off</button>
+      ) : <button type="button" onClick={onWear} className="h-11 rounded-xl bg-foreground px-5 font-extrabold text-background">{mine ? "Wear" : "Try on"}</button>}
     </div>
   );
 }
 
-/** A drawn icon for a mix-and-match bottoms or shoes piece, in its own colours. */
-function PieceIcon({ slot, colour, accent, label }: { slot: string; colour: string; accent: string; label: string }) {
+/** A picture of the item, drawn from the 3D piece itself once its square is on screen. */
+function ItemPicture({ item, dim = false }: { item: Cosmetic; dim?: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const label = item.slot === "brand" ? BRANDS[item.id] : undefined;
+  const swatch = item.slot === "brand" || item.slot === "skin" || item.slot.endsWith("Color") || item.id.endsWith("-none");
+  const model = item.slot === "head" ? kitThumb(item.id) : null;
+  useEffect(() => {
+    if (swatch || model) return;
+    setUrl(null);
+    let stop = () => {};
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      stop = itemPicture(item.id, setUrl);
+    }, { rootMargin: "120px" });
+    if (box.current) seen.observe(box.current);
+    return () => { seen.disconnect(); stop(); };
+  }, [item.id, swatch, model]);
   return (
-    <svg viewBox="0 0 100 100" className="size-[152px]" role="img" aria-label={label}>
-      {slot === "bottom" ? (
-        <g stroke="#0d1726" strokeWidth="3" strokeLinejoin="round">
-          <path d="M28 14h44l6 74H56l-6-46-6 46H22z" fill={colour} />
-          <path d="M28 14h44v9H28z" fill={accent} />
-          <path d="M50 23v19" fill="none" />
-          <path d="M23 80h20M57 80h20" stroke={accent} strokeWidth="4" />
-        </g>
-      ) : (
-        <g stroke="#0d1726" strokeWidth="3" strokeLinejoin="round">
-          <path d="M14 70V48h22l10 10h24c8 0 14 5 16 12z" fill={colour} />
-          <path d="M14 70h72v9H14z" fill={accent} />
-          <path d="M30 52l4 6M38 54l4 6" stroke={accent} strokeWidth="3" />
-        </g>
-      )}
-    </svg>
+    <span ref={box} className={cn("grid size-full place-items-center overflow-hidden", dim && "opacity-55 grayscale")} aria-hidden>
+      {label ? <span className="rounded-md px-1.5 py-1 text-[11px] font-black" style={{ background: label.bg, color: label.fg }}>{label.text}</span>
+        : model ? <Image src={model} alt="" width={72} height={90} className="h-full w-auto object-contain" />
+        : item.id.endsWith("-none") ? <span className="text-[10px] font-bold text-[#5d6b84] dark:text-[#93a3c0]">None</span>
+        : swatch ? <span className="size-2/3 rounded-lg" style={{ background: item.color }} />
+        // eslint-disable-next-line @next/next/no-img-element -- a picture made in the browser, not a file
+        : url ? <img src={url} alt="" draggable={false} className="size-full object-contain" />
+        : url === "" ? <span className="size-1/2 rounded-lg" style={{ background: item.color ?? "#9aa7bd" }} />
+        : <Shirt className="size-5 animate-pulse text-[#9aa7bd]" />}
+    </span>
+  );
+}
+
+function Swatches({ label, items, value, has, onPick }: { label: string; items: Cosmetic[]; value: string; has: (c: Cosmetic) => boolean; onPick: (c: Cosmetic) => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+      <span className="mr-2 text-sm font-bold">{label}</span>
+      {items.map((c) => {
+        const on = value === c.id;
+        return (
+          <button key={c.id} type="button" onClick={() => onPick(c)} aria-label={`${c.name}${has(c) ? "" : `, ${fmt(c.price)} Clout`}`} aria-pressed={on} title={c.name}
+            className={cn("relative grid size-11 place-items-center rounded-xl border-2 transition active:scale-90", on ? "border-foreground" : "border-transparent hover:border-border")}>
+            <span className="size-8 rounded-lg shadow-[inset_0_0_0_1px_rgb(0_0_0/.14)]" style={{ background: c.color ?? "conic-gradient(#c8322d, #ffd166, #4f9a46, #2b5fd9, #7a5ce6, #c8322d)" }} />
+            {!has(c) && <Lock className="absolute right-0.5 bottom-0.5 size-3.5 rounded bg-white p-px text-[#14233b]" aria-hidden />}
+          </button>
+        );
+      })}
+    </div>
   );
 }

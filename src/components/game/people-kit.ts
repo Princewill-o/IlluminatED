@@ -79,10 +79,13 @@ export function buildSkeleton(kit: PeopleKit, build: Build) {
 /** Something rigid (a hat, glasses) baked into the same mesh, already placed in model space. */
 export interface Rigid { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4; colour: THREE.Color; joint: number }
 
+/** Most pieces fit both builds and are stored once, under "m". */
+export const pieceOf = (kit: PeopleKit, build: Build, name: string): Piece | undefined => kit.pieces[`${build}:${name}`] ?? kit.pieces[`m:${name}`];
+
 const STRIDE = 20;
 /** Merges the named pieces into one geometry, painting each vertex by its slot. */
 export function assemble(kit: PeopleKit, build: Build, names: string[], paint: Record<string, THREE.Color>, rigid: Rigid[] = []) {
-  const pieces = names.map((name) => kit.pieces[`${build}:${name}`]).filter(Boolean);
+  const pieces = names.map((name) => pieceOf(kit, build, name)).filter((piece): piece is Piece => Boolean(piece));
   let nv = 0, ni = 0;
   for (const p of pieces) { nv += p.nv; ni += p.ni; }
   for (const r of rigid) { const count = r.geometry.getAttribute("position").count; nv += count; ni += r.geometry.index?.count ?? count; }

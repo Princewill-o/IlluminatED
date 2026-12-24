@@ -29,6 +29,8 @@ POSED = {
 }
 SOURCE = {"idle": "Idle_Neutral", "walk": "Walk", "run": "Run", "walk-back": "Run_Back", "strafe-left": "Run_Left", "strafe-right": "Run_Right", "wave": "Wave", "relaxed": "Interact"}
 
+OUT_ARMS = .3
+
 def build(g):
     NAMES, PARENT, IDX, q2m, m2q, ortho = g["NAMES"], g["PARENT"], g["IDX"], g["q2m"], g["m2q"], g["ortho"]
     blob = bytearray(); head = {"joints": NAMES, "parents": PARENT, "slots": g["SLOTS"], "rigs": {}, "pieces": {}}
@@ -51,6 +53,9 @@ def build(g):
         def globals_of(name):
             a = rig.m.clip(name); dur = max(float(rig.m.acc(s["input"]).max()) for s in a["samplers"]); T = max(2, round(dur*g["FPS"])+1)
             G = rig.m.pose(a, np.linspace(0, dur, T))[:, rig.src]; GR = np.array([[ortho(m[:3, :3]) for m in f] for f in G]); hp = G[:, 0, :3, 3].copy()
+            # A round tummy needs arms held a little further out than the source actor's.
+            for i, b in enumerate(NAMES):
+                if "Arm" in b or "Hand" in b: GR[:, i] = axis(np.array([0, 0, 1.]), OUT_ARMS if b.startswith("Left") else -OUT_ARMS) @ GR[:, i]
             hp[:, [0, 2]] += rig.old[0][[0, 2]] - hp[:, [0, 2]].mean(0); hp = rig.new[0] + (hp-rig.old[0])*rig.legRatio
             return dur, GR, hp
         def add(name, dur, q, hp): clips[name] = {"d": round(dur, 4), "n": len(q), "q": put(q16(q)), "h": put(hp.astype("<f4"))}
@@ -77,7 +82,10 @@ def build(g):
             add(name, dur, *local(out, hp))
         head["rigs"][rig.key] = {"rest": rest, "bindPos": pos.round(5).tolist(), "bindRot": m2q(R).round(6).tolist(), "face": {k: v for k, v in rig.face.items()}, "clips": clips}
     total = {}
-    for key, p in g["pieces"].items():
+    shared = g["pieces"]
+    for key, p in shared.items():
+        # Most pieces are the same on both builds: stored once, under the first.
+        if key.startswith("w:") and all(np.array_equal(p[f], shared["m" + key[1:]][f]) for f in ("P", "S", "F")): continue
         P, N, D, Sl, F = p["P"], p["N"], p["D"], p["S"], p["F"]
         order = np.argsort(-D, 1)[:, :3]; w = np.take_along_axis(D, order, 1); w /= w.sum(1, keepdims=True); wi = np.round(w*255).astype(int); wi[:, 0] += 255-wi.sum(1)
         lo, hi = P.min(0), P.max(0); ext = float(max(1e-6, (hi-lo).max()))

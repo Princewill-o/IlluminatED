@@ -2,14 +2,13 @@
 
 import * as THREE from "three";
 
-import { eyewear3d, hat3d, held3d, pet3d } from "./accessories3d";
+import { held3d, pet3d } from "./accessories3d";
 import { activityPose, preparePoseAxes } from "./activity-pose";
-import { assemble, buildSkeleton, PEOPLE_KIT, parsePeopleKit, type PeopleKit, type Rigid } from "./people-kit";
+import { assemble, buildSkeleton, PEOPLE_KIT, pieceOf, parsePeopleKit, type PeopleKit, type Rigid } from "./people-kit";
 
 import { BRANDS } from "@/game/core/chibi-looks";
 import type { Avatar } from "@/game/core/cosmetics";
 import { logoFor } from "@/game/core/logos";
-import { outfitColours } from "@/game/core/outfits";
 import { personLook } from "@/game/core/people-looks";
 
 export interface Character3D {
@@ -89,7 +88,6 @@ function bake(group: THREE.Object3D, matrix: THREE.Matrix4, joint: number, into:
     if (mesh.isMesh) into.push({ geometry: mesh.geometry, matrix: matrix.clone().multiply(mesh.matrixWorld), colour: (mesh.material as THREE.MeshLambertMaterial).color, joint });
   });
 }
-const place = (x: number, y: number, z: number, scale: number) => new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(x, y, z);
 
 export async function buildPerson(
   a: Avatar, height: number, workplaceLogo: string | null, { accessories = true, scene = "studio" }: { accessories?: boolean; scene?: "world" | "studio" } = {},
@@ -98,19 +96,14 @@ export async function buildPerson(
   const look = personLook(a), rig = kit.rigs[look.build], face = rig.face as unknown as { eyeY: number; half: number; mid: number[]; radius: number[]; faceZ: number };
   const joint = (name: string) => kit.joints.indexOf(name);
   const rigid: Rigid[] = [];
-  const u = face.half;
   if (accessories) {
-    const hat = a.hat !== "hat-none" && a.hat !== "hat-hardhat" && !look.pieces.includes("hat-helmet") ? hat3d(a.hat, outfitHat(a)) : null;
-    if (hat) bake(hat, place(0, face.eyeY + u * 1.02, face.mid[2] - u * 0.05, u * 2.28), joint("Head"), rigid);
-    const glasses = eyewear3d(a.face, a.face === "face-star" ? "#ff8fd1" : a.face === "face-vr" ? "#6bc6ff" : "#1b1622");
-    if (glasses) bake(glasses, place(0, face.eyeY, face.faceZ + u * 0.16, u * 1.85), joint("Head"), rigid);
     const held = held3d(a.held);
-    if (held) { const hand = rig.bindPos[joint("RightHand")]; bake(held, place(hand[0], hand[1] - 0.07, hand[2] + 0.06, 0.4), joint("RightHand"), rigid); held.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); }
-    if (look.cape) {
-      const back = rig.bindPos[joint("Spine2")], shape = new THREE.Shape();
-      shape.moveTo(-0.2, 0.14); shape.lineTo(0.2, 0.14); shape.lineTo(0.3, -0.5); shape.lineTo(0, -0.62); shape.lineTo(-0.3, -0.5); shape.closePath();
-      const front = new THREE.ShapeGeometry(shape), colour = new THREE.Color(look.cape), at = new THREE.Matrix4().makeRotationX(0.1).setPosition(0, back[1] + 0.02, back[2] - 0.17);
-      rigid.push({ geometry: front, matrix: at, colour, joint: joint("Spine1") }, { geometry: front, matrix: at.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), colour, joint: joint("Spine1") });
+    if (held) {
+      // Drawn upright for a hand hanging by the side, but attached in the rest pose, where arms point sideways.
+      const [x, y] = rig.bindPos[joint("RightHand")];
+      const grip = new THREE.Matrix4().makeTranslation(x - 0.075, y - 0.012, 0.055).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2 + 0.3)).scale(new THREE.Vector3(0.62, 0.62, 0.62));
+      bake(held, grip, joint("RightHand"), rigid);
+      held.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
     }
   }
 
@@ -119,7 +112,7 @@ export async function buildPerson(
   const names = [...(look.blink ? [look.blink] : []), ...look.pieces.filter((p) => !open.includes(p))];
   const paint = Object.fromEntries(Object.entries(look.paint).map(([slot, hex]) => [slot, new THREE.Color(hex)]));
   const geometry = assemble(kit, look.build, [...names, ...open], paint, rigid);
-  const count = (list: string[]) => list.reduce((n, p) => n + (kit.pieces[`${look.build}:${p}`]?.ni ?? 0), 0);
+  const count = (list: string[]) => list.reduce((n, p) => n + (pieceOf(kit, look.build, p)?.ni ?? 0), 0);
   // Rigid extras are appended last; blinking hides them too unless the open eyes stay in place, so
   // only characters without extras (most of the street) blink.
   const shut = look.blink ? count([look.blink]) : 0, total = geometry.index!.count, canBlink = shut > 0 && rigid.length === 0, eyesOpen = count(open);
@@ -248,8 +241,6 @@ export async function buildPerson(
   };
 }
 
-const HAT_FALLBACK = "#8d93a0";
-const outfitHat = (a: Avatar) => outfitColours(a).top || HAT_FALLBACK;
 
 /** How far forward the chest is at a point, so badges sit on the cloth of any top and build. */
 function chestDepth(geometry: THREE.BufferGeometry, x: number, y: number) {

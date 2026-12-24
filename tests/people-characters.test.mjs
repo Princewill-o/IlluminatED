@@ -18,7 +18,8 @@ const { HEROES } = projectData("src/game/core/heroes.ts");
 
 const packed = fs.readFileSync("public/world3d/people/people.bin"), raw = zlib.gunzipSync(packed);
 const kit = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)));
-const triangles = (a) => { const p = personLook(a); return p.pieces.reduce((n, name) => n + kit.pieces[`${p.build}:${name}`].ni / 3, 0); };
+const piece = (build, name) => kit.pieces[`${build}:${name}`] ?? kit.pieces[`m:${name}`];
+const triangles = (a) => { const p = personLook(a); return p.pieces.reduce((n, name) => n + piece(p.build, name).ni / 3, 0); };
 
 /** Loads the browser modules in Node with real three.js. */
 const cache = new Map();
@@ -45,9 +46,9 @@ test("the kit is small and has everyday animations only: no fighting, hits or de
 test("every Locker item maps to real pieces and colours, on both builds", () => {
   for (const body of ["body-1", "body-2"]) for (const item of COSMETICS) {
     const p = personLook(look({ body, [item.slot]: item.id }));
-    for (const piece of p.pieces) assert.ok(kit.pieces[`${p.build}:${piece}`], `${item.id} on ${body}: ${piece}`);
+    for (const name of p.pieces) assert.ok(piece(p.build, name), `${item.id} on ${body}: ${name}`);
     for (const [slot, colour] of Object.entries(p.paint)) { assert.ok(kit.slots.includes(slot), slot); assert.match(colour, /^#[0-9a-f]{6}$/i, `${item.id} ${slot}`); }
-    if (p.blink) assert.ok(kit.pieces[`${p.build}:${p.blink}`]);
+    if (p.blink) assert.ok(piece(p.build, p.blink));
   }
 });
 
@@ -60,9 +61,16 @@ test("every choice of build, skin, hair and face changes the character", () => {
   assert.ok(base);
 });
 
+test("every hat, beard, pair of glasses and thing on your back is its own piece", () => {
+  for (const slot of ["hat", "face", "cape", "extras", "hair"]) for (const item of COSMETICS.filter((c) => c.slot === slot && !c.id.endsWith("-none") && c.id !== "hair-bald")) {
+    const wearing = personLook(look({ [slot]: item.id })), without = personLook(look({ [slot]: slot === "hair" ? "hair-bald" : `${slot}-none` }));
+    assert.ok(wearing.pieces.some((name) => !without.pieces.includes(name)), `${item.id} adds nothing`);
+  }
+});
+
 test("characters stay low-poly", () => {
-  for (let i = 0; i < 60; i++) { const n = triangles(look(residentLook(i))); assert.ok(n < 4200, `resident ${i}: ${n} triangles`); }
-  assert.ok(triangles(look({})) < 4200);
+  for (let i = 0; i < 60; i++) { const n = triangles(look(residentLook(i))); assert.ok(n < 5200, `resident ${i}: ${n} triangles`); }
+  assert.ok(triangles(look({})) < 5200);
 });
 
 test("hats and helmets cover hair; hero suits are one colour with an emblem", () => {

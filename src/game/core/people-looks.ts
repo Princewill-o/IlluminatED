@@ -22,7 +22,6 @@ export interface PersonLook {
   blink: string | null;
   /** True when headwear hides the top of the hair. */
   covered: boolean;
-  cape: string | null;
   /** A round chest emblem (hero suits). */
   emblem: { letter: string; bg: string; fg: string } | null;
 }
@@ -42,33 +41,42 @@ const FAMILY: Record<string, [string, string, string]> = {
   workwear: ["top-vest", "bottom-cargo", "shoes-boots"],
   sport: ["top-tank", "bottom-sport", "shoes-trainers"],
   police: ["top-tactical", "bottom-smart", "shoes-boots"],
-  pharmacy: ["top-suit", "bottom-smart", "shoes-trainers"],
+  pharmacy: ["top-coat", "bottom-smart", "shoes-trainers"],
   paramedic: ["top-vest", "bottom-cargo", "shoes-boots"],
-  chef: ["top-tee", "bottom-smart", "shoes-smart"],
-  student: ["top-gilet", "bottom-ripped", "shoes-hightops"],
+  chef: ["top-bowtie", "bottom-smart", "shoes-smart"],
+  student: ["top-shirt", "bottom-jeans", "shoes-hightops"],
   raincoat: ["top-hoodie", "bottom-jeans", "shoes-boots"],
   explorer: ["top-gilet", "bottom-shorts", "shoes-boots"],
 };
 const TOPS: Record<string, string> = {
-  "top-hoodie": "top-hoodie", "top-knit": "top-hoodie", "top-tracksuit": "top-hoodie", "top-denim": "top-gilet", "top-jersey": "top-tank", "top-dress": "top-tank",
-  "top-suit": "top-suit", "top-tux": "top-suit", "top-labcoat": "top-suit", "top-hivis": "top-vest", "top-astronaut": "top-space",
+  "top-hoodie": "top-hoodie", "top-knit": "top-hoodie", "top-tracksuit": "top-hoodie", "top-denim": "top-leather", "top-leather": "top-leather", "top-jersey": "top-tank", "top-dress": "top-dress",
+  "top-suit": "top-suit", "top-tux": "top-suit", "top-labcoat": "top-coat", "top-hivis": "top-vest", "top-astronaut": "top-space", "top-shirt": "top-shirt", "top-polo": "top-shirt", "top-bowtie": "top-bowtie",
+  "top-dungarees": "top-dungarees", "top-apron": "top-dungarees",
 };
 const BOTTOMS: Record<string, string> = {
-  "bottom-shorts": "bottom-shorts", "bottom-skirt": "bottom-skirt", "bottom-cargo": "bottom-cargo", "bottom-smart": "bottom-smart", "bottom-joggers": "bottom-smart", "bottom-tartan": "bottom-smart",
+  "bottom-shorts": "bottom-shorts", "bottom-skirt": "bottom-skirt", "bottom-cargo": "bottom-cargo", "bottom-smart": "bottom-smart", "bottom-joggers": "bottom-space", "bottom-tartan": "bottom-smart", "bottom-ripped": "bottom-ripped", "bottom-sport": "bottom-sport",
 };
 const SHOES: Record<string, string> = {
-  "shoes-hightops": "shoes-hightops", "shoes-boots": "shoes-boots", "shoes-sliders": "shoes-sliders", "shoes-smart": "shoes-smart", "shoes-rocket": "shoes-space",
+  "shoes-hightops": "shoes-hightops", "shoes-boots": "shoes-boots", "shoes-sliders": "shoes-sliders", "shoes-smart": "shoes-smart", "shoes-rocket": "shoes-space", "shoes-pumps": "shoes-pumps",
 };
-/** Hair pieces: [normally, under a hat]. The scalp is the close-cropped layer beneath. */
-const HAIR: Record<string, [string[], string[]]> = {
-  "hair-short": [["scalp", "hair-quiff"], ["scalp"]], "hair-curly": [["scalp", "hair-curly"], ["scalp"]], "hair-quiff": [["scalp", "hair-tied"], ["scalp"]],
-  "hair-long": [["scalp", "hair-long"], ["hair-long"]], "hair-bob": [["scalp", "hair-bob"], ["hair-bob"]],
-  "hair-ponytail": [["scalp", "hair-ponytail"], ["scalp", "hair-ponytail"]], "hair-buns": [["scalp", "hair-buns"], ["scalp"]], "hair-braids": [["scalp", "hair-braids"], ["scalp", "hair-braids"]],
-  "hair-afro": [["scalp", "hair-afro"], ["scalp"]], "hair-spiky": [["scalp", "hair-spiky"], ["scalp"]], "hair-mohawk": [["hair-mohawk"], ["scalp"]],
-  "hair-buzz": [["scalp"], ["scalp"]], "hair-bald": [[], []],
+/** Hair pieces: [normally, under a hat]. The scalp is the close-cropped layer. */
+const HAIR: Record<string, [string | null, string | null]> = {
+  "hair-short": ["hair-short", "scalp"], "hair-curly": ["hair-curly", "scalp"], "hair-quiff": ["hair-quiff", "scalp"], "hair-swoop": ["hair-swoop", "scalp"], "hair-topknot": ["hair-tied", "scalp"],
+  "hair-long": ["hair-long", "hair-under"], "hair-bob": ["hair-bob", "hair-under"], "hair-waves": ["hair-waves", "hair-under"],
+  "hair-ponytail": ["hair-ponytail", "hair-ponytail"], "hair-pigtails": ["hair-pigtails", "hair-pigtails"], "hair-braids": ["hair-braids", "hair-braids"], "hair-locs": ["hair-locs", "hair-under"], "hair-buns": ["hair-buns", "scalp"],
+  "hair-afro": ["hair-afro", "scalp"], "hair-spiky": ["hair-spiky", "scalp"], "hair-mohawk": ["hair-mohawk", "scalp"], "hair-flattop": ["hair-flattop", "scalp"], "hair-receding": ["hair-receding", "hair-receding"],
+  "hair-buzz": ["scalp", "scalp"], "hair-bald": [null, null],
 };
-/** Hats that sit over the hair (headphones, crowns, ears and halos leave it alone). */
-const COVERS = new Set(["hat-cap", "hat-beanie", "hat-tophat", "hat-hardhat", "hat-chef", "hat-explorer", "hat-grad"]);
+/** Hats that leave the hair as it is. */
+const OPEN_HATS = new Set(["hat-none", "hat-headphones", "hat-crown", "hat-party", "hat-lion", "hat-halo", "hat-headband", "hat-flowers", "hat-tophat"]);
+/** The second colour of each hat, where it isn't just a darker shade of the first. */
+const HAT_TRIM: Record<string, string> = {
+  "hat-beanie": "#f7f3ea", "hat-party": "#ff8fd1", "hat-tophat": "#c8322d", "hat-crown": "#d63b4a", "hat-chef": "#eef1f6", "hat-explorer": "#7a4f32", "hat-grad": "#ffd166", "hat-straw": "#d2483f", "hat-cowboy": "#5a3620",
+  "hat-headband": "#ffffff", "hat-bandana": "#ffffff", "hat-flowers": "#5f9d57", "hat-bucket": "#f7f3ea", "hat-headphones": "#2b3345", "hat-helmet": "#f0803c",
+};
+const FACE_COLOUR: Record<string, string> = { "face-star": "#ff8fd1", "face-vr": "#6bc6ff", "face-mask": "#8cc7e8", "face-goggles": "#3a3f4b" };
+const FACIAL_HAIR: Record<string, string> = { "extras-beard": "face-beard", "extras-goatee": "face-goatee", "extras-moustache": "face-moustache", "extras-handlebar": "face-handlebar" };
+const BACK: Record<string, string> = { "cape-backpack": "back-pack", "cape-wings": "back-wings", "cape-scarf": "back-scarf", "cape-neckerchief": "back-neckerchief" };
 /** Costume characters that wear a helmet. */
 const HELMET_HEADS = /knight|astronaut|robot/;
 
@@ -80,47 +88,56 @@ export function personLook(a: Avatar): PersonLook {
   const top = hero ? "top-tactical" : set ? FAMILY[set.family]?.[0] ?? "top-tee" : TOPS[a.top] ?? "top-tee";
   const bottom = hero ? "bottom-smart" : dress ? "bottom-skirt" : space ? "bottom-space" : bottomSet ? FAMILY[bottomSet.family]?.[1] ?? "bottom-jeans" : BOTTOMS[a.bottom] ?? "bottom-jeans";
   const shoes = hero ? "shoes-boots" : space ? "shoes-space" : shoeSet ? FAMILY[shoeSet.family]?.[2] ?? "shoes-trainers" : SHOES[a.shoes] ?? "shoes-trainers";
-  const helmet = HELMET_HEADS.test(a.head) || space || hero?.gear === "goggles" || hero?.gear === "flaskhelm";
-  const covered = helmet || COVERS.has(a.hat);
-  const hair = HAIR[a.hair] ?? HAIR["hair-short"];
+  const helmet = a.hat === "hat-none" && (HELMET_HEADS.test(a.head) || space || hero?.gear === "goggles" || hero?.gear === "flaskhelm") || a.hat === "hat-helmet";
+  const covered = helmet || !OPEN_HATS.has(a.hat ?? "hat-none");
+  const hair = (HAIR[a.hair] ?? HAIR["hair-short"])[covered ? 1 : 0];
   const main = hero?.colours.suit ?? colours.top;
-  const legs = hero?.colours.suit ?? (dress ? colours.top : space ? colours.top : colours.bottom);
+  const legs = hero?.colours.suit ?? (dress || space ? colours.top : colours.bottom);
   const feet = hero?.colours.accent ?? (space ? colours.top : colours.shoes);
   const eyes = a.eyes ?? "eyes-round";
-  const wearsSuit = top === "top-suit", vest = top === "top-vest", gilet = top === "top-gilet";
-  const pieces = ["head", "skull", ...hair[covered ? 1 : 0], top, bottom, shoes, eyes, a.mouth ?? "mouth-smile"];
+  const vest = top === "top-vest", dungarees = top === "top-dungarees";
+  // These go over a pale shirt or tee.
+  const layered = ["top-suit", "top-gilet", "top-leather", "top-coat"].includes(top);
+  const pieces = ["head", top, bottom, shoes, eyes, a.mouth ?? "mouth-smile"];
+  if (hair) pieces.push(hair);
   if (a.brows && a.brows !== "brows-none") pieces.push(a.brows);
-  if (a.extras && a.extras !== "extras-none") pieces.push(a.extras);
-  if (helmet) pieces.push("hat-helmet"); else if (a.hat === "hat-hardhat") pieces.push("hat-hardhat");
-  if (/^head-preset-\d*[05]$/.test(a.head) || /pirate/.test(a.head)) pieces.push("face-moustache");
-  const hatColour = helmet ? (hero?.colours.trim ?? (space ? "#eef2f8" : main)) : cosmeticById(a.hat)?.color ?? "#ffc531";
+  const beard = FACIAL_HAIR[a.extras ?? ""];
+  if (beard) pieces.push(beard); else if (a.extras && a.extras !== "extras-none") pieces.push(a.extras);
+  if (helmet) pieces.push("hat-helmet"); else if (a.hat && a.hat !== "hat-none") pieces.push(a.hat);
+  if (a.face && a.face !== "face-none") pieces.push(a.face);
+  if (!beard && (/^head-preset-\d*[05]$/.test(a.head) || /pirate/.test(a.head))) pieces.push("face-moustache");
+  const cape = a.cape && a.cape !== "cape-none" ? cosmeticById(a.cape)?.color ?? null : hero?.cape ? hero.colours.accent : a.top === "top-cape" ? colours.top : null;
+  if (cape) pieces.push(BACK[a.cape] ?? "back-cape");
+  const hatColour = helmet ? (a.hat === "hat-helmet" ? "#f1f4fa" : hero?.colours.trim ?? (space ? "#eef2f8" : main)) : cosmeticById(a.hat)?.color ?? "#ffc531";
   return {
     build: a.body === "body-2" ? "w" : "m",
     pieces,
     paint: {
-      skin: colours.skin, hair: colours.hair, brow: tint(colours.hair, -0.35),
-      // A vest or gilet takes the item's colour and goes over a plain tee.
+      skin: colours.skin, hair: colours.hair, brow: a.hair === "hair-bald" ? tint(colours.hair, -0.2) : tint(colours.hair, -0.35),
+      // A hi-vis vest takes the item's colour and goes over a plain tee.
       top: vest ? "#f4f1ea" : main,
-      top2: vest ? main : wearsSuit || gilet ? "#f4f1ea" : hero ? hero.colours.trim : space ? "#f39c3d" : tint(main, -0.5),
-      top3: vest ? "#ffe14d" : set?.accent ?? (a.top === "top-tux" ? "#1b1622" : a.top === "top-labcoat" ? "#4fa8ff" : "#c8322d"),
+      top2: vest ? main : layered ? (a.top === "top-leather" ? "#e9e6df" : "#f4f1ea") : dungarees ? "#4d9fe0" : hero ? hero.colours.trim : space ? "#f39c3d" : a.top === "top-stripes" ? "#3b63c9" : tint(main, main === "#f4f1ea" ? -0.25 : -0.28),
+      top3: vest ? "#ffe14d" : dungarees ? tint(main, -0.16) : set?.accent ?? (a.top === "top-tux" ? "#1b1622" : a.top === "top-labcoat" ? "#4fa8ff" : "#d2352f"),
       belt: tint(main, -0.35),
-      bottom: legs, bottom2: bottom === "bottom-sport" ? "#f4f1ea" : space ? "#8892a6" : tint(legs, -0.3),
-      shoes: feet, shoes2: shoes === "shoes-trainers" || shoes === "shoes-hightops" ? "#fbfaf6" : tint(feet, -0.4),
-      eye: "#1b1622", white: "#ffffff", mouth: "#7d2a36", tongue: "#ef7d8a", blush: a.extras === "extras-freckles" ? tint(colours.skin, -0.35) : "#ec8f84",
-      extra: a.extras === "extras-star" ? "#ffd166" : a.extras === "extras-plaster" ? "#f1c09a" : "#2b5fd9",
-      hat: hatColour, hat2: tint(hatColour, -0.55), visor: "#1b2a44", metal: "#cbb26a",
+      bottom: legs, bottom2: bottom === "bottom-sport" ? "#f4f1ea" : space ? "#8892a6" : tint(legs, -0.25),
+      shoes: feet, shoes2: shoes === "shoes-trainers" || shoes === "shoes-hightops" ? (feet === "#f3f6fb" ? "#cdd6e6" : "#fbfaf6") : tint(feet, -0.4),
+      eye: "#1a1518", white: "#ffffff", mouth: "#8f3440", tongue: "#ef7d8a", blush: a.extras === "extras-freckles" ? tint(colours.skin, -0.35) : "#f08a80",
+      extra: a.extras === "extras-star" ? "#ffd166" : a.extras === "extras-plaster" ? "#f4d3ac" : "#2b5fd9",
+      hat: hatColour, hat2: (!helmet || a.hat === "hat-helmet" ? HAT_TRIM[a.hat] : undefined) ?? tint(hatColour, -0.3),
+      visor: a.face === "face-goggles" ? "#7fd3ea" : a.face === "face-shades" ? "#20222b" : "#2c5876", metal: "#f2c14b",
+      frame: FACE_COLOUR[a.face] ?? "#1c1a20",
+      back: cape ?? "#d9573f", back2: a.cape === "cape-wings" ? "#cfe0ff" : tint(cape ?? "#d9573f", -0.25),
     },
     blink: eyes === "eyes-wink" || eyes === "eyes-dots" ? null : "eyes-closed",
     covered,
-    cape: a.cape !== "cape-none" ? cosmeticById(a.cape)?.color ?? null : hero?.cape ? hero.colours.accent : a.top === "top-cape" ? colours.top : null,
     emblem: hero ? { letter: hero.name.replace(/^Captain /, "").charAt(0), bg: hero.colours.trim, fg: hero.colours.accent } : null,
   };
 }
 
 /** Everyday residents: a stable, varied look for resident number i. */
 const SKINS = ["skin-1", "skin-2", "skin-7", "skin-3", "skin-4", "skin-5", "skin-6", "skin-8"];
-const HAIRS = ["hair-short", "hair-curly", "hair-buzz", "hair-afro", "hair-quiff", "hair-bald", "hair-short"];
-const LONG_HAIRS = ["hair-long", "hair-bob", "hair-ponytail", "hair-braids", "hair-buns", "hair-afro", "hair-curly", "hair-long"];
+const HAIRS = ["hair-short", "hair-curly", "hair-buzz", "hair-afro", "hair-swoop", "hair-bald", "hair-quiff", "hair-receding", "hair-locs"];
+const LONG_HAIRS = ["hair-long", "hair-bob", "hair-ponytail", "hair-braids", "hair-buns", "hair-waves", "hair-curly", "hair-pigtails"];
 const HAIR_COLOURS = ["haircol-black", "haircol-brown", "haircol-blonde", "haircol-ginger", "haircol-auburn", "haircol-black", "haircol-brown"];
 const EVERYDAY_FAMILIES = ["casual", "hoodie", "business", "sport", "student", "explorer", "casual", "hoodie"];
 const PALETTES = ["navy", "teal", "emerald", "coral", "amber", "lavender", "sky", "rose", "sand", "slate"];
@@ -145,6 +162,9 @@ export function residentLook(i: number): Partial<Avatar> {
     face: n % 9 === 4 ? "face-round" : "face-none",
     // Trousers in everyday colours rather than all-dark uniform pairs.
     bottomColor: `botcol-${pick(["navy", "blue", "grey", "black", "beige", "brown", "teal", "navy", "sky"], 9)}`,
+    hat: ["hat-none", "hat-none", "hat-cap", "hat-none", "hat-none", "hat-beanie", "hat-none", "hat-none", "hat-bucket", "hat-none", "hat-beret"][n % 11],
+    extras: !curvy && n % 3 === 2 ? ["extras-beard", "extras-moustache", "extras-goatee"][(n >> 1) % 3] : n % 8 === 1 ? "extras-rosy" : "extras-none",
+    cape: n % 6 === 3 ? "cape-backpack" : n % 10 === 4 ? "cape-scarf" : "cape-none",
     head: n % 17 === 5 ? "head-preset-010" : "head-blocky-hero",
   };
 }

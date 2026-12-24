@@ -327,7 +327,11 @@ test("Characters: every Locker look has its Kenney pieces and sheets, and anchor
   assert.ok(meta.u > 10, "head size for faces");
   for (const a of meta.anchors) for (const k of ["face", "head", "chest"]) assert.ok(a[k].every((v) => v >= 0 && v <= 176), `${k} anchor in frame`);
   const sheet = (n) => fs.existsSync(`public/characters/${n}.webp`) && meta.layers.includes(n);
-  for (const c of COSMETICS) {
+  const drawn = new Set(COSMETICS.map((c) => c.id));
+  for (const item of COSMETICS) {
+    // Newer 3D items borrow the nearest older drawing.
+    const c = { ...item, id: L.SPRITE_STAND_IN[item.id] ?? item.id };
+    assert.ok(drawn.has(c.id), `stand-in for ${item.id}`);
     if (c.slot === "hair") {
       const look = L.HAIR_LOOK[c.id];
       assert.ok(look, `look for ${c.id}`);
