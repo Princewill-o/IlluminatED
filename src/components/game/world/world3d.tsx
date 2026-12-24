@@ -20,10 +20,11 @@ import { batchCity } from "./city-batches";
 import { CityBroadcast, useCityNews } from "./city-broadcast";
 import { dressCity } from "./city-dressing";
 import { cityGround } from "./city-ground";
-import { CITY_LIGHT, aimSightline, createCityMaterial } from "./city-material";
+import { CITY_LIGHT, aimSightline, cutawayShader, createCityMaterial } from "./city-material";
 import { contactPool, sunShadows } from "./city-shadows";
 import { coachModel } from "./coach3d";
-import { type Door, type DoorSpot, doorSpot, makeDoor, tubeEntrance } from "./door3d";
+import { play, soundOn } from "../sound";
+import { type Door, type DoorSpot, doorSpot, exitSpot, makeDoor, tubeEntrance } from "./door3d";
 import { driftingLeaves } from "./drifting-leaves";
 import { createEmergencyVehicle } from "./emergency-vehicle3d";
 import { weatherLighting } from "./environment-palette";
@@ -705,6 +706,9 @@ type Signal3D = { posts: ReturnType<typeof citySignalPosts>; lights: THREE.Insta
 function streetSignals(world: THREE.Group): Signal3D {
   const posts = citySignalPosts();
   const material = new THREE.MeshBasicMaterial({ toneMapped: false });
+  // The lamps melt away with their post when it stands between you and the camera.
+  material.onBeforeCompile = cutawayShader;
+  material.customProgramCacheKey = () => "signal-lamps";
   bend(material);
   // Three lamps, then the walking figure's head and body.
   const bulbs: [number, number, number, number, number][] = [[0, 2.82, .25, .12, .12], [0, 2.47, .25, .12, .12], [0, 2.12, .25, .12, .12], [0, 1.4, .24, .065, .065], [0, 1.22, .22, .06, .12]];
@@ -3107,7 +3111,7 @@ export function World3D({
     const doorSpots: DoorSpot[] = [];
     // Doors only on the fronts of real buildings outdoors (never stations, trains or interiors).
     const doorBuildings = indoors ? [] : (london ? buildLondon().things : ukScene?.things ?? []).flatMap((t) => t.kind === "building" ? [{ x: t.x, y: t.y, w: t.w, h: t.h }] : []);
-    const doors = new Map<string, Door>();
+    const doors = new Map<string, Door>(), doorPeople: { x: number; z: number }[] = [];
     const doorAccents = ["#2f6b5a", "#7b2d3b", "#22408a", "#8a5a1f", "#3d5360", "#5b3a8a"];
     const ringMat = new THREE.MeshBasicMaterial({ color: "#f2d9a6", transparent: true, opacity: 0.55 });
     bend(ringMat);
@@ -3122,7 +3126,7 @@ export function World3D({
         world.add(b);
       }
       // Building entrances get a real door (opens as you approach); open-ground spots keep a soft light pool.
-      const spot = doorBuildings.length && (p.to.kind === "map" || p.to.kind === "game" || p.to.kind === "link") ? doorSpot(map, p, doorBuildings) : null;
+      const spot = indoors ? exitSpot(map, p) : doorBuildings.length ? doorSpot(map, p, doorBuildings) : null;
       if (spot) { doorSpots.push(spot); continue; }
       // Tube entrances are stairwells going down, not rings.
       if (p.id.startsWith("tube-") && !indoors) {
@@ -4466,13 +4470,15 @@ export function World3D({
           others.set(o.id, b);
           scene.add(b.root);
         }
-        const tx = o.x / TILE;
-        const tz = o.y / TILE;
-        const ddx = tx - b.x;
-        const ddz = tz - b.z;
-        if (Math.hypot(ddx, ddz) > 0.01) b.root.rotation.y = Math.atan2(ddx, ddz);
-        b.x += ddx * Math.min(1, dt * 10);
-        b.z += ddz * Math.min(1, dt * 10);
+        // Already smoothed (world-network's trail), so they are drawn exactly there and only turn gradually.
+        const ddx = o.x / TILE - b.x;
+        const ddz = o.y / TILE - b.z;
+        if (o.walking && Math.hypot(ddx, ddz) > 0.002) {
+          const turn = Math.atan2(ddx, ddz) - b.root.rotation.y;
+          b.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14));
+        }
+        b.x += ddx;
+        b.z += ddz;
         b.root.position.set(b.x, map.deck ? elevationAt(map, b.x * TILE, b.z * TILE, o.level ?? 0).z : 0, b.z);
         b.root.visible = !o.car;
         const otherHead = b.char?.object.getObjectByName("Head");
@@ -4512,7 +4518,7 @@ export function World3D({
           vehicle.root.position.set(b.x, 0.004, b.z);
           vehicle.root.rotation.y = -(o.heading ?? 0);
         }
-        setWalking(b, o.walking || Math.hypot(ddx, ddz) > 0.05);
+        setWalking(b, o.walking);
         // WANTED / POLICE tags over other players, from the room's law broadcasts.
         const law = LAW_STATUS.get(o.id);
         const lawKey = law ? (law.stars >= 3 ? `w${law.stars}` : law.police ? "p" : "") : "";
@@ -5086,7 +5092,8 @@ export function World3D({
           light.position.y = LIFT_CABIN.travelling ? ((index*.6-secs*LIFT_CABIN.direction*1.6)%3.6+3.6)%3.6-index*.6 : 0;
         });
       }
-      // Doors near you are built and animated; far ones are put away.
+      // Doors near you are built and animated; far ones are put away. They open for other players too.
+      if (doorSpots.length) { doorPeople.length = 1; doorPeople[0] = { x: mx, z: mz }; for (const b of others.values()) if (b.root.visible) doorPeople.push(b); }
       for (const spot of doorSpots) {
         const d = Math.hypot(spot.x - mx, spot.z - mz), id = spot.portal.id;
         let door = doors.get(id);
@@ -5096,7 +5103,8 @@ export function World3D({
           world.add(door.root);
           doors.set(id, door);
         } else if (door && d > 30) { door.dispose(); doors.delete(id); door = undefined; }
-        door?.update(mx, mz, dt);
+        const moved = door?.update(doorPeople, dt, reduce);
+        if (moved && d < 6) play(moved === "open" ? "door-open" : "door-close", soundOn());
       }
       const near = nearPortal();
       for (const r of rings) {
@@ -5362,7 +5370,9 @@ export function World3D({
       shadows.refresh();
       // Compile every shader behind the loading screen, so the first steps don't stutter.
       const restore=culling?.reveal();
-      await Promise.race([renderer.compileAsync(scene,camera).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4000))]);
+      renderer.compile(scene,camera);
+      // three's compileAsync keeps polling after the scene has been thrown away, and then fails; this stops with it.
+      for(const until=performance.now()+4000;!disposed&&performance.now()<until&&renderer.info.programs?.some(program=>!(program as unknown as {isReady?:()=>boolean}).isReady?.());)await new Promise(resolve=>setTimeout(resolve,16));
       if(disposed)return;
       restore?.();
       sightlinesReady=true;

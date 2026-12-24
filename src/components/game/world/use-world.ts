@@ -16,6 +16,8 @@ import { parsePetTag } from "@/game/core/pets";
 import { CHAT_INTERVAL, roomChatText, type RoomMessage } from "@/game/core/room-chat";
 import { SERVER_CAPACITY, TILE, chatText } from "@/game/core/world";
 import {
+  heardMove,
+  type MotionTrail,
   MOVE_INTERVAL_MS,
   PRESENCE_INTERVAL_MS,
 } from "@/game/core/world-network";
@@ -47,6 +49,9 @@ export type Connection =
   | "elsewhere"
   | "error"
   | "solo";
+
+/** How long people stay on screen while the room moves to its next channel. */
+const ROOM_CHANGE_MS = 8000;
 
 export interface Me {
   affiliation?: WorldAffiliation | null;
@@ -81,6 +86,8 @@ export interface RemotePlayer {
   ty: number;
   dir: 1 | -1;
   walking: boolean;
+  /** Recent positions, for drawing them moving smoothly. */
+  trail: MotionTrail;
   chat: { text: string; until: number } | null;
   heardAt: number;
 }
@@ -175,8 +182,9 @@ export function useWorld({
     };
     const openRoom = (lease: WorldLease) => {
       closeRoom();
-      map.clear();
-      bump();
+      // The room's channel changes every minute. Everyone moves across within a few seconds, so
+      // they stay on screen meanwhile; only people who don't turn up are taken away.
+      const settledAt = map.size ? Date.now() + ROOM_CHANGE_MS : 0;
       currentTopic = lease.topic!;
       let closed = false,
         syncQueued = false,
@@ -184,6 +192,7 @@ export function useWorld({
       let trackedPosition = { x: -1, y: -1 };
       let syncTimer: ReturnType<typeof setTimeout> | undefined;
       let deferredTrack: ReturnType<typeof setTimeout> | undefined;
+      let settleTimer: ReturnType<typeof setTimeout> | undefined;
       const checked = new Map<string, VerifiedIdentity | null | "pending">();
       const channel = sb.channel(currentTopic, {
         config: {
@@ -299,18 +308,20 @@ export function useWorld({
               ty: m.y,
               dir: m.d === -1 ? -1 : 1,
               walking: false,
+              trail: { points: [] },
               chat: null,
               heardAt: Date.now(),
             });
           else {
             Object.assign(p, identity);
-            if (Date.now() - p.heardAt > 4000) {
+            if (Date.now() - p.heardAt > 4000 && (p.tx !== m.x || p.ty !== m.y)) {
               p.tx = m.x;
               p.ty = m.y;
+              heardMove(p.trail, m.x, m.y, identity.heading ?? 0, performance.now());
             }
           }
         }
-        for (const id of map.keys()) if (!seen.has(id)) map.delete(id);
+        if (Date.now() >= settledAt) for (const id of map.keys()) if (!seen.has(id)) map.delete(id);
         for (const id of CREW_INVITES.keys()) if (!seen.has(id)) CREW_INVITES.delete(id);
         for (const id of JOB_CLIENTS.keys()) if (id.startsWith("p:") && !seen.has(id.slice(2))) JOB_CLIENTS.delete(id);
         for (const pass of checked.keys())
@@ -339,6 +350,7 @@ export function useWorld({
             ? payload.car
             : null;
         p.heading = Number.isFinite(payload.heading) ? payload.heading : 0;
+        heardMove(p.trail, p.tx, p.ty, p.heading ?? 0, performance.now());
         p.heardAt = Date.now();
       });
       // Someone else in the room is being taken away by ambulance: play it here too.
@@ -421,6 +433,7 @@ export function useWorld({
         window.clearInterval(heartbeat);
         clearTimeout(syncTimer);
         clearTimeout(deferredTrack);
+        clearTimeout(settleTimer);
         if (channelRef.current === channel) channelRef.current = null;
         void sb.removeChannel(channel);
         checked.clear();
@@ -439,6 +452,7 @@ export function useWorld({
         )
           void track();
       }, PRESENCE_INTERVAL_MS);
+      if (settledAt) settleTimer = setTimeout(scheduleSync, ROOM_CHANGE_MS + 50);
       void joinGameChannel(sb, channel, me.id, onStatus, cancelled);
     };
     const refresh = async () => {
@@ -568,6 +582,7 @@ export function useWorld({
         y: Math.round(y),
         d,
         w: 0,
+        l: PLAYER.level,
         car,
         heading,
       },

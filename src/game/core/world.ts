@@ -1642,6 +1642,13 @@ export function step(map: WorldMap, pos: { x: number; y: number }, dx: number, d
   if (!blocked(map, nx, ny)) return { x: nx, y: ny };
   if (!blocked(map, nx, pos.y)) return { x: nx, y: pos.y };
   if (!blocked(map, pos.x, ny)) return { x: pos.x, y: ny };
+  // Caught on a corner while walking nearly straight: slip round it instead of stopping dead.
+  const across = Math.abs(dx) > Math.abs(dy) * 2.5 ? "y" : Math.abs(dy) > Math.abs(dx) * 2.5 ? "x" : null;
+  if (across) for (const reach of [6, PLAYER_RADIUS + 3]) for (const side of [1, -1]) {
+    const clear = across === "y" ? !blocked(map, nx, pos.y + side * reach) : !blocked(map, pos.x + side * reach, ny);
+    const slid = across === "y" ? { x: pos.x, y: pos.y + side * dist * 0.8 } : { x: pos.x + side * dist * 0.8, y: pos.y };
+    if (clear && !blocked(map, slid.x, slid.y)) return slid;
+  }
   return pos;
 }
 

@@ -29,6 +29,7 @@ import { AvatarFigure } from "../avatar";
 import { npcLook } from "../char3d";
 import type { TechEvent } from "../event-ads";
 import { play, soundOn } from "../sound";
+import { hasFrontDoor } from "./door3d";
 import { RIDE, TRAIN_CALL } from "./train-state";
 
 import { doActivity } from "@/components/game/world/use-needs";
@@ -46,12 +47,18 @@ import { freeRoadLoop, motorwayCarArrival } from "@/game/core/uk-navigation";
 import { isUKScene, loopRoadPosition } from "@/game/core/uk-world";
 import { BUS_LENGTH, BUS_WIDTH, CAR_LENGTH, CAR_WIDTH } from "@/game/core/vehicles";
 import { GRAPHICS_KEY, detectGraphicsTier, readGraphicsSetting, type GraphicsSetting, type GraphicsTier } from "@/game/core/visual-quality";
-import { EMOTES, PHRASES, REGIONS, TILE, WALK_SPEED, blocked, chatText, elevationAt, levelMap, type Portal, type WorldMap, portalAt, roomAt, safeSpot, serverById, step } from "@/game/core/world";
-import { nearbyPlayers, VISIBLE_PLAYERS } from "@/game/core/world-network";
+import { EMOTES, PHRASES, PLAYER_RADIUS, REGIONS, TILE, WALK_SPEED, blocked, chatText, elevationAt, levelMap, type Portal, type WorldMap, portalAt, roomAt, safeSpot, serverById, step } from "@/game/core/world";
+import { nearbyPlayers, shownMove, VISIBLE_PLAYERS } from "@/game/core/world-network";
 import { retainNearbySnapshot } from "@/game/core/world-ui-snapshots";
 import { cn } from "@/lib/utils";
 
 
+
+/** Holding Shift: a run, for longer walks. */
+const RUN = 1.6;
+/** How long the last step through a door takes. */
+const STEP_IN_MS = 260;
+const NO_TRAIL = { points: [] };
 const SPRITE_H = 64;
 const SPRITE_W = 64;
 
@@ -451,7 +458,7 @@ export function WorldView({
       // Local video capture can lift the on-screen player cap (development only).
       const limit = process.env.NODE_ENV === "development" ? (window as unknown as { __crowd?: { limit?: number } }).__crowd?.limit : undefined;
       const list = limit ? [...players.current.values()].filter(rp => !hidden.has(rp.id)).sort((a, b) => Math.hypot(a.x - pos.current.x, a.y - pos.current.y) - Math.hypot(b.x - pos.current.x, b.y - pos.current.y)).slice(0, limit) : nearbyPlayers(players.current.values(), pos.current, hidden);
-      return list.map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, level: rp.level, avatar: rp.avatar, car: rp.car, pet: rp.pet ?? null, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: rp.chat && rp.chat.until > now ? rp.chat.text : null }));
+      return list.map((rp) => ({ id: rp.id, x: rp.x, y: rp.y, walking: rp.walking, level: rp.level, avatar: rp.avatar, car: rp.car, pet: rp.pet ?? null, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: rp.chat && rp.chat.until > now ? rp.chat.text : null }));
     },
     [players, hidden],
   );
@@ -503,6 +510,7 @@ export function WorldView({
   }, [enter]);
   const [showControls,setShowControls]=useState(false);
   const portalCooldown = useRef(performance.now()+1800);
+  const stepIn = useRef<{ portal: Portal; x: number; y: number; at: number } | null>(null);
   const portalCallback = useRef(onPortal);
   portalCallback.current = onPortal;
 
@@ -512,10 +520,10 @@ export function WorldView({
       if (e.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (pausedRef.current || e.target instanceof HTMLElement && e.target.closest("button, a, [role=dialog], [contenteditable=true]")) return;
       const k = e.key.toLowerCase();
-      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) || k === " " && carRef.current) {
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k) || k === " " && carRef.current) {
         e.preventDefault();
         keys.current.add(k);
-        target.current = null;
+        if (k !== "shift") target.current = null;
       } else if (k === "e" || k === "enter") {
         if(!e.repeat)enter();
       }
@@ -597,6 +605,7 @@ export function WorldView({
       const p = pos.current;
       const before = { x: p.x, y: p.y, heading: p.heading, speed: p.speed };
       let collision: DrivingCollision | undefined;
+      let stepped: { x: number; y: number } | null = null;
       const obstacles: VehicleObstacle[] = driving && (map.art === "london" || isUKScene(map.id)) ? [
         ...TRAFFIC_BOXES.filter((t): t is NonNullable<typeof t> => Boolean(t)),
         ...NPC_SPOTS.map((person, i) => ({ ...person, hw: 5, hh: 5, kind: "pedestrian" as const, id: `resident-${i}` })),
@@ -668,7 +677,15 @@ export function WorldView({
       };
       // The lift: you come out on the other floor, at its doors.
       if (LEVEL_JUMP.pending) { LEVEL_JUMP.pending = false; PLAYER.level = LEVEL_JUMP.level; p.x = LEVEL_JUMP.x; p.y = LEVEL_JUMP.y; }
-      let next = driven ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current));
+      // Through a building's door: the last step carries you onto the threshold, then the journey starts.
+      const entering = stepIn.current;
+      if (entering && !pausedRef.current) {
+        const k = Math.min(1, (now - entering.at) / STEP_IN_MS), r = entering.portal.rect;
+        dx = 0; dy = -1;
+        stepped = { x: entering.x + (r.x + r.w / 2 - entering.x) * k, y: entering.y + (r.y + PLAYER_RADIUS + 1 - entering.y) * k };
+        if (k >= 1) { stepIn.current = null; walkInput.current = { x: 0, y: 0 }; const { portal } = entering; window.setTimeout(() => portalCallback.current(portal), 0); }
+      } else if (entering) stepIn.current = null;
+      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") ? RUN : 1)));
       if(map.id.startsWith("lift-cabin") && LIFT_CABIN.doors<.85) next={x:Math.max(2.4*TILE,Math.min(6.6*TILE,next.x)),y:Math.max(1.4*TILE,Math.min(4.6*TILE,next.y))};
       // Shoved: slide back over about a third of a second, stopping at walls.
       if (!driven && (SHOVE.x || SHOVE.y)) {
@@ -834,9 +851,11 @@ export function WorldView({
       for (const rp of players.current.values()) {
         const ox = rp.x;
         const oy = rp.y;
-        rp.x += (rp.tx - rp.x) * ease;
-        rp.y += (rp.ty - rp.y) * ease;
-        const walking = Math.hypot(rp.x - ox, rp.y - oy) > 0.3;
+        const shown = shownMove(rp.trail ?? NO_TRAIL, now);
+        if (shown) { rp.x = shown.x; rp.y = shown.y; rp.heading = shown.heading; }
+        else { rp.x += (rp.tx - rp.x) * ease; rp.y += (rp.ty - rp.y) * ease; }
+        const walking = shown?.moving ?? Math.hypot(rp.x - ox, rp.y - oy) > 0.3;
+        rp.walking = walking;
         place(els.current.get(rp.id), rp.id, rp.x, rp.y, rp.x - ox, rp.y - oy, walking);
         const b = bubbles.current.get(rp.id);
         if (b) {
@@ -857,9 +876,9 @@ export function WorldView({
           portalCallback.current(boardingPortal);
         }
       }
-      if (portal?.to.kind === "map" && moved && !pausedRef.current && now > portalCooldown.current) {
+      if (portal?.to.kind === "map" && moved && !pausedRef.current && !stepIn.current && now > portalCooldown.current) {
         const enters = driving || map.kind !== "city" || dy < -.05;
-        if (enters) {portalCooldown.current=now+2500;portalCallback.current(portal);}
+        if (enters) {portalCooldown.current=now+2500;if(driving||!hasFrontDoor(map,portal))portalCallback.current(portal);else stepIn.current={portal,x:p.x,y:p.y,at:now};}
       }
       if (portal?.id !== nearRef.current?.id) {
         nearRef.current = portal;
