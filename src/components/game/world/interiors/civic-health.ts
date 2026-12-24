@@ -4,7 +4,7 @@ import { bin, computer, counter, plant, stool, wallClock, wallSign } from "./pro
 
 import type { WorldMap } from "@/game/core/world";
 
-const TEAL = "#1f7f7b", DEEP = "#1b5c60", MINT = "#dcefe8", WHITE = "#fbfaf6", STEEL = "#b8c0ca", INK = "#2b3340";
+const TEAL = "#1f7f7b", DEEP = "#1b5c60", WHITE = "#fbfaf6", STEEL = "#b8c0ca", INK = "#2b3340";
 const CURTAIN = ["#7fc4c0", "#f0b48f", "#8fb4de", "#c3a5d8"];
 const ECG: [number, number][] = [[0, 0], [0.09, 0], [0.12, 0.035], [0.15, 0], [0.18, -0.02], [0.21, 0.12], [0.24, -0.05], [0.27, 0], [0.33, 0.04], [0.37, 0], [0.46, 0]];
 const ecgAt = (x: number) => { for (let i = 1; i < ECG.length; i++) if (x <= ECG[i][0]) { const [a, b] = [ECG[i - 1], ECG[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); } return 0; };
@@ -34,7 +34,7 @@ function curtain(k: RoomKit, w: number, d: number, colour: string) {
   for (const x of [0.02, w - 0.02]) k.bar(STEEL, [x, 1.92, 0], [x, 1.92, d], 0.02);
   k.bar(STEEL, [0.02, 1.92, d], [w - 0.02, 1.92, d], 0.02);
   for (let i = 0; i < 9; i++) k.box(colour, i % 2 ? -0.03 : 0.03, 0.18, i * 0.2 + 0.08, i % 2 ? 0.03 : 0.09, 1.9, i * 0.2 + 0.28);
-  for (let i = 0; i < 4; i++) k.box(colour, 0.02 + i * 0.09, 0.18, d - (i % 2 ? 0.08 : 0.03), 0.11 + i * 0.09, 1.9, d + (i % 2 ? 0 : 0.05)), k.box(colour, w - 0.12 - i * 0.07, 0.18, d - (i % 2 ? 0.08 : 0.03), w - 0.05 - i * 0.07, 1.9, d + (i % 2 ? 0 : 0.05));
+  for (let i = 0; i < 4; i++) { k.box(colour, 0.02 + i * 0.09, 0.18, d - (i % 2 ? 0.08 : 0.03), 0.11 + i * 0.09, 1.9, d + (i % 2 ? 0 : 0.05)); k.box(colour, w - 0.12 - i * 0.07, 0.18, d - (i % 2 ? 0.08 : 0.03), w - 0.05 - i * 0.07, 1.9, d + (i % 2 ? 0 : 0.05)); }
 }
 /** The big doughnut scanner with its sliding table. */
 function scanner(k: RoomKit) {

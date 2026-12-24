@@ -1096,13 +1096,24 @@ export function hospitalMap(): WorldMap {
 export function courtMap(): WorldMap {
   const g = new Grid(22, 16, ".");
   g.border("#");
-  for (let x = 1; x < 21; x++) g.set(x, 0, "W");
+  for (const x of [5, 7, 14, 16]) g.set(x, 0, "W");
   g.fill(6, 2, 10, 1, "A");
-  g.fill(8, 7, 6, 1, "r");
+  // The well of the court (","): only the court's own people stand here.
+  g.fill(1, 3, 20, 7, ","); g.fill(1, 2, 5, 1, ","); g.fill(16, 2, 5, 1, ",");
+  g.fill(8, 1, 7, 1, "X"); // the judge's raised platform
+  // The dock: a rail in front and at the sides, open behind.
+  g.fill(8, 7, 6, 1, "r"); g.fill(7, 7, 1, 2, "k"); g.fill(14, 7, 1, 2, "k");
+  // Jury benches behind their rail, the clerk and barristers' desks, the witness box, exhibits.
+  g.fill(2, 3, 2, 3, "s"); g.fill(4, 3, 1, 3, "k");
+  g.fill(9, 4, 4, 1, "t"); g.fill(5, 4, 3, 1, "t"); g.fill(14, 4, 3, 1, "t");
+  g.fill(17, 2, 2, 1, "k"); g.set(17, 3, "k"); g.fill(17, 4, 2, 1, "k");
+  g.fill(16, 8, 2, 1, "o");
+  g.fill(2, 1, 3, 1, "b"); g.fill(17, 1, 3, 1, "b");
   for (const y of [10, 12]) {
     g.fill(2, y, 7, 1, "s");
     g.fill(13, y, 7, 1, "s");
   }
+  g.set(1, 14, "p"); g.set(20, 14, "p"); g.set(8, 14, "o"); g.set(13, 14, "o"); // leaflets and the coat stand
   g.set(1, 1, "p");
   g.set(20, 1, "p");
   return finish(
@@ -1207,19 +1218,19 @@ export const POLICE_CELLS = [{ x: 14, y: 1 }, { x: 18, y: 1 }, { x: 22, y: 1 }];
 export function policeStationMap(): WorldMap {
   const g = new Grid(27, 18, ".");
   g.border("#");
-  for (let x = 1; x < 26; x++) g.set(x, 0, "W");
-  // Holding cells along the back wall: solid side walls, a barred front with no gap.
+  g.set(1, 0, "W"); g.set(8, 0, "W");
+  // Holding cells along the back wall: low side walls, a barred front with no gap (tile X: the room design draws both).
   for (const c of POLICE_CELLS) {
-    g.fill(c.x + 3, 1, 1, 4, "#");
-    g.fill(c.x, 5, 3, 1, "G");
-    g.set(c.x, 2, "s");
+    g.fill(c.x + 3, 1, 1, 5, c.x === 22 ? "#" : "X");
+    g.fill(c.x, 5, 3, 1, "X");
+    g.fill(c.x, 1, 1, 2, "s"); g.set(c.x + 2, 1, "k");
   }
-  g.fill(13, 1, 1, 5, "#");
+  g.fill(13, 1, 1, 5, "X");
   // Custody desk facing the cells.
   g.fill(15, 8, 6, 1, "k");
   // Interview room, top left, with its own doorway.
-  g.fill(1, 6, 9, 1, "#");
-  g.fill(9, 1, 1, 6, "#");
+  g.fill(1, 6, 9, 1, "X");
+  g.fill(9, 1, 1, 6, "X");
   g.set(9, 4, ".");
   g.fill(3, 3, 3, 1, "t");
   g.set(2, 3, "c");
@@ -1228,7 +1239,11 @@ export function policeStationMap(): WorldMap {
   for (const x of [3, 8]) { g.fill(x, 9, 3, 1, "d"); g.set(x + 1, 10, "c"); }
   g.fill(4, 13, 6, 1, "r");
   g.fill(16, 13, 5, 1, "s");
-  g.set(1, 7, "p");
+  // Evidence table under the case board, lockers, kit rack, briefing corner, notices, lamps by the door.
+  g.fill(10, 1, 3, 1, "t"); g.fill(2, 7, 5, 1, "v"); g.fill(12, 8, 2, 1, "F");
+  g.fill(22, 9, 3, 1, "b"); g.fill(22, 11, 3, 1, "s"); g.fill(22, 13, 3, 1, "b");
+  g.set(10, 16, "o"); g.set(16, 16, "o"); g.fill(1, 15, 3, 1, "A");
+  g.set(1, 7, "p"); g.set(6, 12, "c");
   g.set(25, 7, "p");
   return finish(
     {
@@ -1291,8 +1306,8 @@ export function prisonMap(): WorldMap {
   // Five cells along the top, each with bars, a bed and a desk. Yours is the first.
   for (let c = 0; c < 5; c++) {
     const x = 1 + c * 5;
-    g.fill(x + 4, 1, 1, 6, "#"); g.fill(x, 7, 5, 1, "G");
-    g.set(x + 2, 7, "."); g.set(x + 1, 2, "b"); g.set(x + 3, 5, "d");
+    g.fill(x + 4, 1, 1, 7, "X"); g.fill(x, 7, 5, 1, "X");
+    g.set(x + 2, 7, "."); g.fill(x, 1, 1, 2, "b"); g.set(x + 3, 1, "k"); g.set(x + 3, 5, "d");
   }
   // Walls between the areas, with doorways.
   g.fill(1, 10, 25, 1, "#"); g.fill(5, 10, 2, 1, "."); g.fill(18, 10, 2, 1, ".");
@@ -1300,27 +1315,33 @@ export function prisonMap(): WorldMap {
   g.fill(1, 17, 25, 1, "#"); g.fill(4, 17, 2, 1, "."); g.fill(12, 17, 2, 1, "."); g.fill(20, 17, 2, 1, ".");
   g.fill(9, 18, 1, 5, "#"); g.fill(16, 18, 1, 5, "#");
   g.fill(1, 23, 25, 1, "#"); g.fill(12, 23, 2, 1, "."); // the metal detector doorway to the yard
+  // Inner walls and bars are tile X: the room design draws them low, so you can see into every area.
   // Canteen: serving counter and tables.
   g.fill(8, 11, 4, 1, "k"); g.fill(2, 13, 4, 1, "t"); g.fill(7, 13, 4, 1, "t"); g.fill(2, 15, 4, 1, "t"); g.fill(7, 15, 4, 1, "t");
   // Library: shelves, reading desks and the job board.
   g.fill(14, 11, 4, 1, "v"); g.fill(21, 11, 4, 1, "v"); g.fill(15, 14, 3, 1, "d"); g.fill(20, 14, 3, 1, "d"); g.set(24, 15, "p");
   // Gym benches, laundry machines and counters.
-  g.fill(2, 19, 2, 1, "s"); g.fill(5, 19, 2, 1, "s"); g.fill(2, 21, 2, 1, "s");
-  g.fill(24, 18, 1, 3, "F"); g.fill(17, 18, 2, 1, "F"); g.fill(19, 21, 4, 1, "k");
+  g.fill(2, 19, 2, 1, "s"); g.fill(5, 19, 2, 1, "s"); g.fill(2, 21, 2, 1, "s"); g.set(7, 21, "o"); g.fill(5, 22, 4, 1, "v");
+  g.fill(10, 18, 1, 4, "F"); g.fill(15, 18, 1, 4, "F"); // shower stalls
+  g.fill(24, 18, 1, 3, "F"); g.fill(17, 18, 3, 1, "F"); g.set(24, 22, "o"); g.fill(19, 21, 4, 1, "k");
   // The yard: a few benches; the perimeter fence runs along the bottom wall.
-  g.fill(3, 27, 3, 1, "s"); g.fill(20, 27, 3, 1, "s"); g.set(10, 29, "p"); g.set(16, 29, "p");
+  g.fill(3, 27, 3, 1, "s"); g.fill(20, 27, 3, 1, "s"); g.set(8, 24, "o"); g.set(13, 30, "t"); g.fill(16, 29, 3, 1, "o"); g.fill(23, 29, 2, 2, "A");
   // Restricted side: the staff door off the landing leads to a corridor.
   g.fill(26, 1, 1, 32, "#"); g.set(26, 8, "."); g.set(26, 9, ".");
   g.fill(27, 7, 10, 1, "#"); g.fill(31, 7, 2, 1, "."); // guard office (top left of the staff side)
   g.fill(37, 1, 1, 8, "#"); g.fill(38, 7, 9, 1, "#"); g.fill(41, 7, 2, 1, "."); // infirmary
-  g.fill(28, 3, 4, 1, "d"); g.set(34, 3, "v"); g.set(29, 5, "c");
-  g.fill(40, 2, 2, 1, "b"); g.fill(43, 2, 2, 1, "b"); g.set(45, 5, "p");
+  g.fill(28, 3, 4, 1, "d"); g.set(34, 3, "v"); g.set(29, 5, "c"); g.fill(33, 1, 3, 1, "v");
+  g.fill(40, 2, 2, 1, "b"); g.fill(43, 2, 2, 1, "b"); g.set(45, 5, "p"); g.set(38, 1, "v"); g.set(46, 1, "v");
   g.fill(27, 12, 10, 1, "#"); g.fill(31, 12, 2, 1, "."); // solitary block
-  for (const x of [29, 33]) { g.fill(x, 13, 1, 4, "#"); }
+  for (const x of [29, 33, 36]) g.fill(x, 13, 1, 4, "#");
+  for (const x of [27, 30, 34]) g.fill(x, 13, 1, 2, "b"); g.fill(27, 17, 10, 1, "#"); // bunks, and the barred side facing the gatehouse
   g.fill(38, 12, 9, 1, "#"); g.fill(41, 12, 2, 1, "."); // workshop
-  g.fill(39, 14, 3, 1, "d"); g.fill(43, 14, 3, 1, "k");
+  g.fill(39, 14, 3, 1, "d"); g.fill(43, 14, 3, 1, "k"); g.fill(41, 17, 5, 1, "o");
   g.fill(27, 18, 20, 1, "#"); g.fill(37, 18, 2, 1, "."); // gatehouse
   g.fill(40, 30, 1, 3, "#");
+  g.fill(28, 22, 3, 5, "A"); g.fill(41, 21, 4, 1, "r"); g.fill(36, 25, 3, 1, "k"); g.fill(42, 25, 4, 1, "s"); g.fill(41, 19, 5, 1, "v"); g.fill(28, 31, 3, 1, "o");
+  g.fill(42, 1, 1, 2, "o"); g.set(36, 5, "o"); g.set(1, 11, "o"); g.set(13, 11, "o"); // screen, bins and the library globe
+  for (let y = 1; y < 33; y++) for (let x = 1; x < 47; x++) if (g.get(x, y) === "#") g.set(x, y, "X");
   const P = (id: string, x: number, y: number, w: number, h: number, label: string, action: Extract<PortalTarget, { kind: "prison" }>["action"], extra: Record<string, string> = {}): Portal =>
     ({ id, rect: px(x, y, w, h), label, to: { kind: "prison", action, ...extra } as Extract<PortalTarget, { kind: "prison" }> });
   const portals: Portal[] = [
