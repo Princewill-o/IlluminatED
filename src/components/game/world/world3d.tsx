@@ -2703,6 +2703,8 @@ export function World3D({
     // Keep high-DPI Windows screens from multiplying the GPU workload by four.
     const budget = populationBudget(graphics, indoors);
     const visual = visualProfile(window.devicePixelRatio||1,mobile,graphics);
+    // Filming only: a recorder can trade one effect for speed without changing the tiers players get.
+    if (process.env.NODE_ENV === "development") try { Object.assign(visual, JSON.parse(localStorage.getItem("film-profile") ?? "{}")); } catch { /* Optional. */ }
     setShadowTaps(visual.shadowTaps);
     const culling=!indoors&&!ukScene?sceneryCulling():null;
     const cullingRoots:THREE.Object3D[]=[];
@@ -3300,7 +3302,7 @@ export function World3D({
       extra.root.position.set(x, 0, z); extra.root.rotation.y = turn; scene.add(extra.root);
       const wait = setInterval(() => { if (extra.char) { clearInterval(wait); if (!startEmote(extra, clip)) extra.char.play(clip); } }, 50);
       return extra;
-    }, bodies, emergency: async (kind: "police" | "ambulance") => { const rig = await createEmergencyVehicle(kind, load, bendAll); scene.add(rig.root); return rig; },
+    }, mouth: async (look: Partial<Avatar>, mouth: string) => { const c = await buildCharacter({ ...(JSON.parse(avatarRef.current) as Avatar), ...look, mouth } as Avatar, 1.22, null, { scene: "world" }); return (c.object.getObjectByName("person") as THREE.SkinnedMesh).geometry; }, bodies, emergency: async (kind: "police" | "ambulance") => { const rig = await createEmergencyVehicle(kind, load, bendAll); scene.add(rig.root); return rig; },
       car: async (kind: string) => { const group = new THREE.Group(); await placeRealisticCar(group, kind, load, bendAll); scene.add(group); return group; } });
     redress.current = (a) => { void me.wear(a).then((worn) => { if (worn && !reduce) { const { x, y, z } = me.root.position; emoteFx.play("sparkle", x, y, z, 1.1); emoteFx.play("sparkle", x, y, z, 0.5); emoteFx.play("ring", x, y, z, 0.05); } }).catch(() => {}); };
     // Keep your character recognisable in crowds and behind tall buildings.
@@ -4238,7 +4240,9 @@ export function World3D({
     motionPreference.addEventListener("change",motionChanged);
     const renderDue = displayFrames;
     let shadowSweep = 0;
-    const adaptResolution = adaptivePixelRatio(visual.pixelRatio);
+    // Films step the clock by hand, which looks like a slow device: keep the picture at full quality.
+    const filming = process.env.NODE_ENV === "development" && localStorage.getItem("film-quality") === "1";
+    const adaptResolution = filming ? () => visual.pixelRatio : adaptivePixelRatio(visual.pixelRatio);
     // Auto graphics: if frames stay slow even at the lowest resolution, ask the
     // host to step down one tier (once per scene).
     let slowWarmAt = 0, slowWindowAt = 0, slowFrames = 0, slowWindows = 0, slowReported = false;
@@ -4255,7 +4259,7 @@ export function World3D({
       // Under 40 fps for two windows in a row (about four seconds): lighter effects help far more
       // than a blurrier picture, so step down a tier rather than waiting for the lowest resolution.
       slowWindows = fps < 40 ? slowWindows + 1 : 0;
-      if (slowWindows >= 2) { slowReported = true; const next = lowerTier(graphics); if (next) slowCallback.current(next); }
+      if (slowWindows >= 2 && !filming) { slowReported = true; const next = lowerTier(graphics); if (next) slowCallback.current(next); }
     };
     const frame = (now: number) => {
       if (document.hidden) {

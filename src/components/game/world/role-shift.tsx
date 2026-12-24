@@ -40,7 +40,7 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
   const workplace = `role-${role.id}`;
   const [level, setLevel] = useState(startLevel);
   const [job, setJob] = useState(0);
-  const [seed] = useState(() => Math.floor(Math.random() * 1e6));
+  const [seed] = useState(() => (process.env.NODE_ENV === "development" && (window as unknown as { __shiftSeed?: number }).__shiftSeed) || Math.floor(Math.random() * 1e6));
   const rng = useMemo(() => createRng(seed + job * 7919), [seed, job]);
   const order = useMemo(() => def.order(rng, tierIndex(level)), [def, rng, level]);
   const clientSeed = useMemo(() => (seed + job * 31) % 997, [seed, job]);
