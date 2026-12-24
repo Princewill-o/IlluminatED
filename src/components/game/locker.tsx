@@ -34,6 +34,7 @@ import {
   look,
   unlockLabel,
 } from "@/game/core/cosmetics";
+import { EMOTE_LIST, emoteClip } from "@/game/core/emotes";
 import { characterPreset, kitThumb } from "@/game/core/people-looks";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +65,9 @@ export function Locker({
   canSave,
   userId,
   localPreview = false,
+  inGame = false,
+  onSaved,
+  onClout,
 }: {
   initialAvatar: Avatar;
   initialOwned: string[];
@@ -71,6 +75,10 @@ export function Locker({
   canSave: boolean;
   userId?: string;
   localPreview?: boolean;
+  /** Open as a window over the game rather than as its own page. */
+  inGame?: boolean;
+  onSaved?: (avatar: Avatar) => void;
+  onClout?: (clout: number) => void;
 }) {
   const [avatar, setAvatar] = useState(() => look(initialAvatar));
   const [saved, setSaved] = useState(() => look(initialAvatar));
@@ -141,6 +149,7 @@ export function Locker({
       if (!r.ok) return setMessage({ tone: "bad", text: r.error });
       setOwned((o) => new Set(o).add(item.id));
       setClout(r.clout);
+      onClout?.(r.clout);
       wear(item);
       notifyPlayerChanged();
       play("promote", soundOn());
@@ -155,7 +164,8 @@ export function Locker({
           localStorage.setItem(PREVIEW_AVATAR_KEY, JSON.stringify(preview));
           window.dispatchEvent(new CustomEvent(PREVIEW_AVATAR_EVENT, { detail: preview }));
           setAvatar(preview); setSaved(preview);
-          setMessage({ tone: "ok", text: "Saved. Open the local game to play with this look." });
+          onSaved?.(preview);
+          setMessage({ tone: "ok", text: inGame ? "Saved. You're wearing it now." : "Saved. Open the local game to play with this look." });
         } catch { setMessage({ tone: "bad", text: "Your browser could not save this look. Turn on local storage and try again." }); }
         return;
       }
@@ -163,7 +173,8 @@ export function Locker({
       if (!r.ok) return setMessage({ tone: "bad", text: r.error });
       setSaved(avatar);
       notifyPlayerChanged();
-      setMessage({ tone: "ok", text: "Saved. You'll look like this everywhere in IllumWorld." });
+      onSaved?.(avatar);
+      setMessage({ tone: "ok", text: inGame ? "Saved. You're wearing it now, and everyone nearby can see it." : "Saved. You'll look like this everywhere in IllumWorld." });
     });
 
   const items = useMemo(() => {
@@ -203,7 +214,7 @@ export function Locker({
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(380px,440px)_1fr] lg:gap-7">
-      <section aria-label="Your character" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+      <section aria-label="Your character" className={cn("min-w-0 lg:sticky lg:self-start", inGame ? "lg:top-0" : "lg:top-6")}>
         <div className="inv-panel p-3 sm:p-4">
           <div className="flex items-stretch gap-2 sm:gap-3">
             {equipment("left")}
@@ -219,11 +230,12 @@ export function Locker({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageButton label="Turn round" onClick={() => setFacing((f) => ({ S: "W", W: "N", N: "E", E: "S" } as const)[f])}><RotateCw className="size-4" aria-hidden /></StageButton>
             <StageButton label="Walk" on={clip === "walk"} onClick={() => setClip((c) => (c === "walk" ? "idle" : "walk"))}><Footprints className="size-4" aria-hidden /></StageButton>
-            <StageButton label="Wave" on={clip === "wave"} onClick={() => { setFacing("S"); setClip((c) => (c === "wave" ? "idle" : "wave")); }}><Hand className="size-4" aria-hidden /></StageButton>
+            <StageButton label="Wave" on={clip === "emote:wave"} onClick={() => { setFacing("S"); setClip((c) => (c === "emote:wave" ? "idle" : "emote:wave")); }}><Hand className="size-4" aria-hidden /></StageButton>
             <label className="min-w-0 flex-1">
               <span className="sr-only">Try a move</span>
               <select value={clip} onChange={(e) => setClip(e.target.value as CharacterAnimation)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-bold">
-                {(["idle", "walk", "run", "jump", "wave", "cheer", "dance", "look", "climb"] as const).map((move) => <option key={move} value={move}>{move === "idle" ? "Standing" : move[0].toUpperCase() + move.slice(1)}</option>)}
+                {(["idle", "walk", "run", "jump", "climb"] as const).map((move) => <option key={move} value={move}>{move === "idle" ? "Standing" : move[0].toUpperCase() + move.slice(1)}</option>)}
+                <optgroup label="Emotes">{EMOTE_LIST.map((e) => <option key={e.id} value={emoteClip(e.id)}>{e.label}</option>)}</optgroup>
               </select>
             </label>
             <StageButton label="Surprise me" onClick={randomise}><Dices className="size-4" aria-hidden /></StageButton>
@@ -239,7 +251,7 @@ export function Locker({
         </div>
         {trying.length > 0 && <p className="mt-3 text-sm font-bold text-ink-sun">You&apos;re trying on {trying.map((i) => i.name).join(", ")}. Get {trying.length > 1 ? "them" : "it"} first, or undo.</p>}
         {message && <p role="status" className={cn("mt-3 text-sm font-bold", message.tone === "ok" ? "text-ink-mint" : "text-ink-coral")}>{message.text}</p>}
-        {localPreview ? <Link href="/games/city-showcase?map=city" className="mt-3 inline-block text-sm font-bold underline underline-offset-4">Play with this character</Link> : !canSave && <p className="mt-3 text-sm text-ink-sun">Saving isn&apos;t switched on yet. You can still try things on.</p>}
+        {localPreview && inGame ? null : localPreview ? <Link href="/games/city-showcase?map=city" className="mt-3 inline-block text-sm font-bold underline underline-offset-4">Play with this character</Link> : !canSave && <p className="mt-3 text-sm text-ink-sun">Saving isn&apos;t switched on yet. You can still try things on.</p>}
       </section>
 
       <section aria-label="Inventory" className="min-w-0">

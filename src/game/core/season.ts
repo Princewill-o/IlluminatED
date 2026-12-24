@@ -25,16 +25,16 @@ const hero = (id: string, label: string): Reward => ({ kind: "item", id, label }
 /** [free, premium] for each tier, 1..30. */
 export const TRACK: [Reward, Reward][] = [
   [{ kind: "title", label: "Recruit" }, hero("top-hero-photon", "Photon suit")],
-  [{ kind: "emote", label: "Wave hello" }, { kind: "frame", label: "Gold frame", colour: "#ffd23f" }],
+  [{ kind: "emote", label: "Robot" }, { kind: "frame", label: "Gold frame", colour: "#ffd23f" }],
   [{ kind: "boost", label: "30-min double XP", minutes: 30 }, hero("top-hero-byte", "Byte suit")],
   [{ kind: "frame", label: "Sky frame", colour: "#7cc4ff" }, { kind: "emote", label: "Power pose" }],
   [hero("top-hero-helix", "Helix suit"), { kind: "title", label: "Sidekick" }],
-  [{ kind: "emote", label: "Celebrate" }, { kind: "boost", label: "1-hour double XP", minutes: 60 }],
+  [{ kind: "emote", label: "Fireworks" }, { kind: "boost", label: "1-hour double XP", minutes: 60 }],
   [{ kind: "title", label: "Quiz Cadet" }, hero("top-hero-catalyst", "Catalyst suit")],
   [{ kind: "boost", label: "30-min double XP", minutes: 30 }, { kind: "frame", label: "Lightning frame", colour: "#55f0d0" }],
   [{ kind: "frame", label: "Leaf frame", colour: "#2e9d55" }, { kind: "emote", label: "Hero landing" }],
   [hero("top-hero-quill", "Quill suit"), { kind: "title", label: "Fog Fighter" }],
-  [{ kind: "emote", label: "Thumbs up" }, { kind: "boost", label: "1-hour double XP", minutes: 60 }],
+  [{ kind: "emote", label: "Cartwheel" }, { kind: "boost", label: "1-hour double XP", minutes: 60 }],
   [{ kind: "title", label: "Streak Keeper" }, { kind: "frame", label: "Ember frame", colour: "#f07d1a" }],
   [{ kind: "boost", label: "30-min double XP", minutes: 30 }, { kind: "title", label: "Night Watch" }],
   [{ kind: "frame", label: "Violet frame", colour: "#6a4bd6" }, { kind: "emote", label: "Victory spin" }],
@@ -43,7 +43,7 @@ export const TRACK: [Reward, Reward][] = [
   [{ kind: "boost", label: "1-hour double XP", minutes: 60 }, { kind: "title", label: "Shield Bearer" }],
   [{ kind: "frame", label: "Ruby frame", colour: "#c4433a" }, { kind: "boost", label: "2-hour double XP", minutes: 120 }],
   [{ kind: "title", label: "Problem Solver" }, { kind: "emote", label: "Mic drop" }],
-  [{ kind: "emote", label: "Dance" }, { kind: "title", label: "Lumen Captain" }],
+  [{ kind: "emote", label: "Disco" }, { kind: "title", label: "Lumen Captain" }],
   [{ kind: "boost", label: "1-hour double XP", minutes: 60 }, { kind: "frame", label: "Prism frame", colour: "#ff6fa9" }],
   [{ kind: "title", label: "Scholar" }, { kind: "emote", label: "Air guitar" }],
   [{ kind: "frame", label: "Silver frame", colour: "#c9cbd6" }, { kind: "title", label: "Mastermind" }],
@@ -107,6 +107,9 @@ export function claim(s: PassState, tier: number, track: "free" | "premium", pre
   if (reward.kind === "boost") next.boostUntil = Math.max(now, s.boostUntil) + reward.minutes * 60_000;
   return next;
 }
+
+/** Labels of the emotes claimed so far (worked out from the tiers, so older claims count too). */
+export const claimedEmotes = (s: Pick<PassState, "free" | "premium">) => [...s.free.map((t) => TRACK[t - 1]?.[0]), ...s.premium.map((t) => TRACK[t - 1]?.[1])].flatMap((r) => (r?.kind === "emote" ? [r.label] : []));
 
 /** Storage is per account so siblings sharing a laptop keep their own pass. */
 export const passKey = (userId: string) => `illuminated:pass:${SEASON.id}:${userId}`;

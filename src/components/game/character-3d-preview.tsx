@@ -11,7 +11,7 @@ import { buildCharacter, type Character3D } from "./char3d";
 import { blockyThumbnail } from "@/game/core/adventurers";
 import type { Avatar } from "@/game/core/cosmetics";
 
-export type CharacterAnimation = "idle" | "walk" | "run" | "jump" | "wave" | "cheer" | "dance" | "look" | "climb";
+export type CharacterAnimation = "idle" | "walk" | "run" | "jump" | "wave" | "cheer" | "dance" | "look" | "climb" | `emote:${string}`;
 
 /**
  * The Locker stage: your exact 3D character (same model as in the world),

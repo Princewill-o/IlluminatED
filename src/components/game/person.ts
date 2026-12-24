@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import { held3d, pet3d } from "./accessories3d";
 import { activityPose, preparePoseAxes } from "./activity-pose";
+import { emoteAnimation } from "./emote-clips";
 import { assemble, buildSkeleton, PEOPLE_KIT, pieceOf, parsePeopleKit, type PeopleKit, type Rigid } from "./people-kit";
 
 import { BRANDS } from "@/game/core/chibi-looks";
@@ -143,11 +144,12 @@ export async function buildPerson(
     activityPose(object, currentName, activityTime, reduced);
     posed = true;
   };
+  const onceOnly = new Set<string>();
   const start = (name: string, fade = 0.2) => {
     const clip = clips.get(name) ?? clips.get("idle")!;
     const action = mixer.clipAction(clip);
     if (action === current) return;
-    const once = ONCE.has(name);
+    const once = ONCE.has(name) || onceOnly.has(name);
     action.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
     action.play();
@@ -156,8 +158,10 @@ export async function buildPerson(
   };
   const play = (name: string) => {
     currentName = name;
+    const emote = name.startsWith("emote:") ? emoteAnimation(kit, look.build, name) : null;
+    if (emote && !emote.loop) onceOnly.add(name);
     const wanted = ALIASES[name] ?? name.toLowerCase(), clip = clips.has(wanted) ? wanted : "idle";
-    base = ONCE.has(clip) ? "idle" : clip;
+    base = ONCE.has(clip) || onceOnly.has(clip) ? "idle" : clip;
     idleFor = 0;
     start(clip, 0.18);
   };

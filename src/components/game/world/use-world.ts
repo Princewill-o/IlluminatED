@@ -11,6 +11,7 @@ import type { WorldAffiliation } from "@/game/core/affiliation";
 import { uniformFor } from "@/game/core/careers";
 import { validCar } from "@/game/core/cars";
 import type { Avatar } from "@/game/core/cosmetics";
+import { EMOTE_GAP_MS, emoteById } from "@/game/core/emotes";
 import { canArrestPlayer, MAX_STARS } from "@/game/core/law";
 import { parsePetTag } from "@/game/core/pets";
 import { CHAT_INTERVAL, roomChatText, type RoomMessage } from "@/game/core/room-chat";
@@ -89,6 +90,8 @@ export interface RemotePlayer {
   /** Recent positions, for drawing them moving smoothly. */
   trail: MotionTrail;
   chat: { text: string; until: number } | null;
+  /** The last emote, jump or flip heard from them. */
+  emote?: { id: string; at: number } | null;
   heardAt: number;
 }
 
@@ -140,6 +143,9 @@ export function useWorld({
     car: null as string | null,
     heading: 0,
   });
+  /** What you're wearing now: a change goes out with the next heartbeat. */
+  const avatarNow = useRef(me.avatar);
+  avatarNow.current = me.avatar;
   const lastSent = useRef(0);
   const bump = useCallback(() => setRoster((n) => n + 1), []);
 
@@ -206,7 +212,7 @@ export function useWorld({
       const meta = (): Meta => ({
         p: me.pass,
         u: me.username,
-        a: me.avatar,
+        a: avatarNow.current,
         x: Math.round(pos.current.x),
         y: Math.round(pos.current.y),
         d: pos.current.d,
@@ -397,8 +403,15 @@ export function useWorld({
           bump();
         }
       });
+      channel.on("broadcast", { event: "e" }, ({ payload }) => {
+        if (cancelled() || !payload || typeof payload.i !== "string" || typeof payload.e !== "string") return;
+        const p = map.get(payload.i), now = Date.now();
+        if (!p || !(payload.e === "jump" || emoteById(payload.e)) || now - (p.emote?.at ?? 0) < 120) return;
+        p.emote = { id: payload.e, at: now };
+      });
       let trackedCrew: string | null = null;
       let trackedClient: string | null = null;
+      let trackedLook = avatarNow.current;
       const track = async () => {
         if (cancelled()) return;
         const wait = PRESENCE_INTERVAL_MS - (Date.now() - lastTrack);
@@ -418,6 +431,7 @@ export function useWorld({
         trackedPosition = { x: pos.current.x, y: pos.current.y };
         trackedCrew = CREW.id;
         trackedClient = clientTag();
+        trackedLook = avatarNow.current;
         setPing(Math.round(performance.now() - t0));
         setStatus(navigator.onLine ? "live" : "offline");
       };
@@ -448,7 +462,7 @@ export function useWorld({
           (Math.hypot(
             pos.current.x - trackedPosition.x,
             pos.current.y - trackedPosition.y,
-          ) > 8 || trackedCrew !== CREW.id || trackedClient !== clientTag())
+          ) > 8 || trackedCrew !== CREW.id || trackedClient !== clientTag() || trackedLook !== avatarNow.current)
         )
           void track();
       }, PRESENCE_INTERVAL_MS);
@@ -524,7 +538,7 @@ export function useWorld({
       map.clear();
       void releaseWorld(sb, clientId);
     };
-    // me.avatar/username are fixed for a session; re-joining on every render would be wrong.
+    // The username is fixed for a session and outfits are sent on their own; never re-join for them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapId, serverId, me.id, bump]);
 
@@ -603,6 +617,15 @@ export function useWorld({
     [me.id],
   );
 
+  const lastEmote = useRef(0);
+  /** Shows the room what you're doing. */
+  const showEmote = useCallback((id: string) => {
+    const ch = channelRef.current, now = Date.now(), quick = id === "jump" || id === "flip";
+    if (!ch || ch.state !== "joined" || (!quick && now - lastEmote.current < EMOTE_GAP_MS)) return;
+    if (!quick) lastEmote.current = now;
+    void ch.send({ type: "broadcast", event: "e", payload: { i: me.id, e: id } });
+  }, [me.id]);
+
   const sendChat = useCallback(async (value: string) => {
     const text=roomChatText(value), channel=channelRef.current;
     if(!text || !channel || channel.state!=="joined") return "Chat is disconnected. Reconnect before sending.";
@@ -648,6 +671,7 @@ export function useWorld({
     reportArrest,
     messages,
     sendChat,
+    showEmote,
     status,
     ping,
     players,

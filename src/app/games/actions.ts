@@ -176,6 +176,16 @@ export async function saveAvatar(
   return { ok: true };
 }
 
+/** What the in-game wardrobe needs: your look, everything you own and your Clout. */
+export async function loadWardrobe() {
+  const { getAccount } = await import("@/lib/account/server");
+  const account = await getAccount();
+  if (!account) return { ok: false as const, error: "Sign in to change your outfit." };
+  const { loadPlayer } = await import("@/lib/game/server");
+  const player = await loadPlayer(account.id);
+  return { ok: true as const, avatar: player.avatar, owned: player.owned, clout: player.clout, ready: player.ready };
+}
+
 export async function createChallenge(
   runId: number,
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {

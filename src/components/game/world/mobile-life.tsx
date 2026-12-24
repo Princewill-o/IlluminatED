@@ -133,6 +133,7 @@ export function MobileLife({
   onHome,
   onAwards,
   onArcade,
+  onWardrobe,
   onGarage,
   onRecord,
   onLeave,
@@ -159,6 +160,7 @@ export function MobileLife({
   onHome: () => void;
   onAwards: () => void;
   onArcade: () => void;
+  onWardrobe: () => void;
   onGarage: () => void;
   onRecord: (text: string) => void;
   onLeave: () => void;
@@ -635,7 +637,7 @@ export function MobileLife({
                   title="Character & outfits"
                   detail="Make your character your own"
                   icon={<Settings2 size={iconSize} />}
-                  href="/games/locker"
+                  onClick={onWardrobe}
                 />
                 <Row
                   title="What If?"

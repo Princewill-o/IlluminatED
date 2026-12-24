@@ -88,6 +88,7 @@ import type { NearbyPerson } from "@/game/core/city-social";
 import type { StreetAssessment } from "@/game/core/civilian-conflict";
 import { roleWorkplaceMap } from "@/game/core/client-jobs";
 import { COMPANIES } from "@/game/core/companies";
+import type { Avatar } from "@/game/core/cosmetics";
 import {courtFineTotal,recordCourtFine} from "@/game/core/court-wallet";
 import { nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
 import { gameDateAt } from "@/game/core/game-clock";
@@ -156,6 +157,7 @@ import { cn } from "@/lib/utils";
 const CreatorStudio = dynamic(()=>import("./creator-studio").then(module=>module.CreatorStudio),{ssr:false});
 const GamesHub = dynamic(() => import("../hub/games-hub").then((module) => module.GamesHub), { ssr: false, loading: () => null });
 const StudyRoom = dynamic(() => import("../study/study-room").then((module) => module.StudyRoom), { ssr: false, loading: () => null });
+const Wardrobe = dynamic(() => import("./wardrobe").then((module) => module.Wardrobe), { ssr: false, loading: () => null });
 const GamePhone = dynamic(() => import("./game-phone").then((module) => module.GamePhone), { ssr: false, loading: () => null });
 const LearningAwards = dynamic(() => import("./learning-awards").then((module) => module.LearningAwards), { ssr: false, loading: () => null });
 const UniversityGuide = dynamic(() => import("./university-guide").then((module) => module.UniversityGuide), { ssr: false, loading: () => null });
@@ -222,7 +224,7 @@ export interface OfficeStaff {
 }
 
 export function WorldApp({
-  me,
+  me: account,
   offices,
   staff,
   initialMap,
@@ -276,6 +278,12 @@ export function WorldApp({
   clout: number;
   quests: Quest[];
 }) {
+  // Changed clothes show at once; the page's own copy catches up a moment later.
+  const [worn, setWorn] = useState<Avatar | null>(null);
+  useEffect(() => setWorn(null), [account.avatar]);
+  const me = useMemo(() => (worn ? { ...account, avatar: worn } : account), [account, worn]);
+  const [wardrobe, setWardrobe] = useState(false);
+  const wardrobeNow = useRef(() => {});
   const phoneLayout = usePhoneLayout();
   const [mobileExplore, setMobileExplore] = useState(false);
   const mobileLife = phoneLayout === true && !mobileExplore;
@@ -1051,6 +1059,7 @@ export function WorldApp({
         // Games open as a pop-up right here instead of leaving the world.
         if (to.href === "/games" || to.href === "/games/hub" || to.href === "/games/arcade") setGames(true);
         else if (to.href.startsWith("/games/hub?game=")) { setGamesStart(to.href.split("=")[1]); setGames(true); }
+        else if (to.href === "/games/locker") wardrobeNow.current();
         else if (to.href === "/coach") setCoachTrip(true);
         else if (to.href === "/games/racing") setEventGame("racing");
         else if (to.href === "/games/championship") setEventGame("championship");
@@ -1529,7 +1538,10 @@ export function WorldApp({
   const officeStaff = officeSlug ? (staff[officeSlug] ?? []) : [];
 
   // Pause menu: Esc (or the Menu button) to continue playing or leave the game.
-  const busy = Boolean(contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  const busy = Boolean(wardrobe || contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  // Changing clothes happens right here, over the game. In custody you wear what you're given.
+  const openWardrobe = () => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setWardrobe(true); };
+  wardrobeNow.current = openWardrobe;
   const busyRef = useRef(busy);
   busyRef.current = busy || mobileLife;
   const resumable = !inTutorial && !jailed && !flying && map.kind !== "prison" && map.kind !== "court";
@@ -1595,6 +1607,7 @@ export function WorldApp({
         onHome={() => mobileAction(() => { setMobileExplore(true); goTo("home", "Your house"); })}
         onAwards={() => setAwardsOpen(true)}
         onArcade={() => mobileAction(() => setGames(true))}
+        onWardrobe={() => setWardrobe(true)}
         onGarage={() => mobileAction(() => { setMobileExplore(true); setBrowser("autohub"); })}
         onStudio={()=>{setMobileExplore(true);setStudioFloating(false);setCreatorChannel("tiktok");}} onParty={()=>{setMobileExplore(true);setMapOpen(true);say("Look for Community social on your city map.",true);}}
         onLeave={leaveGame}
@@ -1822,6 +1835,7 @@ export function WorldApp({
         setLiftLanding(f);
         void goTo(f.mapId, f.label, { x: (f.x ?? 13) * TILE, y: (f.y ?? 3.6) * TILE });
       }} />}
+      {wardrobe && <Wardrobe avatar={me.avatar} userId={me.id} localPreview={developerTeleport} onClose={() => setWardrobe(false)} onWallet={setWallet} onWear={setWorn} />}
       {petsOpen && <PetPanel onClose={() => setPetsOpen(false)} onClout={(n) => setWallet((w) => w + n)} />}
       {browser && <WebBrowser start={browser} wallet={wallet} onCompany={(w, name) => { setBrowser(null); void goTo(`workplace-${w}`, name); }}
         renderCars={(back) => <Dealership clout={wallet} owned={garage} driving={driving} onClose={back} onDrive={(c) => { setBrowser(null); driveCar(c); }}
@@ -1836,7 +1850,7 @@ export function WorldApp({
         onOpen={(app) => {
           setBrowser(null);
           if (app === "bank") setBankOpen(true); else if (app === "games") setGames(true); else if (app === "map") setMapOpen(true);
-          else if (app === "fashion") router.push("/games/locker");
+          else if (app === "fashion") openWardrobe();
           else if (mapId === "home") { setArrive({ x: PLAYER.x, y: PLAYER.y }); setBuilding(true); }
           else { say("Opening HomeStyle at your house: arrange and buy furniture there.", true); void goTo("home", "Your house"); }
         }} />}
@@ -1860,7 +1874,7 @@ export function WorldApp({
         onWaypoint={(portal,label)=>setWaypoint({id:portal.id,name:label,kind:"job",x:portal.rect.x+portal.rect.w/2,y:portal.rect.y+portal.rect.h/2})}/>
       {conversation&&<NpcTalk key={conversation.id} person={conversation} onClose={()=>setConversation(null)}/>}
       {nearPerson&&!driving&&!conversation&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
-      {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new Event("illuminated:dance"))}>Dance</button></HudSlot>}
+      {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new CustomEvent("illumed:emote",{detail:{id:"groove"}}))}>Dance</button></HudSlot>}
       {nearPerson && !driving && (
         <HudSlot area="br-act" order={1}><button type="button" onClick={fight} className="jelly min-h-11 rounded-full bg-[#c8322d] px-4 py-2 text-sm font-black text-white shadow-lg">
           {street.attacked ? "Defend yourself (F)" : "Shove (F)"}
@@ -1916,7 +1930,7 @@ export function WorldApp({
       {phone && <GamePhone onContracts={() => { setPhone(false); setContract("all"); }} onUKRoads={() => { setPhone(false); setUKRoadsOpen(true); }} mapId={mapId} initialApp={phoneApp} meId={me.id} username={me.username} nearby={nearby} onNearbyRequest={async name=>{if(!nearby.some(p=>p.kind==="player"&&p.name===name&&p.distance<=64))return "Walk closer to this player before sending a request.";const r=await cityAction("city_friend_action",{p_username:name,p_action:"request"});return r.error;}} onVenture={()=>{setPhone(false);goTo("venture-hub","Venture Yard");}} onBank={()=>{setPhone(false);setBankOpen(true);}}
         onHouses={() => { setPhone(false); if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("homefinder"); }}
         onStudio={channel=>{setPhone(false);setStudioFloating(false);setCreatorChannel(channel);}} onParty={()=>{setPhone(false);const place=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("party-"));if(place){setWaypoint({id:place.id,name:"Community social",kind:"view",x:place.rect.x+place.rect.w/2,y:place.rect.y+place.rect.h/2});say("Follow the marker to the community social.",true);}else setMapOpen(true);}}
-        onEvents={() => { setPhone(false); setEventGame("events"); }} time={gameDate} clout={wallet} onBus={() => { setPhone(false); if (mapId !== "city" || jailed) say("Buses run on London streets. Head outside first."); else setBusPick(true); }} onGarage={() => { setPhone(false); if (mapId === "home" && homeHasGarage(home.style)) void goTo("garage", "Your garage"); else if (mapId === "garage") setWorkshop(true); else if (outdoors && !jailed) setBrowser("autohub"); else say("Head outside to open your garage."); }} onStudy={() => { setPhone(false); if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setLearning(true); }} onAwards={() => { setPhone(false); setAwardsOpen(true); }} onUniversities={()=>{setPhone(false);if(outdoors&&!jailed&&life.stars<POLICE_STARS){setCoachTrip(true);return;}const gate=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("university-"));if(gate){setWaypoint({id:gate.id,name:"University open day",kind:"university",x:gate.rect.x+gate.rect.w/2,y:gate.rect.y+gate.rect.h/2});say("Follow the marker to the university in this city.",true);}else setMapOpen(true);}} onClose={()=>setPhone(false)} onMap={()=>{setPhone(false);setMapOpen(true);}} onHome={()=>{setPhone(false);if(jailed||life.stars>=POLICE_STARS)say("Finish your current law activity first.");else goTo("home","Your house");}} onLocker={()=>{if(!jailed&&life.stars<POLICE_STARS)router.push("/games/locker");else say("Finish your current law activity first.");}} onCall={id=>{
+        onEvents={() => { setPhone(false); setEventGame("events"); }} time={gameDate} clout={wallet} onBus={() => { setPhone(false); if (mapId !== "city" || jailed) say("Buses run on London streets. Head outside first."); else setBusPick(true); }} onGarage={() => { setPhone(false); if (mapId === "home" && homeHasGarage(home.style)) void goTo("garage", "Your garage"); else if (mapId === "garage") setWorkshop(true); else if (outdoors && !jailed) setBrowser("autohub"); else say("Head outside to open your garage."); }} onStudy={() => { setPhone(false); if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setLearning(true); }} onAwards={() => { setPhone(false); setAwardsOpen(true); }} onUniversities={()=>{setPhone(false);if(outdoors&&!jailed&&life.stars<POLICE_STARS){setCoachTrip(true);return;}const gate=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("university-"));if(gate){setWaypoint({id:gate.id,name:"University open day",kind:"university",x:gate.rect.x+gate.rect.w/2,y:gate.rect.y+gate.rect.h/2});say("Follow the marker to the university in this city.",true);}else setMapOpen(true);}} onClose={()=>setPhone(false)} onMap={()=>{setPhone(false);setMapOpen(true);}} onHome={()=>{setPhone(false);if(jailed||life.stars>=POLICE_STARS)say("Finish your current law activity first.");else goTo("home","Your house");}} onLocker={()=>{setPhone(false);openWardrobe();}} onCall={id=>{
         setPhone(false);
         if(jailed||life.stars>=POLICE_STARS){say("Finish your current law activity before calling companies.");return;}
         const workplace=id.startsWith("work:") ? workplaceById(id.slice(5)) : WORKPLACES.find(w=>w.companyId===id);

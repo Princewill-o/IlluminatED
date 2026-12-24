@@ -27,6 +27,7 @@ import { play, soundOn } from "../sound";
 import { type Door, type DoorSpot, doorSpot, exitSpot, makeDoor, tubeEntrance } from "./door3d";
 import { driftingLeaves } from "./drifting-leaves";
 import { createEmergencyVehicle } from "./emergency-vehicle3d";
+import { createEmoteFx } from "./emote-fx";
 import { weatherLighting } from "./environment-palette";
 import { ukPhase } from "./fx";
 import { homeFurniture, kitFurnitureAsset, kitFurnitureFor } from "./home-furniture";
@@ -69,6 +70,7 @@ import { COMPANIES, type Company } from "@/game/core/companies";
 import type { Avatar } from "@/game/core/cosmetics";
 import { look } from "@/game/core/cosmetics";
 import { crayonBuildingAsset } from "@/game/core/crayon-vegetation";
+import { type Emote, emoteById, emoteClip, emoteLength } from "@/game/core/emotes";
 import { displayFrames } from "@/game/core/frame-budget";
 import { furnitureById, type HomeAction } from "@/game/core/homes";
 import { assetSeed, cityBuildingAsset, highlandBuildingAsset, interiorAsset, interiorPropLayout, interiorFloor, kaykitAsset, kaykitTool, platformTile } from "@/game/core/kaykit-world-assets";
@@ -133,6 +135,8 @@ export interface Mover3D {
   heading?: number;
   /** Speech bubble text (emotes, phrases and chat), shown above the nameplate. */
   chat?: string | null;
+  /** What they're doing (emote, jump or flip) and when it was heard. */
+  emote?: { id: string; at: number } | null;
 }
 
 // ── Rolling-log curvature: every material bends the world down away from the camera focus ──
@@ -2665,6 +2669,14 @@ export function World3D({
   const bikeRef = useRef(bike);
   bikeRef.current = bike;
   const avatarKey = JSON.stringify(avatar);
+  const avatarRef = useRef(avatarKey);
+  /** Changes your outfit in the running world; null until it's built. */
+  const redress = useRef<((a: Avatar) => void) | null>(null);
+  useEffect(() => {
+    if (avatarRef.current === avatarKey) return;
+    avatarRef.current = avatarKey;
+    redress.current?.(JSON.parse(avatarKey) as Avatar);
+  }, [avatarKey]);
   const identityKey = JSON.stringify({ badge, username, affiliation });
 
   const immersiveRef = useRef(immersive);
@@ -3164,6 +3176,10 @@ export function World3D({
       shadow?: THREE.Mesh;
       /** Rides inside a moving group (a train): animated by its own loop. */
       aboard?: boolean;
+      /** Swaps the outfit on the spot, without rebuilding the world. */
+      wear: (a: Avatar) => Promise<boolean>;
+      /** Height and speed of a hop, in tiles. */
+      hop: { y: number; v: number; flipped: boolean } | null;
       dispose: () => void;
     }
     // Feet on the actual surface: pavement, road, grass, indoor floor, deck or stairs.
@@ -3190,7 +3206,8 @@ export function World3D({
     const makeBody = (a: Avatar, logo: string | null = null, ambient = false): Body => {
       const root = new THREE.Group();
       let removed = false;
-      const b: Body = { root, ambient, char: null, walking: false, dispose: () => {
+      let outfit = 0;
+      const b: Body = { root, ambient, char: null, walking: false, hop: null, wear: (next) => { a = next; return loadBody(); }, dispose: () => {
         if (removed) return;
         removed = true;
         bodies.delete(b);
@@ -3207,20 +3224,24 @@ export function World3D({
       b.shadow = shadow;
       bodies.add(b);
       const loadBody = async () => {
-        if (disposed || removed) return;
+        if (disposed || removed) return false;
+        const turn = ++outfit;
         const c = await buildCharacter(a, playerHeight, logo, { outfit: !ambient || budget.outfits, scene: "world" });
-        if (disposed || removed) { c.dispose(); return; }
+        // Several quick changes: only the last one is worn.
+        if (disposed || removed || turn !== outfit) { c.dispose(); return false; }
         c.object.traverse(node => { const mm = (node as THREE.Mesh).material; if (mm) (Array.isArray(mm) ? mm : [mm]).forEach(x => { x.userData.weatherProof = true; }); });
         bendAll(c.object);
         if(ambient)c.object.traverse(node=>{if((node as THREE.Mesh).isMesh)node.castShadow=false;});
         c.object.position.y = 0.12;
+        b.char?.dispose();
         root.add(c.object);
         b.char = c;
         c.play(b.walking ? "walk" : "idle");
+        return true;
       };
       // Player/remote models load immediately. Decorative residents build one
       // at a time between input/paint opportunities instead of freezing one frame.
-      if (ambient) ambientBuilds = ambientBuilds.then(() => new Promise<void>(resolve => setTimeout(resolve, 8))).then(loadBody).catch(() => {});
+      if (ambient) ambientBuilds = ambientBuilds.then(() => new Promise<void>(resolve => setTimeout(resolve, 8))).then(loadBody).then(() => {}).catch(() => {});
       else void loadBody().catch(() => { /* Keep the shadow if an asset fails. */ });
       return b;
     };
@@ -3231,7 +3252,46 @@ export function World3D({
     };
 
     let disposed = false;
-    const me = makeBody(JSON.parse(avatarKey) as Avatar, badge);
+    const me = makeBody(JSON.parse(avatarRef.current) as Avatar, badge);
+    // ── Emotes and moves: a clip on the character plus drawn effects on its beats ──
+    const emoteFx = createEmoteFx(bend);
+    scene.add(emoteFx.root);
+    const emoting = new Map<Body, { emote: Emote; at: number; fired: number; x: number; z: number }>();
+    const startEmote = (body: Body, id: string) => {
+      const emote = emoteById(id);
+      if (!emote || !body.char) return false;
+      body.char.play(emoteClip(id));
+      emoting.set(body, { emote, at: performance.now(), fired: 0, x: body.root.position.x, z: body.root.position.z });
+      return true;
+    };
+    const stopEmote = (body: Body) => { if (emoting.delete(body)) body.char?.play(body.walking ? "walk" : "idle"); };
+    const updateEmotes = (now: number, dt: number) => {
+      for (const [body, e] of emoting) {
+        const t = (now - e.at) / 1000, length = emoteLength(e.emote), { x, y, z } = body.root.position;
+        // Walking off ends it, and so does leaving.
+        if (!bodies.has(body) || !body.root.visible || Math.hypot(x - e.x, z - e.z) > (e.emote.id === "flip" ? 9 : 0.12) || (!e.emote.loop && t > length)) { if (bodies.has(body)) stopEmote(body); else emoting.delete(body); continue; }
+        const beats = e.emote.fx;
+        while (beats.length && (e.emote.loop || e.fired < beats.length)) {
+          const [when, kind, height] = beats[e.fired % beats.length];
+          if (t < when + Math.floor(e.fired / beats.length) * length) break;
+          e.fired++;
+          if (!reduce || kind !== "rays") emoteFx.play(kind, x, y, z, height);
+        }
+      }
+      emoteFx.update(dt, camera);
+    };
+    /** Springy hops for anyone; landing kicks up a puff of dust. */
+    const updateHop = (body: Body, dt: number) => {
+      const h = body.hop;
+      if (!h) return 0;
+      h.v -= 17.6 * dt; h.y += h.v * dt;
+      if (h.y > 0 || h.v > 0) return Math.max(0, h.y);
+      body.hop = null;
+      if (!reduce) { emoteFx.play("dust", body.root.position.x, body.root.position.y, body.root.position.z, 0.1); if (h.flipped) emoteFx.play("ring", body.root.position.x, body.root.position.y, body.root.position.z, 0.05); }
+      return 0;
+    };
+    const didMove = (id: string) => window.dispatchEvent(new CustomEvent("illumed:did", { detail: { id } }));
+    redress.current = (a) => { void me.wear(a).then((worn) => { if (worn && !reduce) { const { x, y, z } = me.root.position; emoteFx.play("sparkle", x, y, z, 1.1); emoteFx.play("sparkle", x, y, z, 0.5); emoteFx.play("ring", x, y, z, 0.05); } }).catch(() => {}); };
     // Keep your character recognisable in crowds and behind tall buildings.
     const playerRing = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.48, 36), new THREE.MeshBasicMaterial({ color: "#62e5ff", transparent: true, opacity: 0.88, depthWrite: false }));
     playerRing.rotation.x = -Math.PI / 2;
@@ -3339,7 +3399,7 @@ export function World3D({
     let busSeated = false;
     let rideBike: THREE.Group | null = null;
 
-    const others = new Map<string, Body & { x: number; z: number; lookKey: string; label: HTMLDivElement; avatarRef: Avatar; badgeRef: string | null; affiliationRef: Mover3D["affiliation"] }>();
+    const others = new Map<string, Body & { x: number; z: number; lookKey: string; emoteAt?: number; label: HTMLDivElement; avatarRef: Avatar; badgeRef: string | null; affiliationRef: Mover3D["affiliation"] }>();
     const homeScreens: THREE.Mesh[] = [];
     world.traverse(object => { if (object.userData.homeScreen) homeScreens.push(object as THREE.Mesh); });
     const homeProps = new THREE.Group();
@@ -3824,16 +3884,38 @@ export function World3D({
     };
     window.addEventListener("illuminated:civilian-attack",onCivilianAttack);
     window.addEventListener("illuminated:fight", onFight);
-    const dance=()=>{swingUntil=performance.now()+10000;me.char?.play("dance");};
-    window.addEventListener("illuminated:dance",dance);
+    const canEmote = () => !PLAYER_VEHICLE.active && !carRef.current && !bikeRef.current && !BENCH_SEAT.seat && !PLAYER_WORK.activity && !getHomeAction?.() && PLAYER.knockedUntil <= performance.now() && !me.hop;
+    const onEmote = (event: Event) => {
+      const id = String((event as CustomEvent).detail?.id ?? ""), emote = emoteById(id);
+      if (!emote || !canEmote() || !startEmote(me, id)) return;
+      swingUntil = emote.loop ? Infinity : performance.now() + emoteLength(emote) * 1000;
+      // Turn to the camera, so you (and everyone watching from the same side) see your own face.
+      if (viewRef.current === "follow" || viewRef.current === "wide") me.root.rotation.y = 0.25;
+      didMove(id);
+    };
+    window.addEventListener("illumed:emote", onEmote);
     // ── Jumping: Space (or the on-screen jump button) for a springy hop ──
-    let jumpAt = 0;
+    let jumpAt = 0, heelDust = 0;
     const onJump = () => {
       const now = performance.now();
-      if (now - jumpAt < 750 || bikeRef.current || carRef.current) return;
+      if (bikeRef.current || carRef.current) return;
+      if (me.hop) {
+        // Again in the air: a flip.
+        if (me.hop.flipped || now - jumpAt < 120) return;
+        me.hop.flipped = true; me.hop.v = 4.6;
+        startEmote(me, "flip");
+        swingUntil = now + 620;
+        if (!reduce) emoteFx.play("burst", me.root.position.x, me.root.position.y, me.root.position.z, 0.2);
+        didMove("flip");
+        return;
+      }
+      if (now - jumpAt < 560) return;
+      stopEmote(me);
       jumpAt = now;
-      swingUntil = now + 700;
+      me.hop = { y: 0, v: 4.4, flipped: false };
+      swingUntil = now + 520;
       me.char?.play("jump");
+      didMove("jump");
     };
     const onJumpKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
@@ -4281,10 +4363,13 @@ export function World3D({
       if (p.heading !== undefined) carHolder.rotation.y = -p.heading;
       else if (Math.hypot(dx, dz) > 0.002) carHolder.rotation.y = Math.atan2(-dz, dx);
       lastMe.set(mx, 0, mz);
-      const airborne = performance.now() - jumpAt;
+      const hop = updateHop(me, dt);
+      if (emoting.has(me) && p.walking && !me.hop) { stopEmote(me); swingUntil = 1; }
+      // Dust off your heels at a sprint.
+      if (!reduce && !me.hop && p.walking && !bikeRef.current && !carRef.current && (me.motion?.speed ?? 0) > 4.2 && (heelDust += dt) > 0.13) { heelDust = 0; emoteFx.play("heel", me.root.position.x, me.root.position.y, me.root.position.z, 0.1); }
       // Up the stairs and on the deck: you're raised, and the camera rises with you.
       meZ += (PLAYER.z - meZ) * Math.min(1, dt * 14);
-      me.root.position.set(mx, meZ + (airborne < 700 ? Math.max(0, Math.sin(((airborne - 100) / 500) * Math.PI)) * 0.55 * (airborne > 100 && airborne < 600 ? 1 : 0) : 0), mz);
+      me.root.position.set(mx, meZ + hop, mz);
       if (DECK_FADE.length && map.deck) {
         const under = PLAYER.level === 0 && map.deck.tiles[Math.floor(mz)]?.[Math.floor(mx)] !== "#" && PLAYER.z < 0.2;
         const want = under ? 0.16 : 1;
@@ -4490,7 +4575,7 @@ export function World3D({
         }
         b.x += ddx;
         b.z += ddz;
-        b.root.position.set(b.x, map.deck ? elevationAt(map, b.x * TILE, b.z * TILE, o.level ?? 0).z : 0, b.z);
+        b.root.position.set(b.x, (map.deck ? elevationAt(map, b.x * TILE, b.z * TILE, o.level ?? 0).z : 0) + updateHop(b, dt), b.z);
         b.root.visible = !o.car;
         const otherHead = b.char?.object.getObjectByName("Head");
         if (otherHead) { otherHead.getWorldPosition(headPoint); bentPoint(projectedPoint, headPoint.x, headPoint.y + 0.32, headPoint.z); }
@@ -4529,6 +4614,15 @@ export function World3D({
           vehicle.root.position.set(b.x, 0.004, b.z);
           vehicle.root.rotation.y = -(o.heading ?? 0);
         }
+        if (o.emote && b.emoteAt !== o.emote.at) {
+          const { id, at } = o.emote, late = b.emoteAt === undefined && Date.now() - at > 2500;
+          b.emoteAt = at;
+          if (o.car || late) { /* Over before they came into view. */ }
+          else if (id === "jump") { stopEmote(b); b.hop = { y: 0, v: 4.4, flipped: false }; b.char?.play("jump"); }
+          else if (id === "flip") { b.hop = { y: b.hop?.y ?? 0, v: 4.6, flipped: true }; startEmote(b, "flip"); }
+          else startEmote(b, id);
+        }
+        if (emoting.has(b) && o.walking && !b.hop) stopEmote(b);
         setWalking(b, o.walking);
         // WANTED / POLICE tags over other players, from the room's law broadcasts.
         const law = LAW_STATUS.get(o.id);
@@ -5135,6 +5229,7 @@ export function World3D({
         restBones(body.char.object,body.root);
       }
       updateStumbles(performance.now());
+      updateEmotes(performance.now(), dt);
       // Real moving shadows (high tier) only from people near you; everyone gets a soft contact shadow.
       if (visual.liveShadows && ++shadowSweep % 60 === 0) {
         for (const body of bodies) {
@@ -5418,7 +5513,8 @@ export function World3D({
       window.removeEventListener("pointerup", onLookUp);
       window.removeEventListener("pointercancel", onLookUp);
       if (document.pointerLockElement === canvasEl) document.exitPointerLock();
-      window.removeEventListener("illuminated:dance",dance);
+      window.removeEventListener("illumed:emote", onEmote);
+      redress.current = null; emoting.clear(); emoteFx.dispose();
       window.removeEventListener("illuminated:vehicle-crash",onCrash);
       window.removeEventListener("illuminated:civilian-attack",onCivilianAttack);
       window.removeEventListener("keydown", onJumpKey);
@@ -5459,7 +5555,7 @@ export function World3D({
     };
     // getMe/getOthers/getPolice/nearPortal/onGround are stable refs from the parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, avatarKey, overview, identityKey, graphics]);
+  }, [map, overview, identityKey, graphics]);
 
   // Billboards: real upcoming hackathons and tech events on big boards around town.
   const adKey = ads.map((a) => a.id).join(",");
