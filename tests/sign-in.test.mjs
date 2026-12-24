@@ -51,11 +51,15 @@ test("the callback always leads somewhere useful", async () => {
   assert.equal(await works("code=abc&next=/pathways"), "https://www.illumed.co.uk/onboarding?next=%2Fpathways");
 });
 
-test("Google shows only when Supabase says it is on, and the answer is remembered", async () => {
+test("Google shows only when a sign-in would really reach Google, and the answer is remembered", async () => {
   const real = globalThis.fetch;
-  const ask = async (reply) => {
+  const ask = async (reply, start_) => {
     let calls = 0;
-    globalThis.fetch = async () => { calls++; return reply(); };
+    const start = start_ ?? { status: 302, location: "https://accounts.google.com/o/oauth2/v2/auth?client_id=x" };
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("/authorize?")) return { status: start.status, headers: new Headers(start.location ? { location: start.location } : {}) };
+      calls++; return reply();
+    };
     const { googleEnabled } = loadTs("src/lib/account/providers.ts", { "@/lib/social/config": { SUPABASE_URL: "https://db.test", SUPABASE_KEY: "k" } });
     const first = await googleEnabled();
     assert.equal(await googleEnabled(), first);
@@ -65,6 +69,9 @@ test("Google shows only when Supabase says it is on, and the answer is remembere
   const json = (body, ok = true) => () => ({ ok, json: async () => body });
   try {
     assert.equal(await ask(json({ external: { google: true } })), true);
+    // Switched on with the client secret missing: Supabase answers 400 "missing OAuth secret".
+    assert.equal(await ask(json({ external: { google: true } }), { status: 400 }), false);
+    assert.equal(await ask(json({ external: { google: true } }), { status: 302, location: "https://www.illumed.co.uk/?error=server_error" }), false);
     assert.equal(await ask(json({ external: { google: false } })), false);
     assert.equal(await ask(json({ external: { google: "yes" } })), false);
     assert.equal(await ask(json({}, false)), false);

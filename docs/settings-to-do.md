@@ -48,7 +48,7 @@ To change a template, edit `scripts/build-email-templates.mjs`, run `npm run ema
 
 ## 3. Google sign-in
 
-On 23 December 2026 Supabase said Google was switched on, so the button shows. The site checks this itself and hides the button if you switch it off.
+On 24 December 2026 the logs showed why it fails: `missing OAuth secret`. The client ID is saved in Supabase but the client secret isn't. The site now tests this itself: the button stays hidden until Google really opens, and comes back about a minute after you save the secret.
 
 1. Check it: open `/sign-in` in a private window and press **Continue with Google**.
 2. If it fails: console.cloud.google.com > APIs & Services > Credentials > your OAuth client. Add this redirect address: `https://wfcihsbgkbjfvphzuuyi.supabase.co/auth/v1/callback`
