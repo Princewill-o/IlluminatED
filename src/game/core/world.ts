@@ -1508,16 +1508,19 @@ export function gamesIslandMap(): WorldMap {
 
 export function studyLobbyMap(): WorldMap {
   const g = new Grid(26, 22, "."); g.border("#");
-  for(let x=2;x<24;x+=4)g.set(x,0,"W");
-  g.fill(7,7,13,12,"m");
-  g.fill(2,3,4,1,"s");g.fill(20,3,4,1,"s");
-  g.fill(7,11,3,1,"s");g.fill(17,11,3,1,"s");
-  g.fill(11,8,4,1,"t");g.fill(11,7,4,1,"c");
-  g.fill(11,5,4,1,"r");
-  for(const [x,y] of [[6,8],[20,8],[6,18],[20,18]])g.set(x,y,"p");
-  g.fill(3,9,1,4,"b");
-  g.fill(2,16,4,1,"t");g.fill(20,16,4,1,"t");
-  for(const [x,y] of [[1,1],[24,1],[1,20],[24,20]])g.set(x,y,"p");
+  for (const x of [10, 12, 13, 15]) g.set(x, 0, "W");
+  g.fill(7, 7, 13, 12, "m");
+  // A wall of books either side of the welcome board, the awards cabinet and a reading nook.
+  g.fill(2, 1, 7, 1, "b"); g.fill(17, 1, 7, 1, "b");
+  g.fill(4, 4, 2, 1, "v"); g.fill(20, 3, 4, 1, "s");
+  g.fill(11, 5, 4, 1, "r"); // games table
+  g.fill(11, 8, 4, 3, "A"); // the orrery
+  g.fill(2, 9, 2, 2, "k"); g.fill(2, 12, 2, 2, "k"); // study pods
+  g.fill(20, 8, 4, 1, "t"); g.fill(20, 11, 4, 1, "t"); // making tables
+  g.fill(8, 13, 2, 1, "o"); g.fill(16, 13, 2, 1, "o"); // giant books to sit on
+  g.fill(2, 16, 4, 1, "t"); g.fill(20, 16, 4, 1, "t"); // the mentor's and adviser's desks
+  g.fill(8, 19, 2, 1, "s"); g.fill(16, 19, 2, 1, "s"); g.set(9, 16, "O"); g.set(16, 16, "O"); g.set(19, 3, "o"); g.set(24, 3, "o");
+  for (const [x, y] of [[1, 1], [24, 1], [1, 20], [24, 20], [7, 5], [18, 5]]) g.set(x, y, "p");
   return finish({id:"study-lobby",kind:"office",name:"Study Quarter",structures:[],portals:[
     {id:"lobby-games",rect:px(11,3,4,2),label:"Games table: play with friends",to:{kind:"games"}},
     {id:"lobby-study",rect:px(3,17,3,2),label:"Ask the study mentor: choose a subject",to:{kind:"guide",guide:"study"}},
@@ -1785,9 +1788,38 @@ export const chatText = (id: string) =>
 /** Walkable fictional district, not a geographical replica of the universities. */
 /** Compatibility for old bookmarks; universities now live in their own cities. */
 export function universityDistrictMap(): WorldMap { return CITY; }
+/** Which furniture layout a university's visitor centre uses: each London university has its own, the others borrow the nearest fit. */
+export const UNIVERSITY_LAYOUTS: Record<string, "library" | "lab" | "medicine" | "debate"> = { ucl: "library", imperial: "lab", kcl: "medicine", lse: "debate", kent: "library", edinburgh: "library", manchester: "lab", birmingham: "lab", ntu: "debate" };
 export function universityInteriorMap(id:string): WorldMap|null {
  const u=universityById(id);if(!u)return null;
  const g=new Grid(26,23,".");g.border("#");
+ // The three welcome desks stand behind the subject guide, events ambassador and networking mentor.
+ for (const x of [5, 12, 19]) g.fill(x, 6, 2, 1, "k");
+ for (const [x, y] of [[1, 20], [24, 20]]) g.set(x, y, "p");
+ const students = (...at: [number, number][]) => { for (const [x, y] of at) g.set(x, y, "c"); };
+ switch (UNIVERSITY_LAYOUTS[id]) {
+  case "library": // portico of columns, two storeys of books, long reading tables, a great globe
+   g.fill(8, 1, 10, 3, "A"); g.fill(1, 1, 7, 1, "b"); g.fill(18, 1, 7, 1, "b");
+   for (const x of [3, 17]) for (const y of [12, 16]) { g.fill(x, y, 6, 1, "t"); students([x + 1, y + 1], [x + 4, y + 1]); }
+   g.fill(12, 12, 2, 2, "O"); g.fill(3, 20, 3, 1, "s"); g.fill(20, 20, 3, 1, "s");
+   break;
+  case "lab": // robot cell, jet engine, rocket, fume cupboards, printers, racing car
+   g.fill(11, 1, 4, 3, "A"); g.fill(1, 1, 6, 1, "F"); g.fill(8, 1, 2, 2, "O"); g.fill(16, 1, 2, 2, "O"); g.fill(19, 1, 6, 1, "v");
+   for (const y of [12, 16]) { g.fill(3, y, 6, 1, "d"); students([4, y + 1], [7, y + 1]); }
+   g.fill(17, 12, 5, 3, "T"); g.fill(17, 17, 6, 1, "t"); students([18, 18], [21, 18]); g.fill(10, 20, 1, 1, "o"); g.fill(15, 20, 1, 1, "o");
+   break;
+  case "medicine": // river windows, a beating heart, simulated ward, microscopes, embankment terrace
+   g.fill(1, 1, 5, 1, "v"); g.set(7, 2, "o"); g.fill(20, 1, 5, 1, "v"); g.set(18, 2, "o");
+   g.fill(12, 12, 2, 2, "O"); g.fill(3, 11, 1, 2, "d"); g.fill(6, 11, 1, 2, "d"); g.set(4, 11, "o"); g.set(7, 11, "o");
+   for (const y of [12, 16]) { g.fill(17, y, 6, 1, "t"); students([18, y + 1], [21, y + 1]); }
+   g.fill(3, 17, 2, 1, "s"); g.fill(7, 17, 2, 1, "s"); g.set(2, 16, "L"); g.set(6, 16, "L"); g.set(10, 16, "L"); g.fill(2, 20, 7, 1, "p");
+   break;
+  default: // data wall and growing bar chart, a debating chamber, dealing desks
+   g.fill(9, 2, 8, 1, "O"); g.fill(1, 1, 3, 1, "b"); g.fill(22, 1, 3, 1, "b"); g.set(6, 2, "o"); g.set(19, 2, "o");
+   g.fill(7, 12, 2, 5, "s"); g.fill(17, 12, 2, 5, "s"); g.fill(12, 13, 2, 2, "t"); g.fill(12, 11, 2, 1, "A");
+   for (const x of [2, 21]) for (const y of [12, 16]) { g.fill(x, y, 3, 1, "d"); students([x + 1, y + 1]); }
+   g.fill(9, 20, 2, 1, "s"); g.fill(15, 20, 2, 1, "s");
+ }
  const portals:Portal[]=[{id:"exit",rect:px(12,21,2,1),label:`Return to ${u.city === "city" ? "London" : u.city}`,to:{kind:"map",mapId:u.city,label:u.city === "city"?"London":u.city}},
  ...(["courses","events","networking"] as const).map((topic,i)=>({id:`${id}-${topic}`,rect:px(5+i*7,8,2,2),label:`Talk: ${topic==="courses"?"subject guide":topic==="events"?"events ambassador":"networking mentor"}`,to:{kind:"university" as const,university:id,topic}}))];
  return finish({id:`university-${id}`,kind:"office",name:`${u.name} · discovery lounge`,structures:[],portals,rooms:[{name:"Courses and questions",rect:px(2,3,7,10)},{name:"Open days and events",rect:px(10,3,7,10)},{name:"Networking safely",rect:px(18,3,6,10)}],spawn:centre(13,18),accent:u.colour,sign:{x:13,y:3,text:`${u.name}: ask, explore, plan`}},g);
