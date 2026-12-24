@@ -73,7 +73,7 @@ export function GameMenu({ place, onContinue, onLeave, onSwitch, onEvents, onSav
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
             {tab === "menu" && (
-              <div className="grid gap-3">
+              <div className="pixel-menu-list grid gap-3">
                 <button ref={first} type="button" onClick={onContinue} className="pixel-button pixel-button--green flex min-h-12 items-center justify-center gap-2 px-5">
                   <Play className="size-4 fill-current" aria-hidden /> Resume
                 </button>

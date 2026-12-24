@@ -163,9 +163,9 @@ export function GamePhone({
         </div>
 
         {screen === "home" && (
-          <div className="relative z-10 flex h-[calc(100%-2.75rem)] flex-col px-4 pb-6">
+          <div className="phone-home relative z-10 flex h-[calc(100%-2.75rem)] flex-col px-4 pb-6">
             {/* Widgets */}
-            <div className="grid shrink-0 grid-cols-2 gap-3 pt-2">
+            <div className="phone-widgets grid shrink-0 grid-cols-2 gap-3 pt-2">
               <div className="flex aspect-square flex-col rounded-[1.4rem] border border-white/20 bg-[#a9c7dd]/80 p-3 text-white shadow-lg backdrop-blur-xl">
                 <p className="text-[12px] font-semibold">London ➚</p>
                 <p className="text-[34px] leading-tight font-light tabular-nums">{clock}</p>
@@ -180,14 +180,14 @@ export function GamePhone({
               </Link>
             </div>
             {/* Apps */}
-            <div className="mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1">
+            <div className="phone-grid mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1">
               {grid.map(app => <AppIcon key={app.name} app={app} date={now} />)}
             </div>
-            <div className="mt-2 flex shrink-0 justify-center pb-2">
+            <div className="phone-search mt-2 flex shrink-0 justify-center pb-2">
               <button type="button" onClick={() => setScreen("phone")} className="gloss-off flex items-center gap-1 rounded-full border border-white/15 bg-white/15 px-3.5 py-1 text-[12px] font-medium text-white/90 backdrop-blur-md"><Search className="size-3" />Search</button>
             </div>
             {/* Dock */}
-            <nav aria-label="Dock" className="grid shrink-0 grid-cols-4 gap-2 rounded-[1.9rem] border border-white/15 bg-white/12 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.18)] backdrop-blur-2xl">
+            <nav aria-label="Dock" className="phone-dock grid shrink-0 grid-cols-4 gap-2 rounded-[1.9rem] border border-white/15 bg-white/12 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.18)] backdrop-blur-2xl">
               {dock.map(app => <AppIcon key={app.name} app={app} label={false} />)}
             </nav>
           </div>

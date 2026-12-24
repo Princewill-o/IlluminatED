@@ -60,10 +60,12 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   // The browser can't read VERCEL_ENV, so copy it across at build time in case
-  // "Automatically expose System Environment Variables" is switched off.
-  ...(process.env.VERCEL_ENV && !process.env.NEXT_PUBLIC_VERCEL_ENV
-    ? { env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV } }
-    : {}),
+  // "Automatically expose System Environment Variables" is switched off. The version
+  // lets an open game see that a newer release is live.
+  env: {
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_DEPLOYMENT_ID ?? "dev",
+    ...(process.env.VERCEL_ENV && !process.env.NEXT_PUBLIC_VERCEL_ENV ? { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV } : {}),
+  },
   // Retired features. IllumWorld careers is the main product, so old revision
   // tools send people to career pathways and the game pages to the world.
   async redirects() {

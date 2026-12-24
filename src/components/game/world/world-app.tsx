@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
+import { BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
 
 import { AreaTitle } from "./area-title";
 import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
@@ -54,6 +54,7 @@ import { RewardToasts, RoleShift } from "./role-shift";
 import { SceneWipe, TUTORIAL_KEY } from "./scene";
 import continuityStyles from "./scene-continuity.module.css";
 import { SceneMusic } from "./scene-music";
+import { TouchHud } from "./touch-hud";
 import { RIDE, TRAIN_CALL } from "./train-state";
 import { BikeDock, BikeWorkshop, Dealership } from "./transport";
 import type { TubeTrip } from "./tube-map";
@@ -288,7 +289,6 @@ export function WorldApp({
   const phoneLayout = usePhoneLayout();
   // In the iPhone app, held sideways, the 3D city is the front page. A phone browser opens on My life.
   const [mobileExplore, setMobileExplore] = useState(() => typeof window !== "undefined" && isNativeIOS(navigator.userAgent) && window.innerWidth > window.innerHeight);
-  const [running, setRunning] = useState(false);
   const mobileLife = phoneLayout === true && !mobileExplore;
   const [mobileWork, setMobileWork] = useState<string | null>(null);
   const { entries: lifeEntries, record: recordLife } = useLifeJournal(me.id);
@@ -1542,6 +1542,12 @@ export function WorldApp({
 
   // Pause menu: Esc (or the Menu button) to continue playing or leave the game.
   const busy = Boolean(wardrobe || contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  // Mid-shift, driving or in a dialog: the app must not refresh itself for an update.
+  const midTask = busy || Boolean(roleShift || driving);
+  useEffect(() => {
+    document.documentElement.dataset.gameBusy = String(midTask);
+    return () => { delete document.documentElement.dataset.gameBusy; };
+  }, [midTask]);
   // Changing clothes happens right here, over the game. In custody you wear what you're given.
   const openWardrobe = () => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setWardrobe(true); };
   wardrobeNow.current = openWardrobe;
@@ -1587,7 +1593,7 @@ export function WorldApp({
 
   if (!server && !inTutorial && !mobileLife) {
     return (
-      <div className={phoneLayout ? "fixed inset-0 z-[60] h-dvh" : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
+      <div className={phoneLayout ? "illumed-pixel-world fixed inset-0 z-[60] h-dvh" : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
         <WorldMenu region={region} onRegion={chooseRegion} countFor={(id) => countFor(mapId, id)} username={me.username}
           onJoin={(id, world) => { setWorldInfo(world ?? null); setServer(id); }} />
         {phoneLayout && <button type="button" onClick={() => setMobileExplore(false)} className="absolute top-4 left-4 z-[100003] min-h-11 rounded-full bg-white px-5 font-semibold text-[#0766ed] shadow-lg">← My life</button>}
@@ -1596,7 +1602,7 @@ export function WorldApp({
   }
 
   return (
-    <div data-phone-platform={phoneLayout ? "" : undefined} className={phoneLayout ? `${mobileStyles.platform} fixed inset-0 z-[60] h-dvh bg-[#f3f4f8]` : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
+    <div data-phone-platform={phoneLayout ? "" : undefined} className={phoneLayout ? `illumed-pixel-world ${mobileStyles.platform} fixed inset-0 z-[60] h-dvh bg-[#f3f4f8]` : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
     {mobileLife && <div inert={busy || menu} aria-hidden={busy || menu ? true : undefined}>
       <MobileLife me={me} job={job} clout={wallet} xp={xpNow} needs={needs}
         currentHome={home.current} ownedHomes={home.owned} quests={quests} courses={studyCourses}
@@ -1616,7 +1622,7 @@ export function WorldApp({
         onLeave={leaveGame}
       />
     </div>}
-    <HudLayout hidden={mobileLife}>
+    <HudLayout hidden={mobileLife} touch={phoneLayout === true}>
       <GameFeedback playerId={me.id} avatar={me.avatar} floating={mobileLife} onSceneChange={setMissionScene}/>
       {driving && !bus && <CarRadio station={radio} onChange={setRadio} />}
       <SceneMusic station={driving && !bus ? radio : null} scene={
@@ -1795,7 +1801,7 @@ export function WorldApp({
         <button type="button" onClick={() => setLearning(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#2b5fd9] px-4 text-sm font-bold text-white"><BookOpen className="size-4" aria-hidden /> Study</button>
         <button type="button" onClick={() => setAwardsOpen(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#ffd166] px-4 text-sm font-bold"><Trophy className="size-4" aria-hidden /> Awards</button>
       </div></HudSlot>}
-      {!driving && !bike && <HudSlot area="br-act" order={2} className={phoneLayout ? undefined : "md:hidden"}><button type="button" aria-pressed={running} onClick={() => setRunning((on) => { window.dispatchEvent(new CustomEvent("illumed:run", { detail: !on })); return !on; })} className={`jelly mr-2 min-h-11 rounded-full border-2 border-[#1d1a4a] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5 ${running ? "bg-[#7ee0a8]" : "bg-white"}`}>Run</button><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
+      {!phoneLayout && !driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a]">Jump</button></HudSlot>}
       <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="hud-btn">
         <Globe className="size-5" aria-hidden />
       </button></HudSlot>
@@ -2147,7 +2153,8 @@ export function WorldApp({
           </div>
         </div>
       )}
-      {phoneLayout && !mobileLife && !busy && !menu && <HudSlot area="tl" order={-1}><button type="button" onClick={returnToLife} className="hud-card flex min-h-11 items-center gap-1.5 px-3 text-sm font-bold text-[#2457cb]"><ArrowLeft className="size-4" aria-hidden /> My life</button></HudSlot>}
+      {phoneLayout && !mobileLife && !busy && !menu && <TouchHud avatar={me.avatar} username={me.username} clout={wallet} onFoot={!driving && !bike} job={roleShift ? roleShift.role.title : null}
+        onLife={returnToLife} onJobs={() => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} onPhone={() => { setPhoneApp("home"); setPhone(true); }} onMenu={() => setMenu(true)} />}
     </HudLayout>
     {mobileWork && workplaceById(mobileWork) && <WorkplaceDoor workplace={workplaceById(mobileWork)!} job={job} avatar={me.avatar}
       station={job?.workplace === mobileWork ? "terminal" : "reception"}

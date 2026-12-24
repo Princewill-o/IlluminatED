@@ -917,8 +917,10 @@ export function WorldView({
       if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return;
       setSheet((open) => !open);
     };
+    const open = () => { if (!pausedRef.current) setSheet(true); };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("illumed:emotes", open);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("illumed:emotes", open); };
   }, []);
   const sayIt = (id: string) => {
     const text = chatText(id);

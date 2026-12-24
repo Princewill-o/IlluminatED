@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 
+import { AppUpdates } from "@/components/app/app-updates";
 import { SiteChrome } from "@/components/app/site-chrome";
 import { Footer } from "@/components/blocks/footer";
 import { Navbar } from "@/components/blocks/navbar";
@@ -70,7 +71,7 @@ export const metadata: Metadata = {
   twitter:{card:"summary_large_image",title:"IlluminatED Learning",description},
   appleWebApp: {
     capable: true,
-    title: "IlluminatED",
+    title: "IllumWorld",
     statusBarStyle: "black-translucent",
   },
   robots: { index: true, follow: true },
@@ -128,6 +129,7 @@ export default function RootLayout({
             {children}
           </SiteChrome>
           <OfflineBanner />
+          <AppUpdates />
         </ThemeProvider>
       </body>
     </html>
