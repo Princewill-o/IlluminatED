@@ -31,6 +31,13 @@ struct PlatformView: View {
             }
             ZStack(alignment: .top) {
                 PlatformWebView(session: platform).ignoresSafeArea(edges: platform.immersive ? .all : [.bottom, .horizontal])
+                if platform.arriving && platform.error == nil {
+                    VStack(spacing: 16) {
+                        Image("AppMark").resizable().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 22)).accessibilityHidden(true)
+                        Text(platform.immersive ? "Opening the city…" : "Opening…").font(.headline).foregroundStyle(.white)
+                        ProgressView().tint(.white)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity).background(AppDesign.navy.ignoresSafeArea()).transition(.opacity).accessibilityIdentifier("platform.arriving")
+                }
                 if platform.loading { ProgressView().progressViewStyle(.linear).accessibilityLabel("Loading platform") }
                 if let error = platform.error {
                     VStack(spacing: 20) {

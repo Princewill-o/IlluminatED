@@ -37,7 +37,7 @@ struct PracticeView: View {
             }
             Section { Text("Offline practice is saved on this device. It does not award online XP, Clout, qualifications or career experience.").font(.footnote).foregroundStyle(.secondary) }
         }
-        .searchable(text: $search, prompt: "Find a subject")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a subject")
         .navigationTitle("Revise")
         .sheet(item: $run) { run in NavigationStack { RevisionRunView(run: run) } }
         .sheet(isPresented: $cards) { NavigationStack { FlashcardsView() } }

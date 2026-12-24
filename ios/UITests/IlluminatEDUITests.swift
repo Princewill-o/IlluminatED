@@ -34,8 +34,8 @@ final class IlluminatEDUITests: XCTestCase {
     func testPlayOpensTheWorldAndComesBack() {
         let app = launch()
         app.buttons["home.play"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
-        sleep(20)
+        XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 60))
+        sleep(4)
         keep("2-play")
         app.buttons["platform.close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["home.play"].waitForExistence(timeout: 10))
@@ -44,8 +44,9 @@ final class IlluminatEDUITests: XCTestCase {
     func testCareersOpensWithoutAnAccount() {
         let app = launch()
         app.buttons["home.careers"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
-        sleep(12)
+        // The page itself, not just an empty frame.
+        XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 60))
+        sleep(3)
         keep("3-careers")
         app.buttons["platform.close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["home.play"].waitForExistence(timeout: 10))

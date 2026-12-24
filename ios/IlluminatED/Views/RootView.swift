@@ -55,7 +55,7 @@ struct RootView: View {
             Button { platform.open(path: "/games/world") } label: {
                 Label("Play", systemImage: "play.fill").font(.title2.weight(.black)).foregroundStyle(AppDesign.navy)
                     .frame(width: 210, height: 60).background(AppDesign.gold, in: RoundedRectangle(cornerRadius: 20))
-                    .shadow(color: .black.opacity(0.35), radius: 0, y: 5)
+                    .background(Color(red: 0.72, green: 0.5, blue: 0.05), in: RoundedRectangle(cornerRadius: 20).offset(y: 5))
             }
             .buttonStyle(PressStyle()).padding(.top, 18).accessibilityIdentifier("home.play")
             HStack(spacing: 10) {

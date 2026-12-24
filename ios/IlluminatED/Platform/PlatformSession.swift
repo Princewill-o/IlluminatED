@@ -21,6 +21,8 @@ final class PlatformSession: NSObject, ObservableObject {
     /// The 3D city fills the screen. Other pages keep a slim bar with a way back.
     @Published private(set) var immersive = false
     @Published var loading = false
+    /// Nothing has been drawn yet: a branded cover hides the blank page.
+    @Published private(set) var arriving = true
     @Published var canGoBack = false
     @Published var error: String?
     @Published var offline = false
@@ -97,6 +99,7 @@ final class PlatformSession: NSObject, ObservableObject {
 
     private func load(_ url: URL) {
         lastGetURL = url
+        if webView.url?.path != url.path { arriving = true }
         webView.load(URLRequest(url: url, timeoutInterval: 45))
     }
 
@@ -189,7 +192,12 @@ extension PlatformSession: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loading = true }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // The page has started to draw; give its first picture a moment.
+        Task { @MainActor in try? await Task.sleep(for: .milliseconds(500)); arriving = false }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        arriving = false
         loading = false; currentURL = webView.url; canGoBack = webView.canGoBack
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError failure: Error) { failed(failure) }
@@ -199,7 +207,7 @@ extension PlatformSession: WKNavigationDelegate {
         error = "The city needed more memory. You can reopen this page, or go back to the menu."
     }
     private func failed(_ failure: Error) {
-        loading = false
+        loading = false; arriving = false
         let code = (failure as NSError).code
         if code == NSURLErrorCancelled || code == 102 { return }
         error = "We couldn’t reach the city. Check your connection and try again. Offline practice and Focus still work."
