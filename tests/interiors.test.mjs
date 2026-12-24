@@ -9,7 +9,7 @@ for (const map of rooms) test(`${map.id}: the furniture stands exactly where the
   const room = build(map);
   if (!room) return; // Not designed yet: the older drawing is used.
   const problems = fitProblems(room.kit);
-  assert.deepEqual(problems.slice(0, 8), [], `${problems.length} problems`);
+  assert.deepEqual([...problems.slice(0, 8)], [], `${problems.length} problems`);
   let draws = 0, triangles = 0;
   room.root.traverse((o) => { if (o.isMesh) { draws++; const g = o.geometry; triangles += (g.index?.count ?? g.getAttribute("position").count) / 3; } });
   assert.ok(draws <= 24, `${draws} draws`);
