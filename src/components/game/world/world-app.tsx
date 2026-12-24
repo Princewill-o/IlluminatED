@@ -91,7 +91,7 @@ import { roleWorkplaceMap } from "@/game/core/client-jobs";
 import { COMPANIES } from "@/game/core/companies";
 import type { Avatar } from "@/game/core/cosmetics";
 import {courtFineTotal,recordCourtFine} from "@/game/core/court-wallet";
-import { nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
+import { carPickupSpot, nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
 import { gameDateAt } from "@/game/core/game-clock";
 import { announceGameMoment } from "@/game/core/game-moments";
 import { type Placed, type HomeAction, furnitureById, homeById, homeUse } from "@/game/core/homes";
@@ -678,7 +678,7 @@ export function WorldApp({
   const driveCar = (car: string | null) => {
     if (!outdoors) { say("Head outside to take a car from your garage."); return; }
     if (car) {
-      const spot = motorwayCarArrival(map, nearestDrivingSpot(map, PLAYER, TRAFFIC_BOXES.filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))));
+      const spot = motorwayCarArrival(map, carPickupSpot(map, PLAYER, TRAFFIC_BOXES.filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))));
       if (!spot) { say("Move closer to a clear road before taking your car out."); return; }
       setArrive(spot);
       setDriving(car);
