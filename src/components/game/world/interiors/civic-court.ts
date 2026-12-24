@@ -27,7 +27,7 @@ export function court(map: WorldMap): RoomDesign {
     wall: "#efe6d2", skirting: DARK, dado: { colour: OAK, height: 1.95, rail: LIGHT }, window: "#cfe6ee",
     furnish(k) {
       // Raised oak panels along the back and side walls.
-      for (let x = 1; x < 21; x++) if (k.tile(x, 0) === "#") k.box(DARK, x + 0.1, 0.24, 1.02, x + 0.9, 1.8, 1.035).box(LIGHT, x + 0.16, 0.3, 1.03, x + 0.84, 1.74, 1.05).box(OAK, x + 0.2, 0.34, 1.04, x + 0.8, 1.7, 1.06);
+      for (let x = 1; x < 21; x++) if (k.tile(x, 0) === "#" && (x < 8 || x > 13)) k.box(DARK, x + 0.1, 0.24, 1.02, x + 0.9, 1.8, 1.035).box(LIGHT, x + 0.16, 0.3, 1.03, x + 0.84, 1.74, 1.05).box(OAK, x + 0.2, 0.34, 1.04, x + 0.8, 1.7, 1.06);
       for (let z = 1; z < 15; z++) for (const s of [0, 1]) { const x = s ? 21 : 1, o = (a: number, b: number): [number, number] => (s ? [x - b, x - a] : [x + a, x + b]); const [a, b] = o(0.02, 0.05), [c, d] = o(0.04, 0.065); k.box(LIGHT, a, 0.26, z + 0.12, b, 1.78, z + 0.88).box(OAK, c, 0.34, z + 0.2, d, 1.7, z + 0.8); }
 
       // The judge's bench under a pillared canopy, with a great pair of scales as the crest.
