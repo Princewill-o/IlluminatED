@@ -152,6 +152,7 @@ import {
 import { retainNearbySnapshot } from "@/game/core/world-ui-snapshots";
 import type { HomeState } from "@/lib/game/careers-server";
 import { roleContract } from "@/lib/illum-world/role-contracts";
+import { isNativeIOS } from "@/lib/native-ios";
 import { cn } from "@/lib/utils";
 
 const CreatorStudio = dynamic(()=>import("./creator-studio").then(module=>module.CreatorStudio),{ssr:false});
@@ -285,7 +286,9 @@ export function WorldApp({
   const [wardrobe, setWardrobe] = useState(false);
   const wardrobeNow = useRef(() => {});
   const phoneLayout = usePhoneLayout();
-  const [mobileExplore, setMobileExplore] = useState(false);
+  // In the iPhone app, held sideways, the 3D city is the front page. A phone browser opens on My life.
+  const [mobileExplore, setMobileExplore] = useState(() => typeof window !== "undefined" && isNativeIOS(navigator.userAgent) && window.innerWidth > window.innerHeight);
+  const [running, setRunning] = useState(false);
   const mobileLife = phoneLayout === true && !mobileExplore;
   const [mobileWork, setMobileWork] = useState<string | null>(null);
   const { entries: lifeEntries, record: recordLife } = useLifeJournal(me.id);
@@ -1792,7 +1795,7 @@ export function WorldApp({
         <button type="button" onClick={() => setLearning(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#2b5fd9] px-4 text-sm font-bold text-white"><BookOpen className="size-4" aria-hidden /> Study</button>
         <button type="button" onClick={() => setAwardsOpen(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#ffd166] px-4 text-sm font-bold"><Trophy className="size-4" aria-hidden /> Awards</button>
       </div></HudSlot>}
-      {!driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
+      {!driving && !bike && <HudSlot area="br-act" order={2} className={phoneLayout ? undefined : "md:hidden"}><button type="button" aria-pressed={running} onClick={() => setRunning((on) => { window.dispatchEvent(new CustomEvent("illumed:run", { detail: !on })); return !on; })} className={`jelly mr-2 min-h-11 rounded-full border-2 border-[#1d1a4a] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5 ${running ? "bg-[#7ee0a8]" : "bg-white"}`}>Run</button><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
       <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="hud-btn">
         <Globe className="size-5" aria-hidden />
       </button></HudSlot>

@@ -16,6 +16,8 @@ struct PlatformPolicy {
         self.origin = origin
     }
 
+    static func isWorld(_ path: String) -> Bool { path == "/games/world" || path.hasPrefix("/games/world/") }
+
     func isTrusted(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "https", url.user == nil, url.password == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }

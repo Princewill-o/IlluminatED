@@ -198,3 +198,11 @@ test("only Swift files are compiled into the iPhone app", async () => {
     if (type !== "sourcecode.swift") throw new Error(`${id} compiles a ${type}`);
   }
 });
+
+test("the iPhone app is sideways only, full screen, and opens the game in one tap", () => {
+  const plist = fs.readFileSync("ios/IlluminatED/Info.plist", "utf8"), root = fs.readFileSync("ios/IlluminatED/Views/RootView.swift", "utf8");
+  assert.doesNotMatch(plist, /UIInterfaceOrientationPortrait/);
+  assert.match(plist, /UIInterfaceOrientationLandscapeLeft[\s\S]*UIRequiresFullScreen<\/key><true\/>/);
+  assert.match(root, /path: "\/games\/world"[\s\S]*home\.play/);
+  for (const path of root.matchAll(/open\(path: "([^"]+)"\)/g)) assert.ok(fs.existsSync(`src/app${path[1]}/page.tsx`), path[1]);
+});

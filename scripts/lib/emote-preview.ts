@@ -46,3 +46,13 @@ Object.assign(window, { gait: async (speed: number, w: number, h: number) => {
   }
   return renderer.domElement.toDataURL("image/png");
 } });
+
+/** One character, posed, on a see-through background: for the app icon. */
+Object.assign(window, { icon: async (look: Record<string, string>, id: string, t: number, size: number) => {
+  renderer.setSize(size, size); renderer.setScissorTest(false); renderer.setViewport(0, 0, size, size); renderer.setClearColor("#000", 0);
+  const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight("#fff", 0.8), new THREE.HemisphereLight("#fff8ec", "#8fa4d8", 1.3)); const sun = new THREE.DirectionalLight("#fff5df", 2); sun.position.set(-3, 6, 6); scene.add(sun);
+  const char = await buildCharacter({ ...npcLook(3), ...look } as ReturnType<typeof npcLook>, 1.22); scene.add(char.object);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50); camera.position.set(0.45, 1.05, 3.05); camera.lookAt(0, 0.83, 0);
+  char.play(emoteClip(id)); for (let i = 0; i < t * 60; i++) char.update(1 / 60);
+  renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png");
+} });

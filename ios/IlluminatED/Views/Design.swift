@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum AppDesign {
+    static let navy = Color(red: 0.05, green: 0.09, blue: 0.19)
+    static let gold = Color(red: 1.0, green: 0.82, blue: 0.29)
     static let background = Color(uiColor: .systemGroupedBackground)
     static let blue = Color(red: 0.10, green: 0.39, blue: 0.91)
     static let purple = Color(red: 0.49, green: 0.39, blue: 0.85)

@@ -9,28 +9,28 @@ struct PlatformView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Button { platform.close() } label: { Label("App", systemImage: "chevron.down").font(.subheadline.weight(.semibold)) }
-                    .frame(minWidth: 52, minHeight: 44).accessibilityLabel("Return to the app")
+            if !platform.immersive || platform.error != nil { HStack(spacing: 12) {
+                Button { platform.close() } label: { Label("Menu", systemImage: "chevron.left").font(.subheadline.weight(.semibold)) }
+                    .frame(minWidth: 52, minHeight: 44).accessibilityLabel("Return to the menu").accessibilityIdentifier("platform.close")
                 Spacer(minLength: 0)
-                Text("IlluminatED").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                Text("IllumWorld").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                 Spacer(minLength: 0)
                 Menu {
                     Button { platform.back() } label: { Label("Previous page", systemImage: "chevron.left") }.disabled(!platform.canGoBack)
                     Button { platform.retry() } label: { Label("Reload page", systemImage: "arrow.clockwise") }
-                    Button { platform.open(path: "/games/world") } label: { Label("My life", systemImage: "house") }
+                    Button { platform.open(path: "/games/world") } label: { Label("Play", systemImage: "gamecontroller") }
                     Button { platform.open(path: "/games/study") } label: { Label("Study", systemImage: "book") }
                     Button { platform.sharePage() } label: { Label("Share page", systemImage: "square.and.arrow.up") }
                     Button { signInHelp = true } label: { Label("Sign-in help", systemImage: "person.crop.circle.badge.questionmark") }
                 } label: { Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44) }
                     .accessibilityLabel("Platform options")
-            }.padding(.horizontal, 14).background(.bar)
+            }.padding(.horizontal, 14).background(.bar) }
             if platform.offline {
-                Label("Offline · revision and Focus work in the app", systemImage: "wifi.slash")
+                Label("Offline · practice and Focus still work from the menu", systemImage: "wifi.slash")
                     .font(.caption).frame(maxWidth: .infinity).padding(8).background(Color.orange.opacity(0.12))
             }
             ZStack(alignment: .top) {
-                PlatformWebView(session: platform)
+                PlatformWebView(session: platform).ignoresSafeArea(edges: platform.immersive ? .all : [.bottom, .horizontal])
                 if platform.loading { ProgressView().progressViewStyle(.linear).accessibilityLabel("Loading platform") }
                 if let error = platform.error {
                     VStack(spacing: 20) {
@@ -43,7 +43,19 @@ struct PlatformView: View {
                 }
             }
         }
-        .background(AppDesign.background)
+        .background(platform.immersive ? AppDesign.navy : AppDesign.background)
+        .overlay(alignment: .leading) {
+            // In the city: a small tab on the edge, clear of the joystick and the map.
+            if platform.immersive && platform.error == nil {
+                Button { platform.close() } label: {
+                    Image(systemName: "chevron.left").font(.headline.weight(.heavy)).foregroundStyle(.white)
+                        .frame(width: 30, height: 54).background(.black.opacity(0.4), in: UnevenRoundedRectangle(bottomTrailingRadius: 16, topTrailingRadius: 16))
+                        .frame(width: 44, height: 60, alignment: .leading).contentShape(Rectangle())
+                }.ignoresSafeArea(edges: .leading).accessibilityLabel("Back to the menu").accessibilityIdentifier("platform.close")
+            }
+        }
+        .statusBarHidden().persistentSystemOverlays(platform.immersive ? .hidden : .automatic)
+        .defersSystemGestures(on: platform.immersive ? .all : [])
         .alert("Your platform membership", isPresented: $platform.subscriptionNotice) {
             Button("Continue", role: .cancel) { }
         } message: { Text("This iOS build doesn’t sell digital subscriptions. Sign in to use the features already included with your account or school access. Free study and offline revision are available.") }
