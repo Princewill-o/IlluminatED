@@ -1060,12 +1060,19 @@ export function hospitalMap(): WorldMap {
   const g = new Grid(26, 16, ".");
   g.border("#");
   for (let x = 1; x < 25; x++) g.set(x, 0, "W");
+  // Curtained bays along the back wall, heads to the wall; the scanner room between the wards.
+  for (const x of [2, 6, 17, 21]) g.fill(x, 1, 3, 2, "d");
+  g.fill(11, 1, 4, 3, "A");
+  g.fill(10, 1, 1, 4, "X"); g.fill(15, 1, 1, 4, "X");
+  g.fill(11, 6, 4, 1, "k"); // nurses' station
+  g.set(1, 4, "b"); g.set(24, 4, "b");
+  // Pharmacy hatch on the left, reception in the middle, waiting lounge on the right.
+  g.fill(1, 8, 6, 1, "v"); g.fill(1, 10, 6, 1, "k"); g.fill(7, 8, 1, 3, "X");
   g.fill(10, 11, 6, 1, "r");
-  g.fill(3, 2, 8, 1, "b");
-  for (const x of [2, 6, 17, 21]) g.fill(x, 4, 3, 2, "d");
-  g.set(1, 1, "p");
-  g.set(24, 1, "p");
-  g.fill(17, 9, 4, 1, "s");
+  g.fill(17, 9, 4, 1, "s"); g.fill(17, 12, 4, 1, "s"); g.fill(18, 10, 2, 1, "o");
+  g.fill(22, 8, 3, 1, "F"); g.set(23, 12, "o");
+  g.fill(2, 13, 3, 1, "o"); g.set(8, 13, "o");
+  g.set(1, 1, "p"); g.set(24, 1, "p"); g.set(1, 12, "p"); g.set(24, 14, "p");
   return finish(
     {
       id: "hospital",
@@ -1076,7 +1083,7 @@ export function hospitalMap(): WorldMap {
         { id: "doctor", rect: px(12, 12, 2, 1), label: "See a doctor (free, takes a moment)", to: { kind: "doctor" } },
         { id: "exit", rect: px(12, 15, 2, 1), label: "Back out to London", to: { kind: "map", mapId: "city", label: "London" } },
       ],
-      rooms: [{ name: "West ward · recovery bays", rect: px(1, 3, 10, 4) }, { name: "East ward · observation bays", rect: px(16, 3, 9, 4) }, { name: "Reception and waiting lounge", rect: px(9, 9, 15, 5) }],
+      rooms: [{ name: "West ward · recovery bays", rect: px(1, 1, 9, 6) }, { name: "East ward · observation bays", rect: px(16, 1, 9, 6) }, { name: "Reception and waiting lounge", rect: px(9, 9, 15, 5) }],
       spawn: centre(13, 13),
       accent: "#15987f",
       sign: { x: 13, y: 8, text: "St Thomas' Hospital" },
