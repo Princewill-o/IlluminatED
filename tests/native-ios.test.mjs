@@ -187,3 +187,14 @@ test("native assets have an opaque 1024 icon and every Swift source belongs to t
   assert.ok(project.includes("RevisionPack.json"));
   assert.ok(project.includes("LaunchScreen.storyboard"));
 });
+
+test("only Swift files are compiled into the iPhone app", async () => {
+  const project = (await import("node:fs")).readFileSync("ios/IlluminatED.xcodeproj/project.pbxproj", "utf8");
+  const files = [...project.matchAll(/isa = PBXSourcesBuildPhase;[\s\S]*?files = \(([\s\S]*?)\);/g)].flatMap((m) => m[1].match(/[0-9A-F]{24}/g) ?? []);
+  if (!files.length) throw new Error("no sources");
+  for (const id of files) {
+    const ref = project.match(new RegExp(`${id}[^=]*= \\{[^}]*fileRef = ([0-9A-F]{24})`))?.[1];
+    const type = project.match(new RegExp(`${ref}[^=]*= \\{[^}]*lastKnownFileType = "?([\\w.]+)`))?.[1];
+    if (type !== "sourcecode.swift") throw new Error(`${id} compiles a ${type}`);
+  }
+});
