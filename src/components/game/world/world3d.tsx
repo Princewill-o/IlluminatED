@@ -5288,7 +5288,7 @@ export function World3D({
         me.char.play(me.locomotion);
       }
       const homeAction = getHomeAction?.();
-      playerRing.visible = !overview && !homeAction && viewRef.current !== "first" && viewRef.current !== "behind";
+      playerRing.visible = !overview && !homeAction && viewRef.current !== "first" && viewRef.current !== "behind" && !(process.env.NODE_ENV === "development" && (window as unknown as { __film?: unknown }).__film);
       for (const screen of homeScreens) {
         const watching = homeAction?.animation === "watch" || homeAction?.animation === "play";
         (screen.material as THREE.MeshLambertMaterial).color.set(watching ? ["#5d9ca9", "#92b870", "#bb9169", "#997ab7"][Math.floor(now / 1200) % 4] : "#609ca4");

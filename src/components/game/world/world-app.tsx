@@ -392,6 +392,11 @@ export function WorldApp({
     if(hiresReady&&!hires.has(role.id)){setHiring({role,stage:"advert",name:""});return;}
     setDailyJob(null);setRoleShift({role,level});
   };
+  // Filming only: start any shift, or travel, from a script.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    (window as unknown as { __shift?: unknown }).__shift = (id: string, level = 1) => { const role = ROLES.find((r) => r.id === id); if (role) { setDailyJob(null); setRoleShift({ role, level }); } };
+  }, []);
   // Arriving for an interview: reception is waiting.
   useEffect(()=>{if(interviewAt&&interviewAt.role.place.mapId===mapId){setHiring({role:interviewAt.role,stage:"reception",name:interviewAt.name});setInterviewAt(null);}},[interviewAt,mapId]);
   const [university,setUniversity]=useState<{id:string;topic:"courses"|"events"|"networking"}|null>(null);
@@ -690,6 +695,7 @@ export function WorldApp({
     }
   };  const driveCarRef = useRef(driveCar);
   driveCarRef.current = driveCar;
+  useEffect(() => { if (process.env.NODE_ENV === "development") (window as unknown as { __drive?: unknown }).__drive = (car: string) => driveCarRef.current(car); }, []);
   // Out through the garage door: once you're on the street, take the car or bike you picked.
   useEffect(() => {
     const take = leaveWith.current;

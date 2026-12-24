@@ -104,3 +104,14 @@
 }
 /* Icons keep their height when the list is longer than the screen. */
 .iphone .phone-grid { grid-auto-rows: max-content; }
+
+/* The shift card on a phone: under your name, above the stick. The place name gives way to it. */
+[data-phone-platform]:has(.shift-card) [data-hud-rail="tl"] { display: none; }
+[data-phone-platform] .shift-card { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: max(14px, env(safe-area-inset-left)); width: 258px; transform: none; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(13 22 44 / 0.8); font-size: 13px; }
+[data-phone-platform] .shift-card > div { padding: 5px 14px; }
+[data-phone-platform] .shift-card > div + div { padding: 8px 14px 9px; }
+[data-phone-platform] .shift-card__extra { display: none; }
+[data-phone-platform] .shift-card__needs { display: flex; flex-wrap: wrap; gap: 1px 11px; font-size: 13px; }
+@media (orientation: landscape) and (max-height: 500px) { [data-phone-platform] .shift-card { max-height: 172px; overflow-y: auto; } }
+/* The round map points the way; the place it leads to is on the ground trail. */
+.hud-rail[data-touch] button[title="Map"] > span:not(.sr-only) { display: none; }

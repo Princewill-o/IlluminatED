@@ -108,6 +108,9 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
     for (const st of stations) JOB_STATIONS.push({ id: st.id, x: st.px, y: st.py, label: st.label, colour: role.colour, needed: order.ordered ? st.id === nextNeed : order.needs.includes(st.id) && !collected.includes(st.id), done: collected.includes(st.id) });
   }, [atWork, phase, stations, order, nextNeed, collected, role.colour]);
 
+  // Filming only: lets a script read where the work is.
+  useEffect(() => { if (process.env.NODE_ENV === "development") (window as unknown as { __job?: unknown }).__job = { stations: JOB_STATIONS, player: PLAYER, work: PLAYER_WORK, counter: counterSpot, phase }; }, [phase, counterSpot]);
+
   // Where to go next on the map.
   useEffect(() => {
     if (phase === "travel") { onTarget(null); return; }
@@ -195,13 +198,13 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
   const nameOf = (id: string) => stations.find((x) => x.id === id)?.label ?? id;
 
   return (
-    <aside className="absolute top-28 left-1/2 z-[70] w-[min(390px,calc(100%-24px))] -translate-x-1/2 overflow-hidden md:top-[216px] md:left-4 md:w-[340px] md:translate-x-0 rounded-2xl border-b-4 border-black/40 bg-[#13203a]/95 text-white shadow-xl" aria-live="polite">
+    <aside className="shift-card absolute top-28 left-1/2 z-[70] w-[min(390px,calc(100%-24px))] -translate-x-1/2 overflow-hidden md:top-[216px] md:left-4 md:w-[340px] md:translate-x-0 rounded-2xl border-b-4 border-black/40 bg-[#13203a]/95 text-white shadow-xl" aria-live="polite">
       <div className="flex items-center gap-2 px-4 py-2" style={{ background: role.colour }}>
         <p className="text-xs font-black tracking-widest uppercase">{role.title} · {roleTiers(role)[tier].title}</p>
         <p className="ml-auto flex items-center gap-1 text-xs font-black"><Coins className="size-3.5" />{shiftPay} this shift</p>
       </div>
       <div className="p-4">
-        {practice && error && job === 0 && phase !== "done" && <p className="mb-2 rounded-xl bg-white/10 p-2 text-xs">{error} Practice jobs don&apos;t pay.{role.plus && <> <a href="/pricing" className="font-black text-[#ffd166] underline">See Plus</a></>}</p>}
+        {practice && error && job === 0 && phase !== "done" && <p className="shift-card__extra mb-2 rounded-xl bg-white/10 p-2 text-xs">{error} Practice jobs don&apos;t pay.{role.plus && <> <a href="/pricing" className="font-black text-[#ffd166] underline">See Plus</a></>}</p>}
         {phase === "travel" && (
           <>
             <p className="text-sm">Your shift is at <b>{def.building}</b>. Clients come to you there.</p>
@@ -210,19 +213,19 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
         )}
         {(phase === "client" || phase === "collect") && (
           <>
-            <p className="text-[11px] font-bold text-white/60">Client {job + 1} · {order.client} ({def.clientKind})</p>
+            <p className="shift-card__extra text-[11px] font-bold text-white/60">Client {job + 1} · {order.client} ({def.clientKind})</p>
             <p className="mt-1 text-base leading-snug font-black">&ldquo;{order.line}&rdquo;</p>
             {phase === "client" ? <p className="mt-2 text-sm text-white/70">{order.client} is coming to the counter…</p> : !atWork ? (
               <button type="button" onClick={() => onTravel(workplace, def.building)} className="mt-3 min-h-11 w-full rounded-full bg-[#ffd166] px-4 font-black text-[#13203a]">Back to {def.building}</button>
             ) : (
               <>
-                <p className="mt-2 text-[11px] font-bold tracking-wider text-white/60 uppercase">What it needs{order.ordered ? ", in order" : ""}</p>
-                <ul className="mt-1 grid gap-1 text-sm">
+                <p className="shift-card__extra mt-2 text-[11px] font-bold tracking-wider text-white/60 uppercase">What it needs{order.ordered ? ", in order" : ""}</p>
+                <ul className="shift-card__needs mt-1 grid gap-1 text-sm">
                   {order.needs.map((n) => <li key={n} className={cn("flex items-center gap-2", collected.includes(n) ? "text-[#7ee39b]" : n === nextNeed ? "font-black text-[#ffd166]" : "")}>{collected.includes(n) ? "✓" : "○"} {nameOf(n)}</li>)}
                 </ul>
                 {collected.some((c) => !order.needs.includes(c)) && <p className="mt-1 text-xs text-[#ff9f8a]">Not needed: {collected.filter((c) => !order.needs.includes(c)).map(nameOf).join(", ")}</p>}
-                <p className="mt-2 text-xs text-white/70">{working ? `Working: ${working}…` : allCollected ? (def.mode === "counter" ? `All done. Hand it to ${order.client} at the counter.` : def.mode === "ride" ? "Ready. Head out and pick up your passenger." : "Order ready. Head out and deliver it.") : "Walk onto the glowing stations to use them."}</p>
-                {!allCollected && collected.length > 0 && def.mode === "counter" && <button type="button" onClick={() => setPhase("handover")} className="mt-2 text-xs text-white/60 underline">Hand it over as it is</button>}
+                <p className="shift-card__extra mt-2 text-xs text-white/70">{working ? `Working: ${working}…` : allCollected ? (def.mode === "counter" ? `All done. Hand it to ${order.client} at the counter.` : def.mode === "ride" ? "Ready. Head out and pick up your passenger." : "Order ready. Head out and deliver it.") : "Walk onto the glowing stations to use them."}</p>
+                {!allCollected && collected.length > 0 && def.mode === "counter" && <button type="button" onClick={() => setPhase("handover")} className="mt-2 mr-4 text-xs text-white/60 underline">Hand it over as it is</button>}
               </>
             )}
           </>
