@@ -161,24 +161,33 @@ export function serviceAccuracy(order: ClientOrder, collected: string[]) {
  * The workplace for a role: its own building interior with the role's stations along the
  * walls, a counter by the door where clients come to you, and the exit to the city.
  */
-export const ROLE_MAP_W = 26, ROLE_MAP_H = 18;
+export const ROLE_MAP_W = 18, ROLE_MAP_H = 14;
 export function roleStationSpots(def: ClientJobDef) {
   // Stations around three walls; positions are the floor tile in front of each station's furniture.
   const slots: { fx: number; fy: number; x: number; y: number }[] = [];
-  for (let x = 3; x <= 22 && slots.length < 8; x += 4) slots.push({ fx: x, fy: 2, x, y: 3 });
-  for (let y = 6; y <= 10 && slots.length < 10; y += 4) { slots.push({ fx: 1, fy: y, x: 2, y }); slots.push({ fx: 24, fy: y, x: 23, y }); }
+  for (let x = 2; x <= 14 && slots.length < 8; x += 3) slots.push({ fx: x, fy: 2, x, y: 3 });
+  for (let y = 5; y <= 8 && slots.length < 10; y += 3) { slots.push({ fx: 1, fy: y, x: 2, y }); slots.push({ fx: ROLE_MAP_W - 2, fy: y, x: ROLE_MAP_W - 3, y }); }
   return def.stations.map((s, i) => ({ ...s, ...slots[i % slots.length] }));
 }
-export const ROLE_COUNTER = { x: 13, y: 12 };
-export function roleMapTiles(def: ClientJobDef) {
+export const ROLE_COUNTER = { x: 9, y: 8 };
+/**
+ * Extra furniture that makes each workplace look like the real one: [tile, x, y, width, depth].
+ * Keep clear: the tile in front of every station, both sides of the counter (rows 7-12, x 5-12) and the door.
+ * What each piece looks like is drawn in components/game/world/interiors/roles.ts.
+ */
+export const ROLE_LAYOUT: Record<string, [tile: string, x: number, y: number, w: number, d: number][]> = {
+  barber: [["s", 13, 11, 3, 1], ["o", 13, 9, 2, 1], ["b", 16, 7, 1, 2], ["t", 7, 5, 1, 1], ["t", 10, 5, 1, 1], ["t", 13, 5, 1, 1]],
+};
+export function roleMapTiles(def: ClientJobDef, roleId = "") {
   const t: string[][] = Array.from({ length: ROLE_MAP_H }, (_, y) => Array.from({ length: ROLE_MAP_W }, (_, x): string => (x === 0 || y === 0 || x === ROLE_MAP_W - 1 || y === ROLE_MAP_H - 1 ? "#" : ".")));
   for (let x = 2; x < ROLE_MAP_W - 2; x += 3) t[0][x] = "W";
   for (const s of roleStationSpots(def)) t[s.fy][s.fx] = s.tile === "A" ? "A" : s.tile;
   // The service counter between you and the client.
-  for (let x = 10; x <= 16; x++) t[ROLE_COUNTER.y + 1][x] = "r";
-  t[ROLE_COUNTER.y + 1][13] = ".";
-  t[ROLE_MAP_H - 1][12] = t[ROLE_MAP_H - 1][13] = "e";
-  t[ROLE_MAP_H - 4][2] = "p"; t[ROLE_MAP_H - 4][23] = "p";
+  for (let x = ROLE_COUNTER.x - 3; x <= ROLE_COUNTER.x + 3; x++) t[ROLE_COUNTER.y + 1][x] = "r";
+  t[ROLE_COUNTER.y + 1][ROLE_COUNTER.x] = ".";
+  t[ROLE_MAP_H - 1][8] = t[ROLE_MAP_H - 1][9] = "e";
+  t[ROLE_MAP_H - 3][1] = "p"; t[ROLE_MAP_H - 3][ROLE_MAP_W - 2] = "p";
+  for (const [tile, x, y, w, d] of ROLE_LAYOUT[roleId] ?? []) for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) t[j][i] = tile;
   return t.map((r) => r.join(""));
 }
 /** A client waiting spot in the city for deliveries and rides: in front of a building's door. */
@@ -194,17 +203,17 @@ export function roleWorkplaceMap(id: string, title: string, colour: string): Wor
   const roleId = id.replace(/^role-/, "");
   const def = clientJob(roleId);
   if (!def) return null;
-  const tiles = roleMapTiles(def);
+  const tiles = roleMapTiles(def, roleId);
   const stations = roleStationSpots(def);
   return {
     id, kind: "office", name: `${def.building} · ${title}`,
     cols: ROLE_MAP_W, rows: ROLE_MAP_H, width: ROLE_MAP_W * TILE, height: ROLE_MAP_H * TILE, tiles,
     structures: [],
-    portals: [{ id: "exit", rect: { x: 12 * TILE, y: (ROLE_MAP_H - 2) * TILE, w: 2 * TILE, h: TILE }, label: "Out to the city", to: { kind: "map", mapId: "city", label: "London" } }],
+    portals: [{ id: "exit", rect: { x: 8 * TILE, y: (ROLE_MAP_H - 2) * TILE, w: 2 * TILE, h: TILE }, label: "Out to the city", to: { kind: "map", mapId: "city", label: "London" } }],
     rooms: [{ name: def.building, rect: { x: TILE, y: TILE, w: (ROLE_MAP_W - 2) * TILE, h: (ROLE_MAP_H - 2) * TILE } }],
-    spawn: { x: 13 * TILE, y: (ROLE_MAP_H - 3) * TILE },
+    spawn: { x: 9 * TILE, y: (ROLE_MAP_H - 3) * TILE },
     accent: colour,
-    sign: { x: 13, y: 8, text: `${def.building}: ${stations.map((s) => s.label.split(":")[0]).slice(0, 3).join(" · ")}` },
+    sign: { x: 9, y: 5, text: `${def.building}: ${stations.map((s) => s.label.split(":")[0]).slice(0, 3).join(" · ")}` },
     theme: { floor: ["#e9e4da", "#dfd8cb"], wall: "#f2ede3", skirting: colour },
   };
 }

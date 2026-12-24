@@ -33,6 +33,8 @@ import { homeFurniture, kitFurnitureAsset, kitFurnitureFor } from "./home-furnit
 import { HudSlot } from "./hud";
 import { illustratedLightShader, updateIllustratedLight } from "./illustrated-light";
 import { impactEffects } from "./impact-fx";
+import { buildRoom } from "./interiors";
+import { roomShader } from "./interiors/kit";
 import { londonEye } from "./london-eye3d";
 import { addMeadow } from "./meadow3d";
 import { makeNameplate } from "./nameplate";
@@ -206,6 +208,7 @@ function bend(m: THREE.Material) {
 /** The shadow map is drawn in the flat world (see bend). */
 const FLAT_DEPTH = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
 /** Every solid, flat-coloured thing in the city shares these two. */
+roomShader(cutawayShader);
 const CITY = createCityMaterial(bend), CITY_DOUBLE = createCityMaterial(bend, THREE.DoubleSide);
 const bendAll = (o: THREE.Object3D) =>
   o.traverse((c) => {
@@ -2130,7 +2133,10 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
   const office = map.kind === "office";
   const hotel = map.id.startsWith("hotel-") && map.kind !== "home";
   const deskOffice = office && !["workplace-pizzazz", "workplace-tescow"].includes(map.id);
-  for (let y = 0; y < H; y++)
+  // Designed rooms (interiors/) bring their own floor, walls and furniture in one mesh.
+  const room = buildRoom(map, sign);
+  if (room) { g.add(room.root); room.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) bend(m); }); g.userData.room = room.update; }
+  if (!room) for (let y = 0; y < H; y++)
     for (let x = 0; x < Wd; x++) {
       const ch = rows[y][x];
       if (ch === "G" && (map.kind === "prison" || map.id === "police-station")) {
@@ -2191,7 +2197,7 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
   }
   // Office / station furniture from tile runs.
   // (Offices with an upper floor have both: Blender props in the wing and tile furniture elsewhere.)
-  if (!home && (!map.props || map.design))
+  if (!room && !home && (!map.props || map.design))
     for (let y = 0; y < H; y++) {
       let x = 0;
       while (x < Wd) {
@@ -2351,8 +2357,8 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
         x += w;
       }
     }
-  for(const detail of [...roomKitDetails(map),...studyKitDetails(map)])jobs.push(placeKitDetail(g,detail));
-  if(map.kind==='hospital'){
+  if(!room)for(const detail of [...roomKitDetails(map),...studyKitDetails(map)])jobs.push(placeKitDetail(g,detail));
+  if(!room&&map.kind==='hospital'){
     hospitalBeds(rows).forEach((bay,index)=>{
       jobs.push(kaykitInteriorProp(g,hospitalAsset(['bed_1','bed_2','bed_4'][index%3]),bay.x,bay.y,1.55,.95,false,0,.03,bay.h));
       jobs.push(kaykitInteriorProp(g,hospitalAsset(index%2?'machine_2':'machine_1'),bay.x+1.8,bay.y,.8,1.15));
@@ -2366,7 +2372,7 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
     for(let x=1;x<Wd-1;x++)box(g,'#397f79',x,.05,.97,x+1,.85,1.025);
     const board=sign('ST THOMAS  ·  CARE & RECOVERY',{bg:'#276b67',fg:'#e9f4e9',w:8,h:.6});board.position.set(Wd/2,2.1,1.04);g.add(board);
   }
-  if(map.id==='study-lobby'){
+  if(!room&&map.id==='study-lobby'){
     for(let x=1;x<Wd-1;x++){
       box(g,'#416e70',x,.05,.97,x+1,.85,1.025);
       box(g,'#c7ab74',x,.85,.98,x+1,.9,1.03);
@@ -2376,7 +2382,7 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
     const subtitle=sign('LEARN  ·  MAKE  ·  EXPLORE CAREERS',{bg:'#416e70',fg:'#f6efd9',w:7,h:.3});
     subtitle.position.set(Wd/2,1.62,1.05);g.add(subtitle);
   }
-  if(office&&map.design&&map.id!=='workplace-pizzazz'&&map.id!=='venture-hub'){
+  if(!room&&office&&map.design&&map.id!=='workplace-pizzazz'&&map.id!=='venture-hub'){
     const accent=map.design.trim;
     for(let x=1;x<Wd-1;x++){
       box(g,accent,x,.05,.97,x+1,.76,1.025);
@@ -2388,7 +2394,7 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
     const caption=sign(map.design.room.toUpperCase(),{bg:accent,fg:'#f6efdc',w:6,h:.3});
     caption.position.set(Wd/2,1.68,1.05);g.add(caption);
   }
-  if(map.id==='workplace-pizzazz'||map.id==='venture-hub'){
+  if(!room&&(map.id==='workplace-pizzazz'||map.id==='venture-hub')){
     const trim=map.id==='workplace-pizzazz'?'#335a4c':'#385e57';
     // Joinery follows the existing boundary walls; nothing projects into a walkable route.
     for(let x=1;x<Wd-1;x++){
@@ -2812,9 +2818,11 @@ export function World3D({
         if(!glass.isEmpty()) glass.getCenter(position);
       }));
     };
+    let updateRoom: ((t: number, dt: number, x: number, z: number) => void) | null = null;
     if (indoors) {
-      interior(world, map, jobs, station);
-      if (map.id === "garage") garageScene(world, map);
+      const inside = interior(world, map, jobs, station);
+      updateRoom = inside.userData.room ?? null;
+      if (map.id === "garage" && !updateRoom) garageScene(world, map);
       else if (map.kind === "home") {
         buildRoomShell(world, map.room ?? DEFAULT_ROOM);
         for (const x of [3, 16]) {
@@ -3104,7 +3112,7 @@ export function World3D({
     if(ambience) { bendAll(ambience.group); bend(ambience.motes.material); }
     let nextLampUpdate = 0;
 
-    if (map.id === "study-lobby") learningLobby(world, map);
+    if (map.id === "study-lobby" && !updateRoom) learningLobby(world, map);
 
     // Portal markers: doors at entrances, soft glowing rings elsewhere.
     const rings: THREE.Mesh[] = [];
@@ -5095,6 +5103,7 @@ export function World3D({
           light.position.y = LIFT_CABIN.travelling ? ((index*.6-secs*LIFT_CABIN.direction*1.6)%3.6+3.6)%3.6-index*.6 : 0;
         });
       }
+      updateRoom?.(now / 1000, reduce ? 0 : dt, mx, mz);
       // Doors near you are built and animated; far ones are put away. They open for other players too.
       if (doorSpots.length) { doorPeople.length = 1; doorPeople[0] = { x: mx, z: mz }; for (const b of others.values()) if (b.root.visible) doorPeople.push(b); }
       for (const spot of doorSpots) {
