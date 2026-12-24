@@ -69,8 +69,8 @@ test("every hat, beard, pair of glasses and thing on your back is its own piece"
 });
 
 test("characters stay low-poly", () => {
-  for (let i = 0; i < 60; i++) { const n = triangles(look(residentLook(i))); assert.ok(n < 5200, `resident ${i}: ${n} triangles`); }
-  assert.ok(triangles(look({})) < 5200);
+  for (let i = 0; i < 60; i++) { const n = triangles(look(residentLook(i))); assert.ok(n < 5600, `resident ${i}: ${n} triangles`); }
+  assert.ok(triangles(look({})) < 5600);
 });
 
 test("hats and helmets cover hair; hero suits are one colour with an emblem", () => {

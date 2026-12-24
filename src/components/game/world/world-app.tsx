@@ -24,7 +24,8 @@ import { Deliveries } from "./deliveries";
 import { DeveloperTeleport, type TeleportDestination } from "./developer-teleport";
 import { DisputeHelp } from "./dispute-help";
 import { EventArcade, type EventGame } from "./event-arcade";
-import { FLIGHT_SCHOOL_KEY, FLIGHT_STEPS, FlightSchoolDesk, FlightSchoolGuide, FlightSchoolQuiz, PlaneCutscene } from "./flight-school";
+import { PlaneCutscene } from "./flight-cutscene";
+import { FLIGHT_SCHOOL_KEY, FLIGHT_STEPS, FlightSchoolDesk, FlightSchoolGuide, FlightSchoolQuiz } from "./flight-school";
 import { GameFeedback } from "./game-feedback";
 import { GameMenu, saveResume } from "./game-menu";
 import { HiringFlow, type HiringStage } from "./hiring";
@@ -1677,16 +1678,20 @@ export function WorldApp({
         <p className="mt-1 text-xs">{Math.round(homeAction.duration / 1000)} seconds · needs improve when you finish</p>
         <button type="button" onClick={() => setHomeAction(null)} className="mt-3 min-h-11 rounded-full bg-[#183b35] px-5 text-xs font-bold text-white">Stop activity</button>
       </div></HudSlot>}
-      {mapId === "garage" && !busy && !workshop && <HudSlot area="bc" order={3}><div className="flex max-w-[92vw] flex-wrap justify-center gap-2">
-        {garage.map((c) => (
-          <button key={c} type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { car: c }; void onPortal(out); }}
-            className="jelly rounded-full bg-[#13203a] px-4 py-3 text-sm font-black text-white shadow-lg">Drive out: {carById(c)?.name ?? c}</button>
-        ))}
-        {myBike && <button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); }}
-          className="jelly rounded-full px-4 py-3 text-sm font-black text-white shadow-lg" style={{ background: myBike.colour === "#f3f6fb" ? "#7a3cf0" : myBike.colour }}>Ride your bike out</button>}
-        <button type="button" onClick={() => setWorkshop(true)} className="jelly rounded-full bg-[#7a3cf0] px-4 py-3 text-sm font-black text-white shadow-lg">{myBike ? "Bike workshop" : "Build your own bike"}</button>
-        {!garage.length && <button type="button" onClick={() => setBrowser("autohub")} className="jelly rounded-full bg-white px-4 py-3 text-sm font-black text-[#13203a] shadow-lg">Buy a car on AutoHub</button>}
-      </div></HudSlot>}
+      {mapId === "garage" && !busy && !workshop && <HudSlot area="bc" order={3}><section aria-label="Your vehicles" className="hud-card w-[min(24rem,92vw)] p-2 text-left">
+        <ul className="max-h-[38vh] overflow-y-auto">
+          {garage.map((c) => (
+            <li key={c}><button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { car: c }; void onPortal(out); }}
+              className="hud-btn w-full !justify-between !text-sm"><span className="inline-flex items-center gap-2.5"><CarFront className="size-4" aria-hidden />{carById(c)?.name ?? c}</span><span className="text-[#2457cb]">Drive out</span></button></li>
+          ))}
+          {myBike && <li><button type="button" onClick={() => { const out = map.portals.find((p) => p.id === "garage-out"); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); }}
+            className="hud-btn w-full !justify-between !text-sm"><span className="inline-flex items-center gap-2.5"><span className="size-4 rounded" style={{ background: myBike.colour }} aria-hidden />Your bike</span><span className="text-[#2457cb]">Ride out</span></button></li>}
+        </ul>
+        <div className="mt-1 flex flex-wrap gap-1.5 border-t border-[#14233b]/10 pt-2">
+          <button type="button" onClick={() => setWorkshop(true)} className="hud-btn hud-btn--main flex-1">{myBike ? "Bike workshop" : "Build your own bike"}</button>
+          {!garage.length && <button type="button" onClick={() => setBrowser("autohub")} className="hud-btn flex-1">Buy a car on AutoHub</button>}
+        </div>
+      </section></HudSlot>}
       {workshop && <BikeWorkshop clout={wallet} own={myBike} onClose={() => setWorkshop(false)}
         onSaved={(b, left) => { setMyBike(b); setWallet(left); say("Saved. Your bike is on its stand in the garage.", true); router.refresh(); }}
         onRide={mapId === "garage" ? () => { const out = map.portals.find((p) => p.id === "garage-out"); setWorkshop(false); if (!out) return; leaveWith.current = { bike: true }; void onPortal(out); } : null} />}
@@ -2078,7 +2083,7 @@ export function WorldApp({
       {roadDestination && <HudSlot area="tc" order={35}><div className="flex max-w-[min(90vw,28rem)] items-center gap-3 rounded-2xl border border-white/20 bg-[#143f35]/95 px-4 py-2 text-white shadow-lg"><MapPinned className="size-4 shrink-0"/><button type="button" onClick={() => setUKRoadsOpen(true)} className="truncate text-left text-xs font-bold">Route to {ukSceneName(roadDestination)}<span className="block text-[10px] font-medium text-[#c0dac8]">Follow the marker · interact at the next junction</span></button><button type="button" aria-label="Cancel UK route" onClick={() => { setRoadDestination(null); setWaypoint(null); }} className="ml-auto rounded-full p-1"><X size={16}/></button></div></HudSlot>}
       {tube && <TubeMap here={tube} stations={STATIONS} offices={offices} onGo={ride} onClose={() => setTube(null)} />}
       {room && (
-        <HudSlot area="tc" order={25}><div className="rounded-full bg-brand px-4 py-2 text-sm font-black" role="status">
+        <HudSlot area="tc" order={25}><div className="hud-card !rounded-full px-4 py-2 text-sm font-extrabold" role="status">
           {room}
           {officeSlug && (
             <Link href={`/messages?org=${officeSlug}`} className="pointer-events-auto ml-2 underline">

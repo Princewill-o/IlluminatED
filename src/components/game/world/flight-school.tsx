@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BookOpen, Plane, X } from "lucide-react";
+import { BookOpen, X } from "lucide-react";
 
 import { PLAYER, TUTOR } from "./art";
 import { HudSlot } from "./hud";
@@ -168,50 +168,6 @@ export function FlightSchoolQuiz({ onDone, onClose }: { onDone: () => void; onCl
           </>
         )}
       </section>
-    </div>
-  );
-}
-
-const FLIGHT_MS = 6500;
-
-/** Take-off from Flight School, over the clouds, and landing in London. */
-export function PlaneCutscene({ onArrive }: { onArrive: () => void }) {
-  const finish = useRef(onArrive);
-  finish.current = onArrive;
-  useEffect(() => {
-    const timer = window.setTimeout(() => finish.current(), FLIGHT_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <div className="fixed inset-0 z-[100012] overflow-hidden bg-[#7ec3f0] text-white" role="status" aria-live="assertive">
-      <style jsx>{`
-        @keyframes fs-sky { 0% { background-position: 0 0; } 100% { background-position: -2000px 0; } }
-        @keyframes fs-plane { 0% { transform: translate(-60vw, 30vh) rotate(-14deg) scale(.7); } 25% { transform: translate(-10vw, 0) rotate(-4deg) scale(1); } 70% { transform: translate(5vw, -2vh) rotate(0deg) scale(1); } 100% { transform: translate(70vw, 22vh) rotate(10deg) scale(.6); } }
-        @keyframes fs-cloud { from { transform: translateX(110vw); } to { transform: translateX(-60vw); } }
-        @keyframes fs-city { 0%, 55% { transform: translateY(100%); } 100% { transform: translateY(0); } }
-        @keyframes fs-dusk { 0%, 50% { opacity: 0; } 100% { opacity: .55; } }
-        @media (prefers-reduced-motion: reduce) { .fs-anim { animation: none !important; } }
-      `}</style>
-      <div className="absolute inset-0 bg-gradient-to-b from-[#3f8fd6] via-[#7ec3f0] to-[#cfe9f9]" />
-      <div className="fs-anim absolute inset-0 bg-gradient-to-b from-[#f2a65a]/0 via-[#f2a65a]/40 to-[#ff7e5f]/60" style={{ animation: `fs-dusk ${FLIGHT_MS}ms ease-in both` }} />
-      {[18, 38, 58, 74].map((top, i) => (
-        <span key={top} className="fs-anim absolute h-14 w-64 rounded-full bg-white/80 blur-[2px]" style={{ top: `${top}%`, animation: `fs-cloud ${2.6 + i * 0.7}s linear ${i * 0.4}s infinite` }} />
-      ))}
-      {/* London skyline rising into view as we descend. */}
-      <svg className="fs-anim absolute inset-x-0 bottom-0 h-[34%] w-full" viewBox="0 0 1200 260" preserveAspectRatio="none" style={{ animation: `fs-city ${FLIGHT_MS}ms ease-out both` }} aria-hidden>
-        <path fill="#26364f" d="M0 260V180h60v-40h40v40h50v-70h30v70h40v-50h60l10-60 10 60h30v-90h12v-30h6v30h12v90h40v-40l40-30 40 30v40h50v-120h20v-20h20v20h20v120h40v-60h70v60h30v-30a60 60 0 0 1 120 0v30h40v-80h40v80h60v-50h50v50h70v-30h40v30h60v80z" />
-        <circle cx="905" cy="150" r="70" fill="none" stroke="#26364f" strokeWidth="6" />
-        <rect y="235" width="1200" height="25" fill="#2f6a8c" />
-      </svg>
-      <div className="fs-anim absolute top-1/2 left-1/2 -mt-10 -ml-24" style={{ animation: `fs-plane ${FLIGHT_MS}ms ease-in-out both` }}>
-        <Plane className="size-48 rotate-45 fill-white text-[#13203a] drop-shadow-[0_18px_20px_rgba(0,0,0,.35)]" strokeWidth={1.2} aria-hidden />
-      </div>
-      <div className="absolute inset-x-4 top-8 mx-auto max-w-xl rounded-3xl border border-white/30 bg-[#13203a]/85 p-5 text-center shadow-xl backdrop-blur">
-        <p className="text-xs font-black tracking-[.18em] text-[#f2d9a6] uppercase">Flight IL101 · Terminal 1 to London</p>
-        <p className="mt-2 text-2xl font-black">Next stop: London</p>
-        <p className="mt-1 text-sm text-white/75">Your new life starts on landing. Study, work, explore and level up.</p>
-        <button type="button" onClick={() => finish.current()} className="pointer-events-auto mt-4 min-h-10 rounded-full border border-white/35 px-5 text-xs font-bold hover:bg-white/10">Skip flight</button>
-      </div>
     </div>
   );
 }
