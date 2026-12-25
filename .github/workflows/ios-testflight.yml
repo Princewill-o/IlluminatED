@@ -26,7 +26,9 @@ jobs:
           set -euo pipefail
           [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$PRIVATE_KEY" ] || { echo "::error::Add the ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY secrets first (docs/ios-release.md)"; exit 1; }
           KEY="$RUNNER_TEMP/key.p8"; trap 'rm -f "$KEY"' EXIT
-          (umask 077; printf '%s\n' "$PRIVATE_KEY" > "$KEY")
+          # Rebuilt line by line, so a key pasted into a one-line box still works.
+          BODY="$(printf '%s' "$PRIVATE_KEY" | sed -E 's/-----(BEGIN|END) PRIVATE KEY-----//g' | tr -d '[:space:]')"
+          (umask 077; { echo '-----BEGIN PRIVATE KEY-----'; printf '%s\n' "$BODY" | fold -w 64; echo '-----END PRIVATE KEY-----'; } > "$KEY")
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>P7K4GD5C95</string></dict></plist>' > "$RUNNER_TEMP/export.plist"
           cd ios
