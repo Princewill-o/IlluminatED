@@ -23,6 +23,9 @@ final class LocalProgress: ObservableObject {
         completeFocusIfNeeded()
     }
 
+    /// Practice rounds finished today, against the daily goal.
+    var today: DailyGoal { DailyGoal(dates: results.map(\.date)) }
+
     func record(_ result: RevisionResult) {
         guard result.valid, !results.contains(where: { $0.id == result.id }) else { return }
         results.insert(result, at: 0)

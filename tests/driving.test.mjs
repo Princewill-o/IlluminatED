@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { projectData } from "../scripts/lib/project-data.mjs";
 
 const { CAR_LENGTH, CAR_WIDTH } = projectData("src/game/core/vehicles.ts");
-const { driveStep, vehicleFits, nearestDrivingSpot, nearestParkingSpot, nudgePedestrianFromTraffic } = projectData("src/game/core/driving.ts");
+const { driveStep, vehicleFits, nearestDrivingSpot, carPickupSpot, gateAhead, nearestParkingSpot, nudgePedestrianFromTraffic } = projectData("src/game/core/driving.ts");
 const TILE = 32;
 const street = () => {
   const tiles = Array.from({ length: 24 }, (_, y) => Array.from({ length: 32 }, (_, x) =>
@@ -137,4 +137,12 @@ test("every city traffic route uses lanes that support a moving full-sized car",
       assert.ok(Math.hypot(driven.x - state.x, driven.y - state.y) > TILE / 2, `route ${r} segment ${i}: moves`);
     }
   }
+});
+
+test("a car called in Fountain Square doesn't start in the motorway gate", () => {
+  const { CITY } = projectData("src/game/core/world.ts");
+  assert.ok(gateAhead(CITY, nearestDrivingSpot(CITY, CITY.spawn)), "the nearest lane leads into the M25 gate");
+  const spot = carPickupSpot(CITY, CITY.spawn);
+  assert.ok(spot && vehicleFits(CITY, spot) && !gateAhead(CITY, spot));
+  assert.ok(Math.hypot(spot.x - CITY.spawn.x, spot.y - CITY.spawn.y) < 20 * TILE, "still close by");
 });

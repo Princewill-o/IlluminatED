@@ -344,6 +344,13 @@ export function WorldView({
   useEffect(()=>setGraphicsState("loading"),[map.id]);
   const speedRef = useRef(speed);
   const walkInput = useRef({ x: 0, y: 0 });
+  // The Run button on touch screens: on until you tap it again.
+  const runHeld = useRef(false);
+  useEffect(() => {
+    const run = (event: Event) => { runHeld.current = Boolean((event as CustomEvent).detail); };
+    window.addEventListener("illumed:run", run);
+    return () => window.removeEventListener("illumed:run", run);
+  }, []);
   speedRef.current = speed;
   const carRef = useRef(car);
   carRef.current = car;
@@ -692,7 +699,7 @@ export function WorldView({
         stepped = { x: entering.x + (r.x + r.w / 2 - entering.x) * k, y: entering.y + (r.y + PLAYER_RADIUS + 1 - entering.y) * k };
         if (k >= 1) { stepIn.current = null; walkInput.current = { x: 0, y: 0 }; const { portal } = entering; window.setTimeout(() => portalCallback.current(portal), 0); }
       } else if (entering) stepIn.current = null;
-      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") ? RUN : 1)));
+      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") || runHeld.current ? RUN : 1)));
       if(map.id.startsWith("lift-cabin") && LIFT_CABIN.doors<.85) next={x:Math.max(2.4*TILE,Math.min(6.6*TILE,next.x)),y:Math.max(1.4*TILE,Math.min(4.6*TILE,next.y))};
       // Shoved: slide back over about a third of a second, stopping at walls.
       if (!driven && (SHOVE.x || SHOVE.y)) {
@@ -910,8 +917,10 @@ export function WorldView({
       if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return;
       setSheet((open) => !open);
     };
+    const open = () => { if (!pausedRef.current) setSheet(true); };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("illumed:emotes", open);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("illumed:emotes", open); };
   }, []);
   const sayIt = (id: string) => {
     const text = chatText(id);

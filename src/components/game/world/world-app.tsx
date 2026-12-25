@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
+import { BookOpen, Briefcase, CarFront, Globe, CircleHelp, Crown, DoorOpen, Feather, Footprints, Gamepad2, HeartHandshake, MapPinned, Menu, Smartphone, TrainFront, Trophy, Users, X } from "lucide-react";
 
 import { AreaTitle } from "./area-title";
 import { ARRIVE_LEVEL, AUTOPILOT, BENCH_SEAT, GARAGE, CREW, LEVEL_JUMP, NPC_SPOTS, PET, loadCarPaint, PLAYER, PLAYER_VEHICLE, PLAYER_WORK, RESCUES, TRAFFIC_BOXES, TUTOR, WEATHER_NOW, WORLD_RULES } from "./art";
@@ -54,6 +54,7 @@ import { RewardToasts, RoleShift } from "./role-shift";
 import { SceneWipe, TUTORIAL_KEY } from "./scene";
 import continuityStyles from "./scene-continuity.module.css";
 import { SceneMusic } from "./scene-music";
+import { TouchHud } from "./touch-hud";
 import { RIDE, TRAIN_CALL } from "./train-state";
 import { BikeDock, BikeWorkshop, Dealership } from "./transport";
 import type { TubeTrip } from "./tube-map";
@@ -90,7 +91,7 @@ import { roleWorkplaceMap } from "@/game/core/client-jobs";
 import { COMPANIES } from "@/game/core/companies";
 import type { Avatar } from "@/game/core/cosmetics";
 import {courtFineTotal,recordCourtFine} from "@/game/core/court-wallet";
-import { nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
+import { carPickupSpot, nearestDrivingSpot, nearestParkingSpot, roadRoute } from "@/game/core/driving";
 import { gameDateAt } from "@/game/core/game-clock";
 import { announceGameMoment } from "@/game/core/game-moments";
 import { type Placed, type HomeAction, furnitureById, homeById, homeUse } from "@/game/core/homes";
@@ -152,6 +153,7 @@ import {
 import { retainNearbySnapshot } from "@/game/core/world-ui-snapshots";
 import type { HomeState } from "@/lib/game/careers-server";
 import { roleContract } from "@/lib/illum-world/role-contracts";
+import { isNativeIOS } from "@/lib/native-ios";
 import { cn } from "@/lib/utils";
 
 const CreatorStudio = dynamic(()=>import("./creator-studio").then(module=>module.CreatorStudio),{ssr:false});
@@ -285,7 +287,8 @@ export function WorldApp({
   const [wardrobe, setWardrobe] = useState(false);
   const wardrobeNow = useRef(() => {});
   const phoneLayout = usePhoneLayout();
-  const [mobileExplore, setMobileExplore] = useState(false);
+  // In the iPhone app, held sideways, the 3D city is the front page. A phone browser opens on My life.
+  const [mobileExplore, setMobileExplore] = useState(() => typeof window !== "undefined" && isNativeIOS(navigator.userAgent) && window.innerWidth > window.innerHeight);
   const mobileLife = phoneLayout === true && !mobileExplore;
   const [mobileWork, setMobileWork] = useState<string | null>(null);
   const { entries: lifeEntries, record: recordLife } = useLifeJournal(me.id);
@@ -389,6 +392,11 @@ export function WorldApp({
     if(hiresReady&&!hires.has(role.id)){setHiring({role,stage:"advert",name:""});return;}
     setDailyJob(null);setRoleShift({role,level});
   };
+  // Filming only: start any shift, or travel, from a script.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    (window as unknown as { __shift?: unknown }).__shift = (id: string, level = 1) => { const role = ROLES.find((r) => r.id === id); if (role) { setDailyJob(null); setRoleShift({ role, level }); } };
+  }, []);
   // Arriving for an interview: reception is waiting.
   useEffect(()=>{if(interviewAt&&interviewAt.role.place.mapId===mapId){setHiring({role:interviewAt.role,stage:"reception",name:interviewAt.name});setInterviewAt(null);}},[interviewAt,mapId]);
   const [university,setUniversity]=useState<{id:string;topic:"courses"|"events"|"networking"}|null>(null);
@@ -484,7 +492,8 @@ export function WorldApp({
   useEffect(() => { setRadio(savedStation()); loadCarPaint(); }, []);
   const [driving, setDriving] = useState<string | null>(() => isMotorway(initialMap) ? cars.find(id => carById(id)) ?? null : null);
   const [xpNow, setXpNow] = useState(xp);
-  useEffect(()=>{if(waypoint)announceGameMoment({kind:"route",title:waypoint.name,message:"Destination marked. Follow the pink trail in the world. In a car, park at road access and finish on foot."});},[waypoint]);
+  // The shift card already says which station is next.
+  useEffect(()=>{if(waypoint&&!waypoint.id.startsWith("role-"))announceGameMoment({kind:"route",title:waypoint.name,message:"Destination marked. Follow the pink trail in the world. In a car, park at road access and finish on foot."});},[waypoint]);
   const [toast, setToast] = useState<{ text: string; big?: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gainXp = useCallback(async (kind: "bus" | "hike" | "train" | "eat" | "study" | "sleep") => {
@@ -670,7 +679,7 @@ export function WorldApp({
   const driveCar = (car: string | null) => {
     if (!outdoors) { say("Head outside to take a car from your garage."); return; }
     if (car) {
-      const spot = motorwayCarArrival(map, nearestDrivingSpot(map, PLAYER, TRAFFIC_BOXES.filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))));
+      const spot = motorwayCarArrival(map, carPickupSpot(map, PLAYER, TRAFFIC_BOXES.filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))));
       if (!spot) { say("Move closer to a clear road before taking your car out."); return; }
       setArrive(spot);
       setDriving(car);
@@ -687,6 +696,7 @@ export function WorldApp({
     }
   };  const driveCarRef = useRef(driveCar);
   driveCarRef.current = driveCar;
+  useEffect(() => { if (process.env.NODE_ENV === "development") (window as unknown as { __drive?: unknown }).__drive = (car: string) => driveCarRef.current(car); }, []);
   // Out through the garage door: once you're on the street, take the car or bike you picked.
   useEffect(() => {
     const take = leaveWith.current;
@@ -1539,6 +1549,12 @@ export function WorldApp({
 
   // Pause menu: Esc (or the Menu button) to continue playing or leave the game.
   const busy = Boolean(wardrobe || contract || (passage&&!passage.ready) || (custody && custody.stage !== "cell") || (creatorChannel&&!studioFloating) || conversation || missionScene || mobileWork || ukRoadsOpen || rescue || ventureOpen || housing || eventGame || networking || interview || dailyBusy || Boolean(flightModal) || flying || busPick || coachTrip || Boolean(university) || Boolean(bus || tube || games || tutorial || mapOpen || desk || work || dock || dealer || journey || fading || phone || study || learning || awardsOpen || inmate || shop || homeAction || bankOpen || (life.hearing && !life.hearing.streetCase)) || (streetCustody && streetCustody.stage !== "responding") || arrest || policeTransport || Boolean(liveTransfer) || (!streetCustody && pursuit?.stage === "challenge") || pursuit?.stage === "tased");
+  // Mid-shift, driving or in a dialog: the app must not refresh itself for an update.
+  const midTask = busy || Boolean(roleShift || driving);
+  useEffect(() => {
+    document.documentElement.dataset.gameBusy = String(midTask);
+    return () => { delete document.documentElement.dataset.gameBusy; };
+  }, [midTask]);
   // Changing clothes happens right here, over the game. In custody you wear what you're given.
   const openWardrobe = () => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setWardrobe(true); };
   wardrobeNow.current = openWardrobe;
@@ -1584,7 +1600,7 @@ export function WorldApp({
 
   if (!server && !inTutorial && !mobileLife) {
     return (
-      <div className={phoneLayout ? "fixed inset-0 z-[60] h-dvh" : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
+      <div className={phoneLayout ? "illumed-pixel-world fixed inset-0 z-[60] h-dvh" : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
         <WorldMenu region={region} onRegion={chooseRegion} countFor={(id) => countFor(mapId, id)} username={me.username}
           onJoin={(id, world) => { setWorldInfo(world ?? null); setServer(id); }} />
         {phoneLayout && <button type="button" onClick={() => setMobileExplore(false)} className="absolute top-4 left-4 z-[100003] min-h-11 rounded-full bg-white px-5 font-semibold text-[#0766ed] shadow-lg">← My life</button>}
@@ -1593,7 +1609,7 @@ export function WorldApp({
   }
 
   return (
-    <div data-phone-platform={phoneLayout ? "" : undefined} className={phoneLayout ? `${mobileStyles.platform} fixed inset-0 z-[60] h-dvh bg-[#f3f4f8]` : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
+    <div data-phone-platform={phoneLayout ? "" : undefined} className={phoneLayout ? `illumed-pixel-world ${mobileStyles.platform} fixed inset-0 z-[60] h-dvh bg-[#f3f4f8]` : "illumed-pixel-world relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh"}>
     {mobileLife && <div inert={busy || menu} aria-hidden={busy || menu ? true : undefined}>
       <MobileLife me={me} job={job} clout={wallet} xp={xpNow} needs={needs}
         currentHome={home.current} ownedHomes={home.owned} quests={quests} courses={studyCourses}
@@ -1613,7 +1629,7 @@ export function WorldApp({
         onLeave={leaveGame}
       />
     </div>}
-    <HudLayout hidden={mobileLife}>
+    <HudLayout hidden={mobileLife} touch={phoneLayout === true}>
       <GameFeedback playerId={me.id} avatar={me.avatar} floating={mobileLife} onSceneChange={setMissionScene}/>
       {driving && !bus && <CarRadio station={radio} onChange={setRadio} />}
       <SceneMusic station={driving && !bus ? radio : null} scene={
@@ -1792,7 +1808,7 @@ export function WorldApp({
         <button type="button" onClick={() => setLearning(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#2b5fd9] px-4 text-sm font-bold text-white"><BookOpen className="size-4" aria-hidden /> Study</button>
         <button type="button" onClick={() => setAwardsOpen(true)} className="jelly flex min-h-11 items-center gap-2 rounded-xl bg-[#ffd166] px-4 text-sm font-bold"><Trophy className="size-4" aria-hidden /> Awards</button>
       </div></HudSlot>}
-      {!driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full border-2 border-[#1d1a4a] bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a] shadow-[3px_3px_0_#1d1a4a] active:translate-y-0.5">Jump</button></HudSlot>}
+      {!phoneLayout && !driving && !bike && <HudSlot area="br-act" order={2} className="md:hidden"><button type="button" onClick={() => window.dispatchEvent(new Event("illuminated:jump"))} aria-label="Jump (Space)" className="jelly min-h-11 rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-black text-[#1d1a4a]">Jump</button></HudSlot>}
       <HudSlot area="br-nav" order={1}><button type="button" onClick={() => setBrowser("start")} aria-label="Browser: shopping, jobs, hotels, pets and more" title="Browser" className="hud-btn">
         <Globe className="size-5" aria-hidden />
       </button></HudSlot>
@@ -1819,7 +1835,7 @@ export function WorldApp({
         setDisputeOpen(null);
         setDispute(null);
       }}/>}
-      {!!nearby.length && !jailed && !driving && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>{setPhoneApp("nearby");setPhone(true);}} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#42745e] px-4 py-2 text-sm font-bold text-white shadow-lg"><Users className="size-4"/>Say hello · {nearby.length}</button></HudSlot>}
+      {!!nearby.length && !jailed && !driving && !(phoneLayout && roleShift) && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>{setPhoneApp("nearby");setPhone(true);}} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#42745e] px-4 py-2 text-sm font-bold text-white shadow-lg"><Users className="size-4"/>Say hello · {nearby.length}</button></HudSlot>}
       {ventureOpen && <div className="absolute inset-0 z-[100008] flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:p-6"><div role="dialog" aria-modal="true" aria-label="Venture business" className="my-auto w-full max-w-4xl"><VenturePanel meId={me.id} onClose={()=>setVentureOpen(false)}/></div></div>}
       {creatorChannel&&<CreatorStudio owner={me.id} avatar={me.avatar} channel={creatorChannel} onMinimisedChange={setStudioFloating} onClose={()=>{setStudioFloating(false);setCreatorChannel(null);}}/>}
       <TunnelFlash/>
@@ -1873,11 +1889,11 @@ export function WorldApp({
         onReward={()=>{void gainXp("study");}}
         onWaypoint={(portal,label)=>setWaypoint({id:portal.id,name:label,kind:"job",x:portal.rect.x+portal.rect.w/2,y:portal.rect.y+portal.rect.h/2})}/>
       {conversation&&<NpcTalk key={conversation.id} person={conversation} onClose={()=>setConversation(null)}/>}
-      {nearPerson&&!driving&&!conversation&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
+      {nearPerson&&!driving&&!conversation&&!(phoneLayout&&roleShift)&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
       {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new CustomEvent("illumed:emote",{detail:{id:"groove"}}))}>Dance</button></HudSlot>}
-      {nearPerson && !driving && (
+      {nearPerson && !driving && !(phoneLayout && roleShift && !street.attacked) && (
         <HudSlot area="br-act" order={1}><button type="button" onClick={fight} className="jelly min-h-11 rounded-full bg-[#c8322d] px-4 py-2 text-sm font-black text-white shadow-lg">
-          {street.attacked ? "Defend yourself (F)" : "Shove (F)"}
+          {(street.attacked ? "Defend yourself" : "Shove") + (phoneLayout ? "" : " (F)")}
         </button></HudSlot>
       )}
       {!streetCustody && pursuit && pursuit.stage !== "challenge" && pursuit.stage !== "tased" && <HudSlot area="tc" order={15} className="pointer-events-none"><div role="status" className="rounded-2xl bg-[#13203a]/95 px-4 py-2 text-center text-sm font-bold text-white">{pursuit.stage === "arriving" ? "Police car responding" : "Officers are searching"}<p className="text-xs text-white/80">Leave the red search circle for 6 seconds to clear your stars.{pursuit.outsideSince !== null ? ` ${Math.max(0,6-Math.floor((Date.now()-pursuit.outsideSince)/1000))}s left` : ""}</p></div></HudSlot>}
@@ -1927,7 +1943,7 @@ export function WorldApp({
           { label: "Go home", run: () => { setAdminOpen(false); goTo("home", "Your house"); } },
         ]} />}
       <HudSlot area="br-nav" order={1}><button type="button" onClick={()=>{setPhoneApp("home");setPhone(true);}} aria-label="Open your game phone" title="Phone" className="hud-btn"><Smartphone className="size-5"/></button></HudSlot>
-      {phone && <GamePhone onContracts={() => { setPhone(false); setContract("all"); }} onUKRoads={() => { setPhone(false); setUKRoadsOpen(true); }} mapId={mapId} initialApp={phoneApp} meId={me.id} username={me.username} nearby={nearby} onNearbyRequest={async name=>{if(!nearby.some(p=>p.kind==="player"&&p.name===name&&p.distance<=64))return "Walk closer to this player before sending a request.";const r=await cityAction("city_friend_action",{p_username:name,p_action:"request"});return r.error;}} onVenture={()=>{setPhone(false);goTo("venture-hub","Venture Yard");}} onBank={()=>{setPhone(false);setBankOpen(true);}}
+      {phone && <GamePhone compact={phoneLayout === true} onContracts={() => { setPhone(false); setContract("all"); }} onUKRoads={() => { setPhone(false); setUKRoadsOpen(true); }} mapId={mapId} initialApp={phoneApp} meId={me.id} username={me.username} nearby={nearby} onNearbyRequest={async name=>{if(!nearby.some(p=>p.kind==="player"&&p.name===name&&p.distance<=64))return "Walk closer to this player before sending a request.";const r=await cityAction("city_friend_action",{p_username:name,p_action:"request"});return r.error;}} onVenture={()=>{setPhone(false);goTo("venture-hub","Venture Yard");}} onBank={()=>{setPhone(false);setBankOpen(true);}}
         onHouses={() => { setPhone(false); if(jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("homefinder"); }}
         onStudio={channel=>{setPhone(false);setStudioFloating(false);setCreatorChannel(channel);}} onParty={()=>{setPhone(false);const place=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("party-"));if(place){setWaypoint({id:place.id,name:"Community social",kind:"view",x:place.rect.x+place.rect.w/2,y:place.rect.y+place.rect.h/2});say("Follow the marker to the community social.",true);}else setMapOpen(true);}}
         onEvents={() => { setPhone(false); setEventGame("events"); }} time={gameDate} clout={wallet} onBus={() => { setPhone(false); if (mapId !== "city" || jailed) say("Buses run on London streets. Head outside first."); else setBusPick(true); }} onGarage={() => { setPhone(false); if (mapId === "home" && homeHasGarage(home.style)) void goTo("garage", "Your garage"); else if (mapId === "garage") setWorkshop(true); else if (outdoors && !jailed) setBrowser("autohub"); else say("Head outside to open your garage."); }} onStudy={() => { setPhone(false); if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setLearning(true); }} onAwards={() => { setPhone(false); setAwardsOpen(true); }} onUniversities={()=>{setPhone(false);if(outdoors&&!jailed&&life.stars<POLICE_STARS){setCoachTrip(true);return;}const gate=map.portals.find(p=>p.to.kind==="map"&&p.to.mapId.startsWith("university-"));if(gate){setWaypoint({id:gate.id,name:"University open day",kind:"university",x:gate.rect.x+gate.rect.w/2,y:gate.rect.y+gate.rect.h/2});say("Follow the marker to the university in this city.",true);}else setMapOpen(true);}} onClose={()=>setPhone(false)} onMap={()=>{setPhone(false);setMapOpen(true);}} onHome={()=>{setPhone(false);if(jailed||life.stars>=POLICE_STARS)say("Finish your current law activity first.");else goTo("home","Your house");}} onLocker={()=>{setPhone(false);openWardrobe();}} onCall={id=>{
@@ -2144,7 +2160,8 @@ export function WorldApp({
           </div>
         </div>
       )}
-      {phoneLayout && !mobileLife && !busy && !menu && <HudSlot area="tl" order={-1}><button type="button" onClick={returnToLife} className="hud-card flex min-h-11 items-center gap-1.5 px-3 text-sm font-bold text-[#2457cb]"><ArrowLeft className="size-4" aria-hidden /> My life</button></HudSlot>}
+      {phoneLayout && !mobileLife && !busy && !menu && <TouchHud avatar={me.avatar} username={me.username} clout={wallet} onFoot={!driving && !bike} job={roleShift ? roleShift.role.title : null}
+        onLife={returnToLife} onJobs={() => { if (jailed || life.stars >= POLICE_STARS) say("Finish your current law activity first."); else setBrowser("worknet"); }} onPhone={() => { setPhoneApp("home"); setPhone(true); }} onMenu={() => setMenu(true)} />}
     </HudLayout>
     {mobileWork && workplaceById(mobileWork) && <WorkplaceDoor workplace={workplaceById(mobileWork)!} job={job} avatar={me.avatar}
       station={job?.workplace === mobileWork ? "terminal" : "reception"}

@@ -29,3 +29,30 @@ const frame = async (id: string, times: number[], w: number, h: number, still: b
   return renderer.domElement.toDataURL(still ? "image/webp" : "image/png", 0.86);
 };
 Object.assign(window, { frame, info: (id: string) => { const e = emoteById(id)!; return { length: emoteLength(e), still: e.still }; } });
+
+/** A gait seen from the side and the front, eight moments of one stride, moving at a speed in tiles a second. */
+Object.assign(window, { gait: async (speed: number, w: number, h: number) => {
+  renderer.setSize(w * 8, h * 2); renderer.setScissorTest(true); renderer.setClearColor("#31558f", 1);
+  const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight("#fff", 0.75), new THREE.HemisphereLight("#fff8ec", "#b8b5ab", 1.2)); const sun = new THREE.DirectionalLight("#fff5df", 1.8); sun.position.set(-3, 6, 6); scene.add(sun);
+  const floor = new THREE.GridHelper(8, 32, "#ffffff", "#6f95d0"); scene.add(floor);
+  const char = await buildCharacter({ ...npcLook(3), held: "held-none", pet: "pet-none" }, 1.22); scene.add(char.object);
+  char.play("walk"); for (let i = 0; i < 90; i++) char.update(1 / 60, false, { speed, turn: 0 });
+  for (let i = 0; i < 8; i++) {
+    for (let k = 0; k < 4; k++) { char.update(1 / 60, false, { speed, turn: 0 }); floor.position.z = (floor.position.z - speed / 60) % 0.25; }
+    for (const [row, pos] of [[1, [5, 0.9, 0]], [0, [0.8, 1.6, 5]]] as [number, number[]][]) {
+      const camera = new THREE.PerspectiveCamera(20, w / h, 0.1, 50); camera.position.set(pos[0], pos[1], pos[2]); camera.lookAt(0, 0.68, 0);
+      renderer.setViewport(i * w, row * h, w, h); renderer.setScissor(i * w, row * h, w, h); renderer.render(scene, camera);
+    }
+  }
+  return renderer.domElement.toDataURL("image/png");
+} });
+
+/** One character, posed, on a see-through background: for the app icon. */
+Object.assign(window, { icon: async (look: Record<string, string>, id: string, t: number, size: number) => {
+  renderer.setSize(size, size); renderer.setScissorTest(false); renderer.setViewport(0, 0, size, size); renderer.setClearColor("#000", 0);
+  const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight("#fff", 0.8), new THREE.HemisphereLight("#fff8ec", "#8fa4d8", 1.3)); const sun = new THREE.DirectionalLight("#fff5df", 2); sun.position.set(-3, 6, 6); scene.add(sun);
+  const char = await buildCharacter({ ...npcLook(3), ...look } as ReturnType<typeof npcLook>, 1.22); scene.add(char.object);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50); camera.position.set(0.45, 1.05, 3.05); camera.lookAt(0, 0.83, 0);
+  char.play(emoteClip(id)); for (let i = 0; i < t * 60; i++) char.update(1 / 60);
+  renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png");
+} });

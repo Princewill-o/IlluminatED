@@ -1,14 +1,9 @@
 {
-  "name": "IlluminatED",
-  "short_name": "IlluminatED",
-  "description": "Free revision for GCSE, A level, BTEC, T Level and Level 2/3 learners: track your progress, count down to exams and know what to do next.",
+  "id": "/",
+  "name": "IllumWorld",
+  "short_name": "IllumWorld",
+  "description": "A 3D career city. Create a character, try real jobs with friends and earn certificates.",
   "icons": [
-    {
-      "src": "/favicon/favicon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any"
-    },
     {
       "src": "/favicon/web-app-manifest-192x192.png",
       "sizes": "192x192",
@@ -22,37 +17,42 @@
       "purpose": "any"
     },
     {
-      "src": "/favicon/web-app-manifest-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/favicon/web-app-manifest-512x512.png",
+      "src": "/favicon/maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#09080d",
-  "background_color": "#09080d",
-  "display": "standalone",
-  "start_url": "/dashboard",
-  "id": "/",
+  "theme_color": "#0d162c",
+  "background_color": "#0d162c",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "start_url": "/games/world",
   "scope": "/",
-  "orientation": "portrait",
+  "categories": [
+    "education",
+    "games"
+  ],
   "shortcuts": [
     {
-      "name": "Play Promotion Panic",
-      "url": "/games"
+      "name": "Play",
+      "url": "/games/world"
     },
     {
-      "name": "Ask Tiggy",
-      "url": "/tiggy"
+      "name": "Careers",
+      "url": "/world"
     },
     {
-      "name": "Quiz centre",
-      "url": "/quizzes"
+      "name": "Pathways",
+      "url": "/pathways"
+    },
+    {
+      "name": "My certificates",
+      "url": "/world/my-work"
     }
   ]
 }

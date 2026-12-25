@@ -176,6 +176,29 @@ export function nearestDrivingSpot(map: WorldMap, position: { x: number; y: numb
   return best;
 }
 
+/** True when driving straight on from here soon runs into a gate to another map. */
+export function gateAhead(map: WorldMap, spot: Pick<DrivingState, "x" | "y" | "heading">, tiles = 24): boolean {
+  const gates = (map.portals ?? []).filter((p) => p.to.kind === "map");
+  for (let d = 0; d <= tiles; d += 0.5) {
+    const at = { x: spot.x + Math.cos(spot.heading) * d * TILE, y: spot.y + Math.sin(spot.heading) * d * TILE, heading: spot.heading };
+    if (gates.some(({ rect }) => overlaps(at, rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w / 2, rect.h / 2))) return true;
+  }
+  return false;
+}
+
+/** Where a car you call appears: the nearest lane that doesn't lead straight through a gate. */
+export function carPickupSpot(map: WorldMap, position: { x: number; y: number }, obstacles: readonly VehicleObstacle[] = []): DrivingState | null {
+  const nearest = nearestDrivingSpot(map, position, obstacles);
+  const taken = [...obstacles];
+  let spot = nearest;
+  for (let i = 0; spot && i < 16; i++) {
+    if (!gateAhead(map, spot)) return spot;
+    taken.push({ x: spot.x, y: spot.y, hw: TILE * 2, hh: TILE * 0.5 });
+    spot = nearestDrivingSpot(map, position, taken);
+  }
+  return nearest;
+}
+
 /** A nearby reachable pavement for getting out, with a pedestrian-sized clear space. */
 export function nearestParkingSpot(map: WorldMap, position: { x: number; y: number }): { x: number; y: number } | null {
   for (const q of reachable(map, position, 8)) {

@@ -1,6 +1,7 @@
 /**
  * Pictures of emotes without running the game.
  *   node scripts/preview-emotes.mjs            one sheet of every emote, five moments each
+ *   node scripts/preview-emotes.mjs gait:1.4   walking or running at a speed, side and front
  *   node scripts/preview-emotes.mjs --thumbs   the little pictures for the wheel, in public/emotes
  */
 import { spawn } from "node:child_process";
@@ -27,7 +28,9 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
   b=pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--disable-dev-shm-usage"]);p=b.new_page()
   p.on("pageerror",lambda e:print("ERROR",str(e)[:400]));p.goto("http://localhost:${server.address().port}/")
-  for id in sys.argv[1:]:
+  for id in [a for a in sys.argv[1:] if a.startswith("gait:")]:
+    open("/tmp/emotes/"+id.replace(":","-")+".png","wb").write(base64.b64decode(p.evaluate("s=>window.gait(s,190,230)",float(id[5:])).split(",")[1]))
+  for id in [a for a in sys.argv[1:] if not a.startswith("gait:")]:
     i=p.evaluate("id=>window.info(id)",id);L=i["length"]
     d=p.evaluate("([id,t,w,h,s])=>window.frame(id,t,w,h,s)",[id,[i["still"]] if ${thumbs ? "True" : "False"} else [L*f for f in (.12,.3,.48,.66,.84)],${thumbs ? "160,160,True" : "230,250,False"}])
     open(f"${out}/{id}.${thumbs ? "webp" : "png"}","wb").write(base64.b64decode(d.split(",")[1]))

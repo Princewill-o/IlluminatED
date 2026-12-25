@@ -1,0 +1,39 @@
+name: Send the iPhone app to TestFlight
+# Run it from the Actions tab, push to the testflight branch, or push a tag such as ios-1.0.0-1.
+# Needs three repository secrets: ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY (docs/ios-release.md).
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ios-*']
+    branches: [testflight]
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, sign and upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$PRIVATE_KEY" ] || { echo "::error::Add the ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY secrets first (docs/ios-release.md)"; exit 1; }
+          KEY="$RUNNER_TEMP/key.p8"; trap 'rm -f "$KEY"' EXIT
+          # Rebuilt line by line, so a key pasted into a one-line box still works.
+          BODY="$(printf '%s' "$PRIVATE_KEY" | sed -E 's/-----(BEGIN|END) PRIVATE KEY-----//g' | tr -d '[:space:]')"
+          (umask 077; { printf -- '-----%s PRIVATE KEY-----\n' BEGIN; printf '%s\n' "$BODY" | fold -w 64; printf -- '-----%s PRIVATE KEY-----\n' END; } > "$KEY")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>P7K4GD5C95</string></dict></plist>' > "$RUNNER_TEMP/export.plist"
+          cd ios
+          xcodebuild archive -project IlluminatED.xcodeproj -scheme IlluminatED -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/app.xcarchive" DEVELOPMENT_TEAM=P7K4GD5C95 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" | grep -E "error:|warning: .*(icon|orientation)|ARCHIVE" || true
+          test -d "$RUNNER_TEMP/app.xcarchive"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" 2>&1 | tee "$RUNNER_TEMP/export.log" | grep -E "error:|EXPORT|Upload" || true
+          grep -q "EXPORT SUCCEEDED" "$RUNNER_TEMP/export.log"

@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { held3d, pet3d } from "./accessories3d";
 import { activityPose, preparePoseAxes } from "./activity-pose";
-import { emoteAnimation } from "./emote-clips";
+import { emoteAnimation, gaitClips } from "./emote-clips";
 import { assemble, buildSkeleton, PEOPLE_KIT, pieceOf, parsePeopleKit, type PeopleKit, type Rigid } from "./people-kit";
 
 import { BRANDS } from "@/game/core/chibi-looks";
@@ -72,7 +72,7 @@ const BADGE = new THREE.PlaneGeometry(0.15, 0.075), EMBLEM = new THREE.CircleGeo
 
 /** Clip names the rest of the game asks for, mapped to the kit's own. No fighting moves. */
 const ALIASES: Record<string, string> = {
-  static: "idle", sprint: "run", die: "fall", death: "fall", "pick-up": "relaxed", "emote-yes": "relaxed", "emote-no": "look",
+  static: "idle", die: "fall", death: "fall", "pick-up": "relaxed", "emote-yes": "relaxed", "emote-no": "look",
   celebrate: "cheer", attack: "relaxed", punch: "relaxed", "attack-melee-right": "relaxed", "attack-melee-left": "relaxed",
   "attack-kick-right": "relaxed", "interact-right": "relaxed", "interact-left": "relaxed",
   // Poses in activity-pose.ts are layered on top of standing.
@@ -132,7 +132,7 @@ export async function buildPerson(
   preparePoseAxes(object);
 
   const mixer = new THREE.AnimationMixer(object);
-  const clips = kit.clipsFor(look.build);
+  const gaits = gaitClips(kit, look.build), clips = kit.clipsFor(look.build);
   let current: THREE.AnimationAction | null = null, currentName = "idle", base = "idle", disposed = false, activityTime = Math.random() * 4, idleFor = 0, fidget = 7 + Math.random() * 8, blinkIn = 1 + Math.random() * 4;
   // Poses are layered on the clip's own result. The mixer skips bones whose value hasn't changed, so
   // the clip's pose is kept here and put back before each step; otherwise the turns would add up.
@@ -153,6 +153,8 @@ export async function buildPerson(
     action.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
     action.play();
+    // Walk into jog into sprint keeps the same foot forward.
+    if (current && name in gaits && current.getClip().name in gaits) action.time = (current.time / current.getClip().duration) * clip.duration;
     if (current) current.crossFadeTo(action, fade, false);
     current = action;
   };
@@ -205,20 +207,23 @@ export async function buildPerson(
   holder.add(object);
   const pet = accessories ? pet3d(a.pet) : null;
   if (pet) { pet.scale.setScalar(targetHeight / 1.15); pet.position.set(targetHeight * 0.5, 0, -targetHeight * 0.15); holder.add(pet); }
-  const walkSpeed = ((rig.clips.walk as { s?: number }).s ?? 1) * scale, runSpeed = ((rig.clips.run as { s?: number }).s ?? 2) * scale;
+  let bank = 0;
 
   return {
     object: holder, mixer, play,
     update: (dt, reduced = false, motion) => {
       if (disposed) return;
       const step = Math.min(0.1, Math.max(0, dt));
-      // On foot the game asks for "walk"; pick walk or run from the real ground speed and keep the
-      // stride in step with it, so feet don't slide. (Speeds are in tiles a second.)
-      if (motion && (base === "walk" || base === "run")) {
-        const gait = motion.speed > (base === "run" ? 1.3 : 1.6) ? "run" : "walk";
-        if (gait !== base && motion.speed > 0.05) { base = gait; start(gait, 0.25); }
-        if (current) current.timeScale = THREE.MathUtils.clamp(motion.speed / (gait === "run" ? runSpeed : walkSpeed), 0.6, 1.9);
+      // On foot the game asks for "walk"; pick walk, jog or sprint from the real ground speed and keep
+      // the stride in step with it, so feet don't slide. (Speeds are in tiles a second.)
+      if (motion && base in gaits) {
+        const v = motion.speed, gait = v > (base === "sprint" ? 3.7 : 4.1) ? "sprint" : v > (base === "walk" ? 1.9 : 1.6) ? "run" : "walk";
+        if (gait !== base && v > 0.05) { base = gait; start(gait, 0.22); }
+        if (current) current.timeScale = THREE.MathUtils.clamp(v / (gaits[gait] * scale), 0.55, 1.7);
       } else if (current) current.timeScale = 1;
+      // Lean into corners.
+      const wantBank = motion && base in gaits && !reduced ? THREE.MathUtils.clamp(-motion.turn * motion.speed * 0.012, -0.16, 0.16) : 0;
+      if (bank || wantBank) { bank += (wantBank - bank) * (1 - Math.exp(-step * 9)); if (Math.abs(bank) < 0.001) bank = 0; object.rotation.z = bank; }
       // Standing still for a while: glance around now and then.
       if (base === "idle" && currentName === "idle" && !reduced) {
         idleFor += step;
@@ -231,7 +236,7 @@ export async function buildPerson(
       unpose();
       mixer.update(reduced && currentName === "idle" ? 0 : step);
       activityTime += step;
-      if (currentName !== "idle" && currentName !== "walk" && currentName !== "run") pose(reduced);
+      if (currentName !== "idle" && !(currentName in gaits)) pose(reduced);
     },
     dispose: () => {
       if (disposed) return;

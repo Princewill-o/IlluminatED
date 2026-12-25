@@ -1,33 +1,30 @@
-# iOS implementation and release handoff
+# The IllumWorld iPhone and iPad app
 
-The source app is at `ios/IlluminatED.xcodeproj`. It is a SwiftUI application, with native offline study and focus features plus a WKWebView for the existing account platform. It is not a full rewrite of the live Next.js/Three.js platform into Swift, and it still needs the hosted platform for accounts and online play.
+`ios/IlluminatED.xcodeproj`, bundle ID `uk.co.illumed.app`, Apple team `P7K4GD5C95`. Sideways only.
 
-## Current evidence
+- **Title screen** (native): Play, Careers, Certificates and Practice, with today's practice goal. Practice and the Focus timer work offline. The design rules are in `docs/game/phone-ux-laws.md`.
+- **Play** opens the 3D city full screen from www.illumed.co.uk, so the game updates without a new App Store version.
+- Nothing is sold in this version. Pages that take payment show a notice instead (`src/lib/native-ios.ts`).
+- Google sign-in is hidden in the app: Google blocks it inside apps, and Apple would then also ask for Sign in with Apple. People use email and password.
 
-Authored on Windows on 26 October 2026. Thirteen Node tests passed for native routing/checkout protections, the bundled content/icon, the mobile dashboard and housing actions. Scoped ESLint and TypeScript passed. The Next.js production build passed; its static generation emitted an Undici network assertion before continuing and finishing successfully, and existing lint warnings remain. A separate check parsed all 18 Swift files (including package/tests) without syntax errors and parsed the Xcode object graph with three targets. Plist/storyboard/scheme XML passed parsing. These checks do not compile Swift against the iOS SDK.
+## Send a build to TestFlight
 
-Xcode compilation, Swift XCTest execution, simulator UI tests, physical-device tests and code signing are **pending on macOS**. No installable binary, TestFlight upload or App Store approval is claimed.
+Do steps 1 and 2 once.
 
-## Release checklist
+1. **App Store Connect** > Apps > **+** > New App: iOS, name `IllumWorld`, language English (UK), bundle ID `uk.co.illumed.app`, SKU `illumworld`.
+   If the bundle ID isn't in the list, add it first at developer.apple.com > Identifiers.
+2. **GitHub** > this repository > Settings > Secrets and variables > Actions, add three secrets (the same App Store Connect key your other apps use):
+   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (the whole `.p8` file).
+3. **Actions** > "Send the iPhone app to TestFlight" > Run workflow, or push to the `testflight` branch. Builds number themselves.
+4. The build appears in TestFlight after about 15 minutes. Add yourself under Internal Testing. A public link needs Apple's short beta review.
 
-- Deploy the matching web changes: native user-agent detection, mobile layout, membership page, middleware restriction and server-action checkout guards.
-- Open the Xcode project on macOS. Resolve any compiler/SDK diagnostics, run unit and UI tests, and inspect the native screens on iPhone simulators in portrait/landscape and light/dark appearance.
-- Choose the owner's Apple team and confirm or change `uk.co.illumed.app`. Configure App Store Connect and product age rating. The platform account flow requires age 13+; confirm the app's metadata and privacy disclosures accordingly.
-- Test complete password, new-account, password-reset, email-link and deletion flows in the same app container. No dummy account credentials are included in source or review notes.
-- Test free learning, existing paid/school entitlement access, digital checkout blocking after client-side navigation, and membership support/cancellation entry points. This build has no StoreKit implementation; determine the appropriate distribution/purchase configuration under the current App Review guidelines before submission.
-- Confirm the deployed privacy policy and manifest match all actual server-side collection and friends' call behavior. No tracking/recording claims should be assumed from the wrapper alone.
-- Verify no permission prompt on first launch. Enable and disable reminders; deny/revoke notification permissions. Start a focus timer, terminate/reopen the app, confirm its receipt is added once, and ensure canceled sessions do not notify.
-- Test saved cards/results without connectivity, a failed/recovered platform request, memory termination, and export/download sharing. Confirm settings/history clearing and online account deletion are distinct.
-- Test VoiceOver, large Dynamic Type, Reduce Motion, keyboards, phone safe areas, interruption handling and city frame rate/memory on an older physical device. The 3D world is optional and has not been ported to a native rendering engine.
-- Provide App Review with owner-managed reviewer access and specific notes covering native offline practice, focus/reminders, the live platform, membership access and account deletion. Complete screenshots from the actual iOS build.
-- Archive and validate with current Xcode, then distribute through TestFlight before any App Store release.
+## Before the App Store
 
-## Sources used
+- Test on a real iPhone: frame rate and heat after 10 minutes, sound, sign in, one shift, one certificate.
+- Privacy answers must match `PrivacyInfo.xcprivacy` and the privacy policy. Accounts are for ages 13 and over; there is chat between players, so answer the age questions to match.
+- Give App Review a working test account and say where reporting, blocking and account deletion are.
+- Company names and logos: attach the written permission you hold, or review may ask for it.
 
-- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) — app completeness, minimum functionality, purchases and review access.
-- [Offering account deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app/).
-- [Privacy manifests](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files).
-- [WKDownload](https://developer.apple.com/documentation/webkit/wkdownload).
-- [Calendar notification triggers](https://developer.apple.com/documentation/usernotifications/uncalendarnotificationtrigger).
+## Checks
 
-The checked-in CI workflow can perform the Mac build after the source is pushed; its result is not yet evidence of a successful build.
+Every change to `ios/` builds the app and runs the tests on a simulator (`.github/workflows/ios.yml`). The pictures they take are attached to the run as `iOS-pictures`.

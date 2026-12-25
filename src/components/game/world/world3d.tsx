@@ -3295,6 +3295,12 @@ export function World3D({
       return 0;
     };
     const didMove = (id: string) => window.dispatchEvent(new CustomEvent("illumed:did", { detail: { id } }));
+    if (process.env.NODE_ENV === "development") Object.assign(debugGraphics, { me, bend: BEND, focus: FOCUS, fx: emoteFx, emote: startEmote, spawn: (look: Partial<Avatar>, x: number, z: number, turn: number, clip: string) => {
+      const extra = makeBody({ ...(JSON.parse(avatarRef.current) as Avatar), ...look }, null);
+      extra.root.position.set(x, 0, z); extra.root.rotation.y = turn; scene.add(extra.root);
+      const wait = setInterval(() => { if (extra.char) { clearInterval(wait); if (!startEmote(extra, clip)) extra.char.play(clip); } }, 50);
+      return extra;
+    } });
     redress.current = (a) => { void me.wear(a).then((worn) => { if (worn && !reduce) { const { x, y, z } = me.root.position; emoteFx.play("sparkle", x, y, z, 1.1); emoteFx.play("sparkle", x, y, z, 0.5); emoteFx.play("ring", x, y, z, 0.05); } }).catch(() => {}); };
     // Keep your character recognisable in crowds and behind tall buildings.
     const playerRing = new THREE.Mesh(new THREE.RingGeometry(0.39, 0.48, 36), new THREE.MeshBasicMaterial({ color: "#62e5ff", transparent: true, opacity: 0.88, depthWrite: false }));
@@ -4538,7 +4544,10 @@ export function World3D({
         playerRing.visible = false;
         rings.forEach(ring => { ring.visible = false; });
       }
+      // Development only: capture scripts take over the camera for trailers.
+      if (process.env.NODE_ENV === "development") (window as unknown as { __film?: (c: THREE.PerspectiveCamera, seconds: number) => void }).__film?.(camera, secs);
       playerRing.position.set(mx, 0.18 + meZ, mz);
+      if (process.env.NODE_ENV === "development" && (window as unknown as { __film?: unknown }).__film) playerRing.visible = false;
       playerRing.scale.setScalar(want ? 1.7 : 1);
       camera.updateMatrixWorld();
       // Anchor the name tag just above the real head (bone position, bent like the world), so it
@@ -5279,7 +5288,7 @@ export function World3D({
         me.char.play(me.locomotion);
       }
       const homeAction = getHomeAction?.();
-      playerRing.visible = !overview && !homeAction && viewRef.current !== "first" && viewRef.current !== "behind";
+      playerRing.visible = !overview && !homeAction && viewRef.current !== "first" && viewRef.current !== "behind" && !(process.env.NODE_ENV === "development" && (window as unknown as { __film?: unknown }).__film);
       for (const screen of homeScreens) {
         const watching = homeAction?.animation === "watch" || homeAction?.animation === "play";
         (screen.material as THREE.MeshLambertMaterial).color.set(watching ? ["#5d9ca9", "#92b870", "#bb9169", "#997ab7"][Math.floor(now / 1200) % 4] : "#609ca4");

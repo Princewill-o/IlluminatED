@@ -37,8 +37,13 @@ struct PracticeView: View {
             }
             Section { Text("Offline practice is saved on this device. It does not award online XP, Clout, qualifications or career experience.").font(.footnote).foregroundStyle(.secondary) }
         }
-        .searchable(text: $search, prompt: "Find a subject")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a subject")
         .navigationTitle("Revise")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { FocusView() } label: { Label("Focus timer", systemImage: "timer").labelStyle(.titleAndIcon) }.accessibilityIdentifier("revision.focus")
+            }
+        }
         .sheet(item: $run) { run in NavigationStack { RevisionRunView(run: run) } }
         .sheet(isPresented: $cards) { NavigationStack { FlashcardsView() } }
     }
@@ -62,11 +67,12 @@ struct RevisionRunView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if finished {
-                    Image(systemName: "checkmark.seal.fill").font(.system(size: 60)).foregroundStyle(.green).accessibilityHidden(true)
-                    Text("A step forward.").font(.largeTitle.bold())
+                    Image(systemName: correct == run.questions.count ? "trophy.fill" : "checkmark.seal.fill").font(.system(size: 64))
+                        .foregroundStyle(correct == run.questions.count ? AppDesign.gold : .green).symbolEffect(.bounce, value: finished).accessibilityHidden(true)
+                    Text(correct == run.questions.count ? "Every one right!" : "Round finished.").font(.largeTitle.bold())
                     Text("\(correct) of \(run.questions.count) correct").font(.title2).accessibilityIdentifier("revision.result")
-                    Text("You made time to practise. Keep the explanations in mind and come back when you’re ready.").foregroundStyle(.secondary)
-                    Label("Saved on this device", systemImage: "iphone").font(.subheadline)
+                    GoalBar(goal: progress.today, ink: .primary)
+                    Text("Saved on this device.").font(.subheadline).foregroundStyle(.secondary)
                     Button("Finish", action: { dismiss() }).buttonStyle(.borderedProminent).controlSize(.large)
                 } else if run.questions.indices.contains(index) {
                     let question = run.questions[index]

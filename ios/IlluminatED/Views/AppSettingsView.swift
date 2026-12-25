@@ -25,7 +25,7 @@ struct AppSettingsView: View {
             Section {
                 HStack(spacing: 15) {
                     Image("AppMark").resizable().frame(width: 58, height: 58).clipShape(RoundedRectangle(cornerRadius: 16)).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) { Text("IlluminatED").font(.title3.bold()); Text("Your next chapter.").foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 4) { Text("IllumWorld").font(.title3.bold()); Text("By IlluminatED").foregroundStyle(.secondary) }
                 }.padding(.vertical, 6)
                 Button { platform.open(path: "/me") } label: { Label("My platform account", systemImage: "person.crop.circle") }
             }

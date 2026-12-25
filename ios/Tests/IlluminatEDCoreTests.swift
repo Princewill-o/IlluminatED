@@ -76,3 +76,19 @@ final class RevisionTests: XCTestCase {
         XCTAssertFalse(RevisionResult(id: UUID(), date: .now, subject: "Mixed", correct: 5, total: 0).valid)
     }
 }
+
+final class DailyGoalTests: XCTestCase {
+    func testOnlyRoundsFromTodayCount() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        let now = Date(timeIntervalSince1970: 1_798_200_000)
+        XCTAssertEqual(DailyGoal(dates: [], now: now, calendar: calendar).label, "Today’s goal: 3 quick rounds")
+        let two = DailyGoal(dates: [now, now, now.addingTimeInterval(-90_000)], now: now, calendar: calendar)
+        XCTAssertEqual(two.done, 2)
+        XCTAssertFalse(two.reached)
+        XCTAssertEqual(two.label, "One more round to reach today’s goal")
+        let five = DailyGoal(dates: Array(repeating: now, count: 5), now: now, calendar: calendar)
+        XCTAssertTrue(five.reached)
+        XCTAssertEqual(five.fraction, 1)
+    }
+}

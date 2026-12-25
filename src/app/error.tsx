@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
+
 import Link from "next/link";
 
+import { reloadForMissingPart } from "@/components/app/app-updates";
 import { Mascot } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +15,8 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // A page left open across a release asks for files that have been replaced.
+  useEffect(() => { reloadForMissingPart(`${error.name} ${error.message}`); }, [error]);
   return (
     <section className="container grid items-end gap-10 pt-16 md:grid-cols-[1fr_260px]">
       <div className="pb-16">

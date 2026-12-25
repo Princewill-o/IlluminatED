@@ -27,6 +27,17 @@ const CONTACTS = [
   ...WORKPLACES.filter(w=>!w.companyId).map(w=>({id:`work:${w.id}`,name:w.name,sector:w.sector,logo:null})),
 ];
 
+/** The seven apps people open most; everything else sits behind "All apps". */
+export const PHONE_FIRST = ["Study", "Awards", "Home", "Locker", "Bank", "Bus", "Garage"] as const;
+/** Every app, in groups of seven at most. */
+export const PHONE_GROUPS = [
+  ["Work and learn", ["Contracts", "Study", "Books", "Weekly", "Awards"]],
+  ["Get around", ["Maps", "Bus", "Garage", "UK roads", "Unis"]],
+  ["Money", ["Bank", "Wallet", "Venture", "Store"]],
+  ["Your life", ["Home", "Houses", "Locker"]],
+  ["Social", ["Nearby", "Socials", "Events", "TikTok studio", "YouTube studio", "Instagram studio", "Illumship"]],
+] as const;
+
 type App = { name: string; icon: AppIconName; action?: () => void; href?: string };
 
 /** iOS-style app tile: illustrated, glassy icon art with its label underneath. */
@@ -77,6 +88,7 @@ export function GamePhone({
   onEvents,
   time,
   clout,
+  compact = false,
 }: {
   initialApp?: "home"|"nearby"; meId?:string; username?:string; mapId?:string; nearby?:NearbyPerson[]; onNearbyRequest?:(name:string)=>Promise<string|null>; onVenture?:()=>void; onBank?:()=>void;
   onClose: () => void;
@@ -99,8 +111,10 @@ export function GamePhone({
   /** In-game clock. */
   time?: Date;
   clout?: number;
+  /** On a real phone: the apps used most, with the rest a tap away in named groups. */
+  compact?: boolean;
 }) {
-  const [screen, setScreen] = useState<"home" | "phone" | "messages" | "nearby">(initialApp);
+  const [screen, setScreen] = useState<"home" | "phone" | "messages" | "nearby" | "all">(initialApp);
   const [search, setSearch] = useState("");
   const now = time ?? new Date();
   const clock = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -128,7 +142,7 @@ export function GamePhone({
     { name: "Houses", icon: "home", action: onHouses },
     { name: "Locker", icon: "locker", action: onLocker },
     { name: "Study", icon: "study", action: onStudy },
-    ...(onContracts ? [{ name: "Contracts", icon: "study" as const, action: onContracts }] : []),
+    ...(onContracts ? [{ name: "Contracts", icon: "illumship" as const, action: onContracts }] : []),
     { name: "Awards", icon: "awards", action: onAwards },
     { name: "Events", icon: "weekly", action: onEvents ?? onAwards },
     { name: "Wallet", icon: "wallet", href: "/games/wealth" },
@@ -137,6 +151,8 @@ export function GamePhone({
     { name: "Books", icon: "books", href: "/games/sources" },
     { name: "Store", icon: "store", href: "/games/expansions" },
   ];
+  const find = (names: readonly string[]) => names.map((name) => grid.find((app) => app.name === name)).filter((app): app is App => Boolean(app));
+  const shown: App[] = compact ? [...find(PHONE_FIRST), { name: "All apps", icon: "store", action: () => setScreen("all") }] : grid;
   const dock: App[] = [
     { name: "Phone", icon: "phone", action: () => setScreen("phone") },
     { name: "FaceTime", icon: "facetime", action: facetime },
@@ -163,9 +179,9 @@ export function GamePhone({
         </div>
 
         {screen === "home" && (
-          <div className="relative z-10 flex h-[calc(100%-2.75rem)] flex-col px-4 pb-6">
+          <div className="phone-home relative z-10 flex h-[calc(100%-2.75rem)] flex-col px-4 pb-6">
             {/* Widgets */}
-            <div className="grid shrink-0 grid-cols-2 gap-3 pt-2">
+            <div className="phone-widgets grid shrink-0 grid-cols-2 gap-3 pt-2">
               <div className="flex aspect-square flex-col rounded-[1.4rem] border border-white/20 bg-[#a9c7dd]/80 p-3 text-white shadow-lg backdrop-blur-xl">
                 <p className="text-[12px] font-semibold">London ➚</p>
                 <p className="text-[34px] leading-tight font-light tabular-nums">{clock}</p>
@@ -180,16 +196,28 @@ export function GamePhone({
               </Link>
             </div>
             {/* Apps */}
-            <div className="mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1">
-              {grid.map(app => <AppIcon key={app.name} app={app} date={now} />)}
+            <div className={cn("phone-grid", compact && "phone-grid--few", "mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1")}>
+              {shown.map(app => <AppIcon key={app.name} app={app} date={now} />)}
             </div>
-            <div className="mt-2 flex shrink-0 justify-center pb-2">
+            <div className="phone-search mt-2 flex shrink-0 justify-center pb-2">
               <button type="button" onClick={() => setScreen("phone")} className="gloss-off flex items-center gap-1 rounded-full border border-white/15 bg-white/15 px-3.5 py-1 text-[12px] font-medium text-white/90 backdrop-blur-md"><Search className="size-3" />Search</button>
             </div>
             {/* Dock */}
-            <nav aria-label="Dock" className="grid shrink-0 grid-cols-4 gap-2 rounded-[1.9rem] border border-white/15 bg-white/12 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.18)] backdrop-blur-2xl">
+            <nav aria-label="Dock" className="phone-dock grid shrink-0 grid-cols-4 gap-2 rounded-[1.9rem] border border-white/15 bg-white/12 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.18)] backdrop-blur-2xl">
               {dock.map(app => <AppIcon key={app.name} app={app} label={false} />)}
             </nav>
+          </div>
+        )}
+
+        {screen === "all" && (
+          <div className="phone-all relative z-10 h-[calc(100%-2.75rem)] overflow-y-auto overscroll-contain px-5 pb-10 text-white">
+            <button type="button" onClick={() => setScreen("home")} className="gloss-off -ml-2 flex min-h-11 items-center gap-0.5 text-[15px] font-medium"><ChevronLeft className="size-6" strokeWidth={2.4} />Home</button>
+            {PHONE_GROUPS.map(([title, names]) => (
+              <section key={title} className="mb-4">
+                <h2 className="mb-2 text-[15px] font-bold">{title}</h2>
+                <div className="phone-all__row grid grid-cols-4 gap-x-2 gap-y-3">{find(names).map((app) => <AppIcon key={app.name} app={app} date={now} />)}</div>
+              </section>
+            ))}
           </div>
         )}
 
@@ -221,7 +249,7 @@ export function GamePhone({
 
         {/* Home indicator: tap to go home, or close from the home screen. */}
         <button type="button" aria-label={screen === "home" ? "Close phone" : "Back to home screen"} onClick={() => (screen === "home" ? onClose() : setScreen("home"))} className={cn("gloss-off absolute bottom-1.5 left-1/2 z-30 h-5 w-36 -translate-x-1/2 rounded-full")}>
-          <span className={cn("mx-auto block h-[5px] w-32 rounded-full", screen === "home" ? "bg-white" : "bg-black")} />
+          <span className={cn("mx-auto block h-[5px] w-32 rounded-full", screen === "home" || screen === "all" ? "bg-white" : "bg-black")} />
         </button>
       </section>
     </div>

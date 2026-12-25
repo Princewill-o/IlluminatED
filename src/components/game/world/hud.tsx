@@ -40,6 +40,8 @@ const ROWS: Record<string, { rail: HudArea; order: number; className: string }> 
 
 type Rails = Partial<Record<HudArea, HTMLElement | null>>;
 const HudContext = createContext<Rails | null>(null);
+/** Phones and tablets: true rails for the centre, and the web toolbar gives way to touch-hud.tsx. */
+const TouchContext = createContext(false);
 
 const RAIL: Record<"tl" | "tr" | "tc" | "bl" | "br" | "bc", string> = {
   // Top rails grow downwards from the top edge; bottom rails grow upwards.
@@ -53,7 +55,7 @@ const RAIL: Record<"tl" | "tr" | "tc" | "bl" | "br" | "bc", string> = {
   bc: "left-1/2 -translate-x-1/2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex-col-reverse items-center w-max lg:max-w-[calc(100%-46rem)]",
 };
 
-export function HudLayout({ children, hidden = false }: { children: ReactNode; hidden?: boolean }) {
+export function HudLayout({ children, hidden = false, touch = false }: { children: ReactNode; hidden?: boolean; touch?: boolean }) {
   const [rails, setRails] = useState<Rails>({});
   // Stable ref callbacks: one per rail, created once.
   const [refs] = useState(() =>
@@ -66,13 +68,14 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
   );
   const [tools, setTools] = useState(false);
   return (
-    <HudContext.Provider value={rails}>
+    <HudContext.Provider value={rails}><TouchContext.Provider value={touch}>
       {children}
       {(Object.keys(RAIL) as (keyof typeof RAIL)[]).map((area) => (
         <div
           key={area}
           ref={refs[area]}
           data-hud-rail={area}
+          data-touch={touch || undefined}
           hidden={hidden}
           inert={hidden}
           style={hidden ? { display: "none" } : undefined}
@@ -85,13 +88,13 @@ export function HudLayout({ children, hidden = false }: { children: ReactNode; h
             ))}
           {/* Phones: the small tools fold away behind one button. */}
           {area === "tr" && (
-            <button type="button" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={tools ? "Hide tools" : "More tools: people, camera, music, news"} className="hud-card pointer-events-auto grid size-11 place-items-center sm:hidden" style={{ order: 61 }}>
+            <button type="button" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={tools ? "Hide tools" : "More tools: people, camera, music, news"} className={cn("hud-card pointer-events-auto grid size-11 place-items-center", touch ? "hud-more" : "sm:hidden")} style={{ order: 61 }}>
               {tools ? <X className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
             </button>
           )}
         </div>
       ))}
-    </HudContext.Provider>
+    </TouchContext.Provider></HudContext.Provider>
   );
 }
 
@@ -112,7 +115,8 @@ function useNarrow() {
 /** Places a widget in a HUD rail. `order`: lower = nearer the screen edge. */
 export function HudSlot({ area, order = 50, narrowArea, className, children }: { area: HudArea; order?: number; /** Rail to use below 1024px instead. */ narrowArea?: HudArea; className?: string; children: ReactNode }) {
   const rails = useContext(HudContext);
-  const narrow = useNarrow();
+  const small = useNarrow(), touch = useContext(TouchContext);
+  const narrow = small && !touch;
   if (!rails) return <>{children}</>;
   if (narrow && narrowArea) area = narrowArea;
   // On narrow screens: top-centre statuses go under the top-left items, and

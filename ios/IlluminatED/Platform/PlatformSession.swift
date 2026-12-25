@@ -5,7 +5,7 @@ import Network
 struct PlatformDialog: Identifiable {
     enum Kind { case alert, confirm, prompt }
     let id = UUID()
-    let title = "IlluminatED"
+    let title = "IllumWorld"
     let message: String
     let kind: Kind
     var defaultText: String = ""
@@ -14,8 +14,15 @@ struct PlatformDialog: Identifiable {
 
 @MainActor
 final class PlatformSession: NSObject, ObservableObject {
-    @Published var presented = false
+    @Published var presented = false {
+        // Nobody touches the screen during a long scene: keep it awake while the city is open.
+        didSet { UIApplication.shared.isIdleTimerDisabled = presented }
+    }
+    /// The 3D city fills the screen. Other pages keep a slim bar with a way back.
+    @Published private(set) var immersive = false
     @Published var loading = false
+    /// Nothing has been drawn yet: a branded cover hides the blank page.
+    @Published private(set) var arriving = true
     @Published var canGoBack = false
     @Published var error: String?
     @Published var offline = false
@@ -28,6 +35,7 @@ final class PlatformSession: NSObject, ObservableObject {
     private var lastGetURL: URL?
     private var progressObservation: NSKeyValueObservation?
     private var historyObservation: NSKeyValueObservation?
+    private var addressObservation: NSKeyValueObservation?
     private let monitor = NWPathMonitor()
     private var downloadFiles: [ObjectIdentifier: URL] = [:]
     private var temporaryDownloads: [URL] = []
@@ -38,6 +46,7 @@ final class PlatformSession: NSObject, ObservableObject {
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = [.audio, .video]
+        configuration.userContentController.add(FeelBridge { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true } ?? false }, name: "feel")
         configuration.applicationNameForUserAgent = "IlluminatED-iOS/1"
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
@@ -58,6 +67,10 @@ final class PlatformSession: NSObject, ObservableObject {
         historyObservation = view.observe(\.canGoBack, options: [.new]) { [weak self] view, _ in
             Task { @MainActor in self?.canGoBack = view.canGoBack }
         }
+        // Pages change without a full load, so the address is watched rather than the navigation.
+        addressObservation = view.observe(\.url, options: [.new]) { [weak self] view, _ in
+            Task { @MainActor in self?.immersive = view.url.map { PlatformPolicy.isWorld($0.path) } ?? false }
+        }
         return view
     }()
 
@@ -71,6 +84,9 @@ final class PlatformSession: NSObject, ObservableObject {
 
     deinit { monitor.cancel() }
 
+    /// Starts the web engine while the menu is showing, so Play responds sooner.
+    func warmUp() { _ = webView }
+
     func open(path: String) {
         guard let url = policy.platformURL(path: path) else { return }
         open(url)
@@ -80,12 +96,14 @@ final class PlatformSession: NSObject, ObservableObject {
         guard policy.decision(for: url) == .platform else { return }
         error = nil
         resumeMedia()
+        immersive = PlatformPolicy.isWorld(url.path)
         presented = true
         if webView.url != url { load(url) }
     }
 
     private func load(_ url: URL) {
         lastGetURL = url
+        if webView.url?.path != url.path { arriving = true }
         webView.load(URLRequest(url: url, timeoutInterval: 45))
     }
 
@@ -140,6 +158,27 @@ final class PlatformSession: NSObject, ObservableObject {
     }
 }
 
+/// Lets the game give a small tap through the phone: a button, a finished step, a job paid.
+@MainActor
+final class FeelBridge: NSObject, WKScriptMessageHandler {
+    private let trusted: @MainActor () -> Bool
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
+    private let notice = UINotificationFeedbackGenerator()
+
+    init(trusted: @escaping @MainActor () -> Bool) { self.trusted = trusted }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, trusted() else { return }
+        switch message.body as? String {
+        case "tap": light.impactOccurred()
+        case "step": medium.impactOccurred()
+        case "success": notice.notificationOccurred(.success)
+        default: break
+        }
+    }
+}
+
 extension PlatformSession: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -178,20 +217,25 @@ extension PlatformSession: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loading = true }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // The page has started to draw; give its first picture a moment.
+        Task { @MainActor in try? await Task.sleep(for: .milliseconds(500)); arriving = false }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        arriving = false
         loading = false; currentURL = webView.url; canGoBack = webView.canGoBack
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError failure: Error) { failed(failure) }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError failure: Error) { failed(failure) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         loading = false
-        error = "The city needed more memory. You can reopen this page, or return to offline revision."
+        error = "The city needed more memory. You can reopen this page, or go back to the menu."
     }
     private func failed(_ failure: Error) {
-        loading = false
+        loading = false; arriving = false
         let code = (failure as NSError).code
         if code == NSURLErrorCancelled || code == 102 { return }
-        error = "We couldn’t load the platform. Check your connection and try again. Offline revision and Focus are still available."
+        error = "We couldn’t reach the city. Check your connection and try again. Offline practice and Focus still work."
     }
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
