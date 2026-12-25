@@ -30,7 +30,7 @@ def film(name,url,secs,w,h,setup="",camera="",actions=(),stills=None,fps=30,hud=
           time.sleep(4)
         else: good=0;p.evaluate(setup);time.sleep(6)
     # Stop time: from here the page moves only when told to.
-    p.evaluate("""()=>{let now=performance.now(),d=Date.now()-now,q=[],id=1,timers=[];const raf=window.requestAnimationFrame.bind(window);
+    p.evaluate("""()=>{let now=performance.now(),d=Date.now()-now,q=[],id=1e7,timers=[];const raf=window.requestAnimationFrame.bind(window);
       performance.now=()=>now;Date.now=()=>d+now;window.requestAnimationFrame=f=>{q.push([++id,f]);return id};window.cancelAnimationFrame=i=>{q=q.filter(x=>x[0]!==i)};
       const st=window.setTimeout.bind(window),si=window.setInterval.bind(window),ct=window.clearTimeout.bind(window),ci=window.clearInterval.bind(window);
       window.setTimeout=(f,ms=0,...a)=>{if(typeof f!=="function"||ms<4)return st(f,ms,...a);timers.push([++id,now+ms,f,a,0]);return id};window.setInterval=(f,ms,...a)=>{timers.push([++id,now+ms,f,a,Math.max(ms,16)]);return id};

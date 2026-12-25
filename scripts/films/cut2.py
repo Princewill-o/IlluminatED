@@ -33,10 +33,11 @@ def G(role,n,fmt,sfx=(),bed=None,mus="=",label=None):
     k=int(s.split("|")[1]);cnt.setdefault(k,f/30)
   L,_=seq(n,.3);last=0
   if n=="pizza":
-    o=cnt.get(3,6);sh=max(0,o-.2-L[4]["t"]);L[4]["t"]+=sh;L[5]["t"]+=sh;L[6]["t"]=max(done+.1,L[5]["t"]+L[5]["d"]+.2)
+    o=cnt.get(3,6);sh=max(0,o+.1-L[4]["t"]);L[4]["t"]+=sh;L[5]["t"]+=sh;L[6]["t"]=max(done+.1,L[5]["t"]+L[5]["d"]+.2)
   e=L[-1]["t"]+L[-1]["d"]+.35;T=max(done+1.1,e)
   s=[("tick",f/30,.5) for k,f in [(k,v*30) for k,v in cnt.items()] if k]+[("ding",done,.8),("clap",done+.15,.35)]
-  return dict(plate="gp-"+role,off=0,dur=round(T*30)/30,lines=L,sfx=s+list(sfx),bed=bed,mus=mus,label=label)
+  cover=(done-.02,{"pizza-chef":31,"nurse":34,"builder":118}[role],596 if role=="builder" else 540) if fmt=="V" else (done-.02,{"pizza-chef":35,"nurse":34,"builder":118}[role],220 if role=="builder" else 177)
+  return dict(cover=cover,plate="gp-"+role,off=0,dur=round(T*30)/30,lines=L,sfx=s+list(sfx),bed=bed,mus=mus,label=label)
 def P(plate,dur,off=0,line=None,sfx=(),bed=None,mus="=",label=None,big=None,lead=.12,clock=None):
   """a plain shot; line=(scene, numbers) speaks over it"""
   L=[]
@@ -62,13 +63,16 @@ def ass(v,f):
       else: L[-1]=(L[-1]+" "+w).strip()
     return L
   # the hook is already on screen in the first frame, so there is no pop on it
-  hk,hd=f["hook"];hf=88 if V else 76;R_=wrap(hk,hf,W*(.80 if V else .62))
-  for i,x in enumerate(R_): box(0,hd,cx,(300 if V else 130)+i*hf*1.5,x,hf,fill="&HFFFFFF&" if i%2==0 else "&H3DCBFF&",pop=False)
+  hk,hd=f["hook"];hf=88 if V else 76;hy=160 if V and f["segs"][0]["plate"]=="simv" else 300 if V else 130;R_=wrap(hk,hf,W*(.80 if V else .62))
+  for i,x in enumerate(R_): box(0,hd,cx,hy+i*hf*1.5,x,hf,fill="&HFFFFFF&" if i%2==0 else "&H3DCBFF&",pop=False)
   T=0;seen=set()
   for sg in f["segs"]:
     end=T+sg["dur"];gp=sg["plate"].startswith("gp-")
     if sg.get("label"): 
       box(max(T+.15,hd+.1 if T==0 else 0),T+2.3,cx,300 if V else 120,sg["label"],62 if V else 54,pop=True)
+    if sg.get("cover"):
+      c0,pay,cy=sg["cover"];k=1 if V else .775;x0=196 if V else 75
+      E(T+c0,end,"C",f"{{\\pos({x0},{cy})\\an7\\bord0\\shad0\\c&H41261B&\\p1}}m 0 0 l {676*k:.0f} 0 {676*k:.0f} {92*k:.0f} 0 {92*k:.0f}{{\\p0}}",1);E(T+c0,end,"C",f"{{\\pos({x0+16*k:.0f},{cy+42*k:.0f})\\an4\\bord0\\shad0\\fs{56*k:.0f}\\c&H3DCBFF&}}+{pay} Clout",2)
     if sg.get("clock"): box(T,end,cx,300 if T>hd or V is False else 300+len(R_)*hf*1.5+30,sg["clock"],70)
     if sg.get("big"):
       for i,x in enumerate(wrap(sg["big"],150 if V else 170,W*.9)): E(T+.05,end,"C",f"{{\\pos({cx},{H*.44+i*160})\\fs{150 if V else 170}\\blur12\\fscx84\\fscy84\\t(0,240,\\blur0\\fscx100\\fscy100)}}{x}",4)
@@ -77,7 +81,9 @@ def ass(v,f):
       E(T+.05,end,"C",f"{{\\pos({cx},{H*.42:.0f})\\fs{180 if V else 220}\\blur12\\fscx84\\fscy84\\t(0,240,\\blur0\\fscx100\\fscy100)}}IllumWorld",4);box(T+.4,end,cx,H*.42+(190 if V else 210),"illumed.co.uk",60)
       if f.get("cta"):
         for i,x in enumerate(wrap(f["cta"],72 if V else 60,W*.82)): E(T+.7,end,"C",f"{{\\pos({cx},{H*.42+(380 if V else 370)+i*88:.0f})\\fs{72 if V else 60}\\fad(160,0)}}{x}",4)
-    y=(1330 if not gp else 1210) if V else (930 if not gp else 800)
+    y=(1510 if not gp else 1480) if V else (930 if not gp else 800)
+    if V and sg['plate'].startswith('q:'): y=1720
+    if V and sg['plate'] in('simv','path'): y=490
     for li,l in enumerate(sg["lines"]):
       if l.get("quiet"): continue
       words=l["text"].replace("Illume World","IllumWorld").split();mx=W*(.86 if V else .7);ch=[[]]
@@ -85,7 +91,7 @@ def ass(v,f):
         if width(" ".join(ch[-1]+[w]),fs)>mx or (ch[-1] and re.search(r"[.?!]$",ch[-1][-1]) and len(ch[-1])>1): ch.append([])
         ch[-1].append(w)
       wt=lambda w:len(w)+(5 if re.search(r"[.?!]$",w) else 3 if w.endswith(",") else 1)
-      tot=sum(map(wt,words));t=T+l["t"];k=l["d"]/tot;nm,col=NAME[l["who"]];nx=T+sg["lines"][li+1]["t"]-.05 if li+1<len(sg["lines"]) else end
+      tot=sum(map(wt,words));t=T+l["t"];k=l["d"]/tot;nm,col=NAME[l["who"]];nm=f.get("names",{}).get(l["who"],nm);nx=T+sg["lines"][li+1]["t"]-.05 if li+1<len(sg["lines"]) else end
       stop=min(nx,T+l["t"]+l["d"]+.4,end)
       for ci,c in enumerate(ch):
         for wi,w in enumerate(c):

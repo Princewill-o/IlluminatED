@@ -38,13 +38,13 @@ def sets():
    cta(ST+"square.jpg","Now do it for real. Sort of.","Every one of these is a shift you can work in IllumWorld.")]
   J=lambda im,bs,cap="",pos="50% 50%",y="":f"<img class=f style='object-position:{pos}' src='{b(ST+im)}'><div style='position:absolute;inset:0;background:linear-gradient(rgb(8 9 30/.35),transparent 30%,transparent 70%,rgb(8 9 30/.6))'></div>{WM}"+"".join(f"<div class='bub {c}' style='{s}'>{t}</div>" for t,c,s in bs)+(f"<div style='position:absolute;left:56px;bottom:56px'><span class=chip style='font-size:42px'>{cap}</span></div>" if cap else "")
   R["C-jason-the-comic"]=[
-   J("j-cell.jpg",[("The first one was orange.","br y","right:60px;top:150px")],"How Jason ended up here &rarr;"),
+   J("j-cell.jpg",[("The first one was orange.","br y","right:60px;top:150px")],"How Jason ended up here &rarr;",pos="50% 40%"),
    J("j-meet.jpg",[("What&rsquo;s the plan?","br","right:60px;top:150px"),("Get rich. Get famous.","bl y","left:60px;top:330px")],"Three weeks earlier"),
    J("j-pizza.jpg",[("The oven, Jason. The oven!","br","right:60px;top:150px")],"First shift"),
    J("j-build.jpg",[("It&rsquo;s a bit wonky.","br","right:60px;top:150px"),("It&rsquo;s modern.","bl y","left:60px;top:330px")],"Third shift"),
    J("j-car.jpg",[("Can you even drive?","br","right:60px;top:150px"),("I&rsquo;ve seen people do it.","bl y","left:60px;top:330px")],"Payday"),
    J("j-arrest.jpg",[("In jeans?","br","right:60px;top:150px"),("It&rsquo;s&hellip; casual jogging.","bl y","left:60px;top:330px")],"Eleven red lights later"),
-   J("j-court.jpg",[("Ten, your honour.","bl y","left:60px;top:170px")],"Guilty"),
+   J("j-court.jpg",[("Ten, your honour.","bl y","left:60px;top:170px")],"Guilty",pos="50% 85%"),
    J("j-yard.jpg",[("You stole traffic lights?","br","right:60px;top:150px"),("I wish.","bl y","left:60px;top:330px")],"HMP Thames"),
    J("j-library.jpg",[("The red light bit is a real twist.","bl y","left:60px;top:170px")],"Reading the Highway Code"),
    cta(ST+"square.jpg","What would your story be?","Get a job. Get a car. Try not to end up in court.")]

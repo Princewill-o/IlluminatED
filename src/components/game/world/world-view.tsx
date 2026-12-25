@@ -779,6 +779,8 @@ export function WorldView({
       }
       // Traffic: step into a car or bus and you get bumped back onto the pavement.
       PLAYER.x = p.x;
+      // Filming only: lets a script plan a walk around the real walls and furniture.
+      if (process.env.NODE_ENV === "development") (window as unknown as { __blocked?: unknown }).__blocked = (x: number, y: number) => blocked(levelMap(map, PLAYER.level), x, y);
       PLAYER.y = p.y;
       // Climbing the stairs raises you; past halfway you're upstairs.
       const rise = elevationAt(map, p.x, p.y, PLAYER.level);
