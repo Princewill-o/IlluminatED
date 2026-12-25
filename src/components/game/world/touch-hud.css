@@ -81,6 +81,9 @@
   .iphone .phone-widgets > * > p:nth-child(2) { font-size: 28px; }
   .iphone .phone-widgets > :first-child > p:nth-child(3) { display: none; }
   .iphone .phone-grid { margin: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 9px; padding: 0 0 14px; }
+  .iphone .phone-grid--few { grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; justify-items: center; }
+  .iphone .phone-grid--few span.block { width: 74px; height: 74px; border-radius: 20px; }
+  .iphone .phone-grid--few span.block + span { font-size: 13px; }
   .iphone .phone-search { display: none; }
   .iphone .phone-all__row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .iphone .phone-dock { grid-template-columns: 1fr; align-content: space-between; justify-items: center; gap: 6px; padding: 10px 8px; border-radius: 1.6rem; }
@@ -115,6 +118,9 @@
 [data-phone-platform] .shift-card > div + div { padding: 8px 14px 9px; }
 [data-phone-platform] .shift-card__extra { display: none; }
 [data-phone-platform] .shift-card > .shift-card__steps { padding: 9px 14px 0; }
+/* End shift lives in the title bar, where it can't push the order off the card. The total is in the summary. */
+[data-phone-platform] .shift-card__tier, [data-phone-platform] .shift-card__total { display: none; }
+[data-phone-platform] .shift-card__end { position: absolute; top: 0; right: 0; min-width: 88px; justify-content: flex-end; padding: 0 14px 14px 10px; color: #fff; font-weight: 700; }
 [data-phone-platform] .shift-card__quiet { display: inline-flex; min-height: 44px; align-items: center; margin-top: 0; font-size: 13px; }
 [data-phone-platform] .shift-card__needs { display: flex; flex-wrap: wrap; gap: 1px 11px; font-size: 13px; }
 @media (orientation: landscape) and (max-height: 500px) { [data-phone-platform] .shift-card { max-height: 172px; overflow-y: auto; } }

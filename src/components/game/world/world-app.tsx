@@ -492,7 +492,8 @@ export function WorldApp({
   useEffect(() => { setRadio(savedStation()); loadCarPaint(); }, []);
   const [driving, setDriving] = useState<string | null>(() => isMotorway(initialMap) ? cars.find(id => carById(id)) ?? null : null);
   const [xpNow, setXpNow] = useState(xp);
-  useEffect(()=>{if(waypoint)announceGameMoment({kind:"route",title:waypoint.name,message:"Destination marked. Follow the pink trail in the world. In a car, park at road access and finish on foot."});},[waypoint]);
+  // The shift card already says which station is next.
+  useEffect(()=>{if(waypoint&&!waypoint.id.startsWith("role-"))announceGameMoment({kind:"route",title:waypoint.name,message:"Destination marked. Follow the pink trail in the world. In a car, park at road access and finish on foot."});},[waypoint]);
   const [toast, setToast] = useState<{ text: string; big?: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gainXp = useCallback(async (kind: "bus" | "hike" | "train" | "eat" | "study" | "sleep") => {
@@ -1834,7 +1835,7 @@ export function WorldApp({
         setDisputeOpen(null);
         setDispute(null);
       }}/>}
-      {!!nearby.length && !jailed && !driving && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>{setPhoneApp("nearby");setPhone(true);}} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#42745e] px-4 py-2 text-sm font-bold text-white shadow-lg"><Users className="size-4"/>Say hello · {nearby.length}</button></HudSlot>}
+      {!!nearby.length && !jailed && !driving && !(phoneLayout && roleShift) && <HudSlot area="br-act" order={0}><button type="button" onClick={()=>{setPhoneApp("nearby");setPhone(true);}} className="jelly flex min-h-11 items-center gap-2 rounded-full bg-[#42745e] px-4 py-2 text-sm font-bold text-white shadow-lg"><Users className="size-4"/>Say hello · {nearby.length}</button></HudSlot>}
       {ventureOpen && <div className="absolute inset-0 z-[100008] flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:p-6"><div role="dialog" aria-modal="true" aria-label="Venture business" className="my-auto w-full max-w-4xl"><VenturePanel meId={me.id} onClose={()=>setVentureOpen(false)}/></div></div>}
       {creatorChannel&&<CreatorStudio owner={me.id} avatar={me.avatar} channel={creatorChannel} onMinimisedChange={setStudioFloating} onClose={()=>{setStudioFloating(false);setCreatorChannel(null);}}/>}
       <TunnelFlash/>
@@ -1888,11 +1889,11 @@ export function WorldApp({
         onReward={()=>{void gainXp("study");}}
         onWaypoint={(portal,label)=>setWaypoint({id:portal.id,name:label,kind:"job",x:portal.rect.x+portal.rect.w/2,y:portal.rect.y+portal.rect.h/2})}/>
       {conversation&&<NpcTalk key={conversation.id} person={conversation} onClose={()=>setConversation(null)}/>}
-      {nearPerson&&!driving&&!conversation&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
+      {nearPerson&&!driving&&!conversation&&!(phoneLayout&&roleShift)&&<HudSlot area="bc" order={12}><button type="button" className="min-h-11 rounded-full bg-white px-4 text-sm font-bold text-[#13203a] shadow" onClick={()=>{const person=NPC_SPOTS.filter(n=>n.id&&n.name&&/:resident:/.test(n.id)).sort((a,b)=>Math.hypot(a.x-PLAYER.x,a.y-PLAYER.y)-Math.hypot(b.x-PLAYER.x,b.y-PLAYER.y))[0];if(person&&Math.hypot(person.x-PLAYER.x,person.y-PLAYER.y)<70)setConversation({id:person.id!,name:person.name!,heading:person.heading});}}>Talk to someone</button></HudSlot>}
       {mapId.startsWith("party-")&&<HudSlot area="bc" order={13}><button type="button" className="min-h-11 rounded-full bg-violet-600 px-4 text-sm font-bold text-white shadow" onClick={()=>window.dispatchEvent(new CustomEvent("illumed:emote",{detail:{id:"groove"}}))}>Dance</button></HudSlot>}
-      {nearPerson && !driving && (
+      {nearPerson && !driving && !(phoneLayout && roleShift && !street.attacked) && (
         <HudSlot area="br-act" order={1}><button type="button" onClick={fight} className="jelly min-h-11 rounded-full bg-[#c8322d] px-4 py-2 text-sm font-black text-white shadow-lg">
-          {street.attacked ? "Defend yourself (F)" : "Shove (F)"}
+          {(street.attacked ? "Defend yourself" : "Shove") + (phoneLayout ? "" : " (F)")}
         </button></HudSlot>
       )}
       {!streetCustody && pursuit && pursuit.stage !== "challenge" && pursuit.stage !== "tased" && <HudSlot area="tc" order={15} className="pointer-events-none"><div role="status" className="rounded-2xl bg-[#13203a]/95 px-4 py-2 text-center text-sm font-bold text-white">{pursuit.stage === "arriving" ? "Police car responding" : "Officers are searching"}<p className="text-xs text-white/80">Leave the red search circle for 6 seconds to clear your stars.{pursuit.outsideSince !== null ? ` ${Math.max(0,6-Math.floor((Date.now()-pursuit.outsideSince)/1000))}s left` : ""}</p></div></HudSlot>}

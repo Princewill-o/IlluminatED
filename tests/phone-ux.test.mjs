@@ -44,3 +44,10 @@ test("peak-end: a shift ends on what you achieved", () => {
 test("Fitts: small text buttons on the shift card grow on phones", () => {
   assert.match(read(`${world}/touch-hud.css`), /shift-card__quiet \{[^}]*min-height: 44px/);
 });
+
+test("Von Restorff: on a phone shift nothing competes with the job, but you can still defend yourself", () => {
+  const app = read(`${world}/world-app.tsx`);
+  assert.equal(app.match(/!\(phoneLayout ?&& ?roleShift\)/g).length, 2);
+  assert.match(app, /!\(phoneLayout && roleShift && !street\.attacked\)/);
+  assert.match(app, /phoneLayout \? "" : " \(F\)"/);
+});

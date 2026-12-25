@@ -226,8 +226,8 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
   return (
     <aside className="shift-card absolute top-28 left-1/2 z-[70] w-[min(390px,calc(100%-24px))] -translate-x-1/2 overflow-hidden md:top-[216px] md:left-4 md:w-[340px] md:translate-x-0 rounded-2xl border-b-4 border-black/40 bg-[#13203a]/95 text-white shadow-xl" aria-live="polite">
       <div className="flex items-center gap-2 px-4 py-2" style={{ background: role.colour }}>
-        <p className="text-xs font-black tracking-widest uppercase">{role.title} · {roleTiers(role)[tier].title}</p>
-        <p className="ml-auto flex items-center gap-1 text-xs font-black"><Coins className="size-3.5" />{shiftPay} this shift</p>
+        <p className="text-xs font-black tracking-widest uppercase">{role.title}<span className="shift-card__tier"> · {roleTiers(role)[tier].title}</span></p>
+        <p className="shift-card__total ml-auto flex items-center gap-1 text-xs font-black"><Coins className="size-3.5" />{shiftPay} this shift</p>
       </div>
       {phase !== "travel" && (
         <div className="shift-card__steps flex items-center gap-2 px-4 pt-3" role="img" aria-label={`Step ${steps.done} of ${steps.total} done`}>
@@ -282,7 +282,7 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
             </div>
           </div>
         )}
-        {phase !== "done" && <button type="button" onClick={endShift} className="shift-card__quiet mt-2 text-xs text-white/60 underline">End shift</button>}
+        {phase !== "done" && <button type="button" onClick={endShift} className="shift-card__quiet shift-card__end mt-2 text-xs text-white/60 underline">End shift</button>}
         {!practice && <CrewBar role={role.id} colour={role.colour} />}
       </div>
     </aside>

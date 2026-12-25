@@ -28,7 +28,7 @@ const CONTACTS = [
 ];
 
 /** The seven apps people open most; everything else sits behind "All apps". */
-export const PHONE_FIRST = ["Contracts", "Study", "Home", "Locker", "Bank", "Bus", "Garage"] as const;
+export const PHONE_FIRST = ["Study", "Awards", "Home", "Locker", "Bank", "Bus", "Garage"] as const;
 /** Every app, in groups of seven at most. */
 export const PHONE_GROUPS = [
   ["Work and learn", ["Contracts", "Study", "Books", "Weekly", "Awards"]],
@@ -142,7 +142,7 @@ export function GamePhone({
     { name: "Houses", icon: "home", action: onHouses },
     { name: "Locker", icon: "locker", action: onLocker },
     { name: "Study", icon: "study", action: onStudy },
-    ...(onContracts ? [{ name: "Contracts", icon: "study" as const, action: onContracts }] : []),
+    ...(onContracts ? [{ name: "Contracts", icon: "illumship" as const, action: onContracts }] : []),
     { name: "Awards", icon: "awards", action: onAwards },
     { name: "Events", icon: "weekly", action: onEvents ?? onAwards },
     { name: "Wallet", icon: "wallet", href: "/games/wealth" },
@@ -196,7 +196,7 @@ export function GamePhone({
               </Link>
             </div>
             {/* Apps */}
-            <div className="phone-grid mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1">
+            <div className={cn("phone-grid", compact && "phone-grid--few", "mt-4 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto py-1")}>
               {shown.map(app => <AppIcon key={app.name} app={app} date={now} />)}
             </div>
             <div className="phone-search mt-2 flex shrink-0 justify-center pb-2">
@@ -249,7 +249,7 @@ export function GamePhone({
 
         {/* Home indicator: tap to go home, or close from the home screen. */}
         <button type="button" aria-label={screen === "home" ? "Close phone" : "Back to home screen"} onClick={() => (screen === "home" ? onClose() : setScreen("home"))} className={cn("gloss-off absolute bottom-1.5 left-1/2 z-30 h-5 w-36 -translate-x-1/2 rounded-full")}>
-          <span className={cn("mx-auto block h-[5px] w-32 rounded-full", screen === "home" ? "bg-white" : "bg-black")} />
+          <span className={cn("mx-auto block h-[5px] w-32 rounded-full", screen === "home" || screen === "all" ? "bg-white" : "bg-black")} />
         </button>
       </section>
     </div>
