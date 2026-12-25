@@ -15,7 +15,7 @@ Do steps 1 and 2 once.
    If the bundle ID isn't in the list, add it first at developer.apple.com > Identifiers.
 2. **GitHub** > this repository > Settings > Secrets and variables > Actions, add three secrets (the same App Store Connect key your other apps use):
    `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (the whole `.p8` file).
-3. **Actions** > "Send the iPhone app to TestFlight" > Run workflow. Builds number themselves.
+3. **Actions** > "Send the iPhone app to TestFlight" > Run workflow, or push to the `testflight` branch. Builds number themselves.
 4. The build appears in TestFlight after about 15 minutes. Add yourself under Internal Testing. A public link needs Apple's short beta review.
 
 ## Before the App Store

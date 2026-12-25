@@ -1,10 +1,11 @@
 name: Send the iPhone app to TestFlight
-# Run it from the Actions tab, or push a tag such as ios-1.0.0-1.
+# Run it from the Actions tab, push to the testflight branch, or push a tag such as ios-1.0.0-1.
 # Needs three repository secrets: ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY (docs/ios-release.md).
 on:
   workflow_dispatch:
   push:
     tags: ['ios-*']
+    branches: [testflight]
 permissions:
   contents: read
 concurrency:
