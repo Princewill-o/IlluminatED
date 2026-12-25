@@ -19,7 +19,6 @@ struct PracticeView: View {
                 }.padding(.vertical, 12)
                 Button { begin(subject: nil) } label: { Label("Five mixed questions", systemImage: "shuffle").padding(.vertical, 8) }
                     .disabled(library.questions.isEmpty).accessibilityIdentifier("revision.mixed")
-                NavigationLink { FocusView() } label: { Label("Focus timer", systemImage: "timer").padding(.vertical, 4) }.accessibilityIdentifier("revision.focus")
                 Button { cards = true } label: { Label("Saved flashcards (\(progress.savedQuestions.count))", systemImage: "rectangle.on.rectangle") }
             }
             if let error = library.error { Section { Text(error).foregroundStyle(.red) } }
@@ -40,6 +39,11 @@ struct PracticeView: View {
         }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a subject")
         .navigationTitle("Revise")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { FocusView() } label: { Label("Focus timer", systemImage: "timer").labelStyle(.titleAndIcon) }.accessibilityIdentifier("revision.focus")
+            }
+        }
         .sheet(item: $run) { run in NavigationStack { RevisionRunView(run: run) } }
         .sheet(isPresented: $cards) { NavigationStack { FlashcardsView() } }
     }
