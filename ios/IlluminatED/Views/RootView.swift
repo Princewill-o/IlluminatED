@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The title screen: one big way into the city, and the things that work without it.
 struct RootView: View {
-    enum Panel: String, Identifiable { case practice, focus, settings; var id: String { rawValue } }
+    enum Panel: String, Identifiable { case practice, settings; var id: String { rawValue } }
 
     @EnvironmentObject private var platform: PlatformSession
     @EnvironmentObject private var progress: LocalProgress
@@ -26,6 +26,7 @@ struct RootView: View {
         .background(AppDesign.navy.ignoresSafeArea())
         .overlay(alignment: .topTrailing) { corner.padding(14) }
         .statusBarHidden()
+        .task { platform.warmUp() }
         .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drift = true } } }
         .fullScreenCover(isPresented: $platform.presented, onDismiss: { platform.pauseMedia() }) {
             PlatformView().environmentObject(platform)
@@ -35,7 +36,6 @@ struct RootView: View {
                 Group {
                     switch panel {
                     case .practice: PracticeView()
-                    case .focus: FocusView()
                     case .settings: AppSettingsView()
                     }
                 }
@@ -60,13 +60,10 @@ struct RootView: View {
             .buttonStyle(PressStyle()).padding(.top, 18).accessibilityIdentifier("home.play")
             HStack(spacing: 10) {
                 tile("Careers", "briefcase.fill", "home.careers") { platform.open(path: "/world") }
-                tile("Pathways", "map.fill", "home.pathways") { platform.open(path: "/pathways") }
                 tile("Certificates", "rosette", "home.certificates") { platform.open(path: "/world/my-work") }
                 tile("Practice", "bolt.fill", "home.practice") { panel = .practice }
-                tile("Focus", "timer", "home.focus") { panel = .focus }
             }.padding(.top, 20)
-            Text(progress.results.isEmpty ? "Practice and Focus work offline. Accounts are for ages 13 and over." : "\(progress.results.count) offline \(progress.results.count == 1 ? "session" : "sessions") · \(progress.focusMinutes) min focused")
-                .font(.footnote).foregroundStyle(.white.opacity(0.75)).padding(.top, 12)
+            GoalBar(goal: progress.today).padding(.top, 14)
             Spacer(minLength: 0)
         }.frame(maxWidth: 600, alignment: .leading)
     }
@@ -81,10 +78,10 @@ struct RootView: View {
     private func tile(_ title: String, _ symbol: String, _ id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: symbol).font(.title2)
+                Text(title).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(.white).frame(width: 88, height: 64)
+            .foregroundStyle(.white).frame(width: 118, height: 74)
             .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 17))
             .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(.white.opacity(0.22)))
         }.buttonStyle(PressStyle()).accessibilityIdentifier(id)
@@ -92,13 +89,33 @@ struct RootView: View {
 
     private func round(_ symbol: String, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(.white).frame(width: 46, height: 46).background(.black.opacity(0.4), in: Circle())
+            Image(systemName: symbol).font(.title3).foregroundStyle(.white).frame(width: 50, height: 50).background(.black.opacity(0.4), in: Circle())
         }.buttonStyle(PressStyle()).accessibilityLabel(label).accessibilityIdentifier(id)
+    }
+}
+
+/// How close today's practice goal is: one segment a round.
+struct GoalBar: View {
+    let goal: DailyGoal
+    var ink: Color = .white
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                ForEach(0..<DailyGoal.target, id: \.self) { step in
+                    Capsule().fill(step < goal.done ? Color.green : ink.opacity(0.22)).frame(height: 7)
+                }
+            }.frame(maxWidth: 374)
+            Text(goal.label).font(.footnote.weight(.semibold)).foregroundStyle(ink.opacity(0.85))
+        }
+        .animation(.spring(duration: 0.4), value: goal)
+        .accessibilityElement(children: .ignore).accessibilityLabel(goal.label).accessibilityIdentifier("goal")
     }
 }
 
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.scaleEffect(configuration.isPressed ? 0.95 : 1).animation(.spring(duration: 0.18), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, down in down }
     }
 }

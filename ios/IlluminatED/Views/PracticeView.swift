@@ -19,6 +19,7 @@ struct PracticeView: View {
                 }.padding(.vertical, 12)
                 Button { begin(subject: nil) } label: { Label("Five mixed questions", systemImage: "shuffle").padding(.vertical, 8) }
                     .disabled(library.questions.isEmpty).accessibilityIdentifier("revision.mixed")
+                NavigationLink { FocusView() } label: { Label("Focus timer", systemImage: "timer").padding(.vertical, 4) }.accessibilityIdentifier("revision.focus")
                 Button { cards = true } label: { Label("Saved flashcards (\(progress.savedQuestions.count))", systemImage: "rectangle.on.rectangle") }
             }
             if let error = library.error { Section { Text(error).foregroundStyle(.red) } }
@@ -62,11 +63,12 @@ struct RevisionRunView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if finished {
-                    Image(systemName: "checkmark.seal.fill").font(.system(size: 60)).foregroundStyle(.green).accessibilityHidden(true)
-                    Text("A step forward.").font(.largeTitle.bold())
+                    Image(systemName: correct == run.questions.count ? "trophy.fill" : "checkmark.seal.fill").font(.system(size: 64))
+                        .foregroundStyle(correct == run.questions.count ? AppDesign.gold : .green).symbolEffect(.bounce, value: finished).accessibilityHidden(true)
+                    Text(correct == run.questions.count ? "Every one right!" : "Round finished.").font(.largeTitle.bold())
                     Text("\(correct) of \(run.questions.count) correct").font(.title2).accessibilityIdentifier("revision.result")
-                    Text("You made time to practise. Keep the explanations in mind and come back when you’re ready.").foregroundStyle(.secondary)
-                    Label("Saved on this device", systemImage: "iphone").font(.subheadline)
+                    GoalBar(goal: progress.today, ink: .primary)
+                    Text("Saved on this device.").font(.subheadline).foregroundStyle(.secondary)
                     Button("Finish", action: { dismiss() }).buttonStyle(.borderedProminent).controlSize(.large)
                 } else if run.questions.indices.contains(index) {
                     let question = run.questions[index]

@@ -46,6 +46,7 @@ final class PlatformSession: NSObject, ObservableObject {
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = [.audio, .video]
+        configuration.userContentController.add(FeelBridge { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true } ?? false }, name: "feel")
         configuration.applicationNameForUserAgent = "IlluminatED-iOS/1"
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
@@ -82,6 +83,9 @@ final class PlatformSession: NSObject, ObservableObject {
     }
 
     deinit { monitor.cancel() }
+
+    /// Starts the web engine while the menu is showing, so Play responds sooner.
+    func warmUp() { _ = webView }
 
     func open(path: String) {
         guard let url = policy.platformURL(path: path) else { return }
@@ -151,6 +155,27 @@ final class PlatformSession: NSObject, ObservableObject {
         let activeFolders = Set(downloadFiles.values.map { $0.deletingLastPathComponent() })
         for url in temporaryDownloads where !activeFolders.contains(url) { try? FileManager.default.removeItem(at: url) }
         temporaryDownloads.removeAll { !activeFolders.contains($0) }
+    }
+}
+
+/// Lets the game give a small tap through the phone: a button, a finished step, a job paid.
+@MainActor
+final class FeelBridge: NSObject, WKScriptMessageHandler {
+    private let trusted: @MainActor () -> Bool
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
+    private let notice = UINotificationFeedbackGenerator()
+
+    init(trusted: @escaping @MainActor () -> Bool) { self.trusted = trusted }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, trusted() else { return }
+        switch message.body as? String {
+        case "tap": light.impactOccurred()
+        case "step": medium.impactOccurred()
+        case "success": notice.notificationOccurred(.success)
+        default: break
+        }
     }
 }
 

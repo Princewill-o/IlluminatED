@@ -2,7 +2,7 @@
 
 `ios/IlluminatED.xcodeproj`, bundle ID `uk.co.illumed.app`, Apple team `P7K4GD5C95`. Sideways only.
 
-- **Title screen** (native): Play, Careers, Pathways, Certificates, plus Practice and Focus, which work offline.
+- **Title screen** (native): Play, Careers, Certificates and Practice, with today's practice goal. Practice and the Focus timer work offline. The design rules are in `docs/game/phone-ux-laws.md`.
 - **Play** opens the 3D city full screen from www.illumed.co.uk, so the game updates without a new App Store version.
 - Nothing is sold in this version. Pages that take payment show a notice instead (`src/lib/native-ios.ts`).
 - Google sign-in is hidden in the app: Google blocks it inside apps, and Apple would then also ask for Sign in with Apple. People use email and password.

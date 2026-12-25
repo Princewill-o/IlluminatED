@@ -23,7 +23,7 @@ final class IlluminatEDUITests: XCTestCase {
         let app = launch()
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(window.width, window.height)
-        for id in ["home.play", "home.careers", "home.pathways", "home.certificates", "home.practice", "home.focus", "home.account", "home.settings"] {
+        for id in ["home.play", "home.careers", "home.certificates", "home.practice", "home.account", "home.settings"] {
             XCTAssertTrue(app.buttons[id].isHittable, id)
             XCTAssertTrue(window.contains(app.buttons[id].frame), "\(id) is cut off")
         }
@@ -75,7 +75,10 @@ final class IlluminatEDUITests: XCTestCase {
 
     func testFocusAndSettingsWorkWithoutSigningIn() {
         let app = launch()
-        app.buttons["home.focus"].tap()
+        app.buttons["home.practice"].tap()
+        let timer = app.buttons["revision.focus"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        timer.tap()
         let start = app.buttons["focus.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         for _ in 0..<4 where !start.isHittable { app.swipeUp() }
@@ -85,6 +88,8 @@ final class IlluminatEDUITests: XCTestCase {
         for _ in 0..<4 where !end.isHittable { app.swipeUp() }
         end.tap()
         app.buttons["End without adding focus time"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["panel.close"].waitForExistence(timeout: 5))
         app.buttons["panel.close"].tap()
         app.buttons["home.settings"].tap()
         XCTAssertTrue(app.buttons["My platform account"].waitForExistence(timeout: 5))

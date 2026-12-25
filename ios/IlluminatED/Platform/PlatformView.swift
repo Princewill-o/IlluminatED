@@ -6,6 +6,7 @@ struct PlatformView: View {
     @EnvironmentObject private var platform: PlatformSession
     @State private var signInHelp = false
     @State private var promptText = ""
+    @State private var slow = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,7 +37,9 @@ struct PlatformView: View {
                         Image("AppMark").resizable().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 22)).accessibilityHidden(true)
                         Text(platform.immersive ? "Opening the city…" : "Opening…").font(.headline).foregroundStyle(.white)
                         ProgressView().tint(.white)
+                        if slow { Text("The first visit takes longest. After that it opens quicker.").font(.footnote).foregroundStyle(.white.opacity(0.75)).transition(.opacity) }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity).background(AppDesign.navy.ignoresSafeArea()).transition(.opacity).accessibilityIdentifier("platform.arriving")
+                        .task { slow = false; try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled { withAnimation { slow = true } } }
                 }
                 if platform.loading { ProgressView().progressViewStyle(.linear).accessibilityLabel("Loading platform") }
                 if let error = platform.error {

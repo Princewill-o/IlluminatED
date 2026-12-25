@@ -7,6 +7,7 @@ import { ArrowUp, Briefcase, Coins, Footprints, Menu, Smartphone, SmilePlus } fr
 import { AvatarFigure } from "@/components/game/avatar";
 import type { Avatar } from "@/game/core/cosmetics";
 import { gameDateAt } from "@/game/core/game-clock";
+import { nativeFeel } from "@/lib/native-feel";
 import { cn } from "@/lib/utils";
 
 import "./touch-hud.css";
@@ -26,7 +27,7 @@ function Round({ label, onPress, size = "md", tone, pressed, children }: { label
   return (
     <button type="button" aria-label={label} aria-pressed={pressed} className={cn("touch-round", `touch-round--${size}`, tone && `touch-round--${tone}`)}
       // Fires as the finger lands: a jump that waits for the finger to lift feels broken.
-      onPointerDown={(e) => { if (e.pointerType !== "mouse") { e.preventDefault(); onPress(); } }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") { e.preventDefault(); nativeFeel("tap"); onPress(); } }}
       onClick={(e) => { if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType === "mouse") onPress(); }}>
       {children}
     </button>
@@ -53,7 +54,7 @@ export function TouchHud({ avatar, username, clout, onFoot, job, onLife, onJobs,
         </span>
       </button>
       <div className="touch-top">
-        <button type="button" onClick={onJobs} className="touch-pill"><Briefcase className="size-[18px]" aria-hidden />{job ?? "Jobs"}</button>
+        <button type="button" onClick={onJobs} className={cn("touch-pill", job && "touch-pill--working")}><Briefcase className="size-[18px]" aria-hidden />{job ?? "Jobs"}</button>
         <Round label="Open your game phone" size="sm" onPress={onPhone}><Smartphone className="size-5" aria-hidden /></Round>
         <Round label="Game menu" size="sm" onPress={onMenu}><Menu className="size-5" aria-hidden /></Round>
       </div>

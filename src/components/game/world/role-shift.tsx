@@ -13,7 +13,9 @@ import { notifyPlayerChanged } from "@/components/app/app-shell";
 import { ROLE_COUNTER, ROLE_MAP_H, cityClientSpot, clientJob, roleStationSpots, serviceAccuracy } from "@/game/core/client-jobs";
 import { createRng } from "@/game/core/rng";
 import { type PracticalRole, levelForXp, payFor, roleTiers, tierIndex } from "@/game/core/roles";
+import { shiftSteps } from "@/game/core/shift-steps";
 import { TILE, type WorldMap } from "@/game/core/world";
+import { nativeFeel } from "@/lib/native-feel";
 import { cn } from "@/lib/utils";
 
 type Phase = "travel" | "client" | "collect" | "deliver" | "pickup" | "drop" | "handover" | "paying" | "done";
@@ -156,6 +158,18 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, atWork, stations, collected, working, clientAt, map.id, allCollected, def.mode]);
 
+  // The shift so far, so ending it says what you did rather than just closing.
+  const tally = useRef({ clients: 0, pay: 0, best: 0 });
+  const [summary, setSummary] = useState<{ clients: number; pay: number; best: number } | null>(null);
+  useEffect(() => {
+    if (!reward) return;
+    const t = tally.current;
+    tally.current = { clients: t.clients + 1, pay: t.pay + (reward.practice ? 0 : reward.pay), best: Math.max(t.best, reward.accuracy) };
+    nativeFeel("success");
+  }, [reward]);
+  useEffect(() => { if (collected.length) nativeFeel("step"); }, [collected.length]);
+  const endShift = () => { if (tally.current.clients > 0 && !summary) setSummary(tally.current); else onEnd(); };
+  const steps = shiftSteps(phase, order.needs, collected);
   useEffect(() => { onBusy(Boolean(working)); return () => onBusy(false); }, [working, onBusy]);
 
   const finishJob = useCallback(async () => {
@@ -197,12 +211,30 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
   const tier = tierIndex(level);
   const nameOf = (id: string) => stations.find((x) => x.id === id)?.label ?? id;
 
+  if (summary) return (
+    <aside className="shift-card absolute top-28 left-1/2 z-[70] w-[min(390px,calc(100%-24px))] -translate-x-1/2 overflow-hidden rounded-2xl border-b-4 border-black/40 bg-[#13203a]/95 text-white shadow-xl md:top-[216px] md:left-4 md:w-[340px] md:translate-x-0" role="dialog" aria-label="Shift finished">
+      <div className="px-4 py-2 text-xs font-black tracking-widest uppercase" style={{ background: role.colour }}>{role.title} · Shift finished</div>
+      <div className="p-4">
+        <p className="text-lg font-black">{summary.clients === 1 ? "One client helped" : `${summary.clients} clients helped`}</p>
+        {summary.pay > 0 && <p className="text-2xl font-black text-[#ffd166]">+{summary.pay} Clout</p>}
+        <p className="mt-1 text-sm text-white/80">Best job: {quality(summary.best)}</p>
+        <button type="button" onClick={onEnd} className="mt-3 min-h-11 w-full rounded-full bg-[#ffd166] px-4 font-black text-[#13203a]">Clock out</button>
+      </div>
+    </aside>
+  );
+
   return (
     <aside className="shift-card absolute top-28 left-1/2 z-[70] w-[min(390px,calc(100%-24px))] -translate-x-1/2 overflow-hidden md:top-[216px] md:left-4 md:w-[340px] md:translate-x-0 rounded-2xl border-b-4 border-black/40 bg-[#13203a]/95 text-white shadow-xl" aria-live="polite">
       <div className="flex items-center gap-2 px-4 py-2" style={{ background: role.colour }}>
         <p className="text-xs font-black tracking-widest uppercase">{role.title} · {roleTiers(role)[tier].title}</p>
         <p className="ml-auto flex items-center gap-1 text-xs font-black"><Coins className="size-3.5" />{shiftPay} this shift</p>
       </div>
+      {phase !== "travel" && (
+        <div className="shift-card__steps flex items-center gap-2 px-4 pt-3" role="img" aria-label={`Step ${steps.done} of ${steps.total} done`}>
+          <span className="flex flex-1 gap-1" aria-hidden>{Array.from({ length: steps.total }, (_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-200", i < steps.done ? "bg-[#7ee39b]" : i === steps.done ? "bg-[#ffd166]" : "bg-white/20")} />)}</span>
+          <span className="text-xs font-bold whitespace-nowrap text-white/85" aria-hidden>{steps.label}</span>
+        </div>
+      )}
       <div className="p-4">
         {practice && error && job === 0 && phase !== "done" && <p className="shift-card__extra mb-2 rounded-xl bg-white/10 p-2 text-xs">{error} Practice jobs don&apos;t pay.{role.plus && <> <a href="/pricing" className="font-black text-[#ffd166] underline">See Plus</a></>}</p>}
         {phase === "travel" && (
@@ -225,7 +257,7 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
                 </ul>
                 {collected.some((c) => !order.needs.includes(c)) && <p className="mt-1 text-xs text-[#ff9f8a]">Not needed: {collected.filter((c) => !order.needs.includes(c)).map(nameOf).join(", ")}</p>}
                 <p className="shift-card__extra mt-2 text-xs text-white/70">{working ? `Working: ${working}…` : allCollected ? (def.mode === "counter" ? `All done. Hand it to ${order.client} at the counter.` : def.mode === "ride" ? "Ready. Head out and pick up your passenger." : "Order ready. Head out and deliver it.") : "Walk onto the glowing stations to use them."}</p>
-                {!allCollected && collected.length > 0 && def.mode === "counter" && <button type="button" onClick={() => setPhase("handover")} className="mt-2 mr-4 text-xs text-white/60 underline">Hand it over as it is</button>}
+                {!allCollected && collected.length > 0 && def.mode === "counter" && <button type="button" onClick={() => setPhase("handover")} className="shift-card__quiet mt-2 mr-4 text-xs text-white/60 underline">Hand it over as it is</button>}
               </>
             )}
           </>
@@ -246,11 +278,11 @@ export function RoleShift({ role, level: startLevel, map, onTarget, onBusy, onPa
             {reward.levelUp && <p className="mt-1 flex items-center gap-1 text-sm font-black text-[#7ee08a]"><Sparkles className="size-4" /> Level {reward.level}!{reward.tierUp ? ` Promoted to ${reward.tierUp}.` : ""}</p>}
             <div className="mt-3 flex gap-2">
               <button type="button" onClick={nextJob} className="min-h-11 flex-1 rounded-full bg-[#ffd166] px-4 font-black text-[#13203a]">Next client</button>
-              <button type="button" onClick={onEnd} className="min-h-11 rounded-full bg-white/10 px-4 font-bold">End shift</button>
+              <button type="button" onClick={endShift} className="min-h-11 rounded-full bg-white/10 px-4 font-bold">End shift</button>
             </div>
           </div>
         )}
-        {phase !== "done" && <button type="button" onClick={onEnd} className="mt-2 text-xs text-white/60 underline">End shift</button>}
+        {phase !== "done" && <button type="button" onClick={endShift} className="shift-card__quiet mt-2 text-xs text-white/60 underline">End shift</button>}
         {!practice && <CrewBar role={role.id} colour={role.colour} />}
       </div>
     </aside>
