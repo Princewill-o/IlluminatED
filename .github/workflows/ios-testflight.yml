@@ -29,7 +29,7 @@ jobs:
           KEY="$RUNNER_TEMP/key.p8"; trap 'rm -f "$KEY"' EXIT
           # Rebuilt line by line, so a key pasted into a one-line box still works.
           BODY="$(printf '%s' "$PRIVATE_KEY" | sed -E 's/-----(BEGIN|END) PRIVATE KEY-----//g' | tr -d '[:space:]')"
-          (umask 077; { echo '-----BEGIN PRIVATE KEY-----'; printf '%s\n' "$BODY" | fold -w 64; echo '-----END PRIVATE KEY-----'; } > "$KEY")
+          (umask 077; { printf -- '-----%s PRIVATE KEY-----\n' BEGIN; printf '%s\n' "$BODY" | fold -w 64; printf -- '-----%s PRIVATE KEY-----\n' END; } > "$KEY")
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>P7K4GD5C95</string></dict></plist>' > "$RUNNER_TEMP/export.plist"
           cd ios
