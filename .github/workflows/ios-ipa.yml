@@ -1,0 +1,30 @@
+name: Make an iPhone app file (.ipa)
+# Unsigned on purpose: this repository is public, and a signed file would carry the team's profile and
+# device IDs. Sign it with your own Apple account when installing, or use TestFlight.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipa]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild build -project IlluminatED.xcodeproj -scheme IlluminatED -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=1 | grep -E "error:|BUILD" || true
+          mkdir "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/IlluminatED.app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP" && zip -qry IllumWorld-1.0.0.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IllumWorld-ipa
+          path: ${{ runner.temp }}/IllumWorld-1.0.0.ipa
+          retention-days: 30
