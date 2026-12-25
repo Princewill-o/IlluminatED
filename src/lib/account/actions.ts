@@ -141,6 +141,18 @@ export async function signInWithPassword(
   return afterSignIn(data.user.id, safeNext(fd.get("next")));
 }
 
+/** From the iPhone app: Apple's own sheet gives us a signed token. Supabase checks the signature, the app and the nonce. */
+export async function signInWithApple(token: string, nonce: string, next: string): Promise<{ error: string }> {
+  const sb = await getSupabase();
+  if (!sb) return { error: NOT_CONNECTED };
+  if (typeof token !== "string" || typeof nonce !== "string" || token.length > 8000 || !/^[a-f0-9]{64}$/.test(nonce) || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))
+    return { error: "Apple sign-in didn't finish. Try again." };
+  const { data, error } = await sb.auth.signInWithIdToken({ provider: "apple", token, nonce });
+  if (error || !data.user) return { error: "Apple sign-in isn't available right now. Use your email and password instead." };
+  await afterSignIn(data.user.id, safeNext(next));
+  return { error: "" };
+}
+
 export async function signUpWithPassword(
   _: FormState,
   fd: FormData,

@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { Music2, VolumeX } from "lucide-react";
 
 import type { MusicScene } from "../music";
-import { createRecordedMusic as createMusic } from "../recorded-music";
+import { createRecordedMusic as createMusic, volumeIsFixed } from "../recorded-music";
 import { HudSlot } from "./hud";
 
 const KEY = "illuminated-music";
+const STARTS = ["pointerdown", "pointerup", "touchend", "click", "keydown", "illumed:audio-resume"] as const;
 const LABELS: Record<MusicScene, string> = { city: "City grooves", nature: "Highland air", home: "Home comforts", study: "Quiet focus", station: "Platform pulse", journey: "Window seat", arcade: "Playtime", quiet: "A moment of calm", university: "Next chapter", work: "Finding your rhythm", shop: "Afternoon browse" };
 
 /** `station` is the in-car radio: a track id, "off" for silence, or null to follow the scene. */
@@ -20,6 +21,8 @@ export function SceneMusic({ scene, station = null }: { scene: MusicScene; stati
   const [enabled, setEnabled] = useState(true);
   const [volume, setVolume] = useState(0.25);
   const [open, setOpen] = useState(false);
+  const [fixed, setFixed] = useState(false);
+  useEffect(() => setFixed(volumeIsFixed()), []);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
@@ -40,12 +43,13 @@ export function SceneMusic({ scene, station = null }: { scene: MusicScene; stati
       } catch { /* Audio may be unavailable in this browser. */ }
     };
     const visibility = () => { if (document.hidden) engine.current?.suspend(); else start(); };
-    window.addEventListener("pointerdown", start);
-    window.addEventListener("keydown", start);
+    // iPhones only allow sound once a finger lifts, so the start of a touch is not enough. The app
+    // sends its own event when you come back to it, because the page never notices it was paused.
+    for (const type of STARTS) window.addEventListener(type, start);
+    start();
     document.addEventListener("visibilitychange", visibility);
     return () => {
-      window.removeEventListener("pointerdown", start);
-      window.removeEventListener("keydown", start);
+      for (const type of STARTS) window.removeEventListener(type, start);
       document.removeEventListener("visibilitychange", visibility);
       engine.current?.dispose(); engine.current = null;
     };
@@ -78,9 +82,9 @@ export function SceneMusic({ scene, station = null }: { scene: MusicScene; stati
         <p className="text-sm font-bold">{LABELS[scene]}</p>
         <p className="mt-1 text-xs text-[#5b6980]">Instrumental recordings · CC0</p>
         <button type="button" aria-pressed={enabled} onClick={() => update(!enabled, volume)} className="mt-3 min-h-11 w-full rounded-xl bg-[#2457cb] px-3 text-xs font-bold text-white">{enabled ? "Mute music" : "Play music"}</button>
-        <label className="mt-3 block text-xs">Music volume · {Math.round(volume * 100)}%
+        {fixed ? <p className="mt-3 text-xs text-[#5b6980]">Use the buttons on the side of your phone to change how loud it is.</p> : <label className="mt-3 block text-xs">Music volume · {Math.round(volume * 100)}%
           <input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => update(enabled, Number(event.target.value))} className="mt-2 min-h-6 w-full accent-[#2457cb]" />
-        </label>
+        </label>}
       </section>}
     </HudSlot>
   );

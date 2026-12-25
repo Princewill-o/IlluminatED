@@ -4,6 +4,11 @@
 type Cue = "right" | "wrong" | "promote" | "tick" | "fired" | "click" | "chirp" | "step" | "door" | "door-open" | "door-close" | "train";
 
 let ctx: AudioContext | null = null;
+/** iPhones wake sound only when a finger lifts, and put it back to sleep after a call or a trip to another app. */
+if (typeof window !== "undefined") {
+  const wake = () => { if (ctx && ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => {}); };
+  for (const type of ["pointerup", "touchend", "click", "illumed:audio-resume"]) window.addEventListener(type, wake, { passive: true });
+}
 const KEY = "arcade-sound";
 
 export function soundOn() {

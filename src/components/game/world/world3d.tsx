@@ -4181,15 +4181,16 @@ export function World3D({
     // Phones and tablets: pinch with two fingers to zoom the scene.
     let pinch = 0;
     const touchDistance = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const onTouchStart = (e: TouchEvent) => { if (e.touches.length === 2) pinch = touchDistance(e.touches); };
+    // targetTouches: fingers on the city only, so a thumb on the stick is never half of a pinch.
+    const onTouchStart = (e: TouchEvent) => { pinch = e.targetTouches.length === 2 ? touchDistance(e.targetTouches) : 0; };
     const onTouchMove = (e: TouchEvent) => {
-      if (overview || e.touches.length !== 2 || !pinch) return;
+      if (overview || e.targetTouches.length !== 2 || !pinch) return;
       e.preventDefault();
-      const d = touchDistance(e.touches);
+      const d = touchDistance(e.targetTouches);
       setZoom(value => Math.max(0.75, Math.min(1.65, value * d / pinch)));
       pinch = d;
     };
-    const onTouchEnd = (e: TouchEvent) => { if (e.touches.length < 2) pinch = 0; };
+    const onTouchEnd = (e: TouchEvent) => { if (e.targetTouches.length < 2) pinch = 0; };
     renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
     renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: false });
     renderer.domElement.addEventListener("touchend", onTouchEnd);

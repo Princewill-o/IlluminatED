@@ -1,3 +1,6 @@
+/* One control unit is a point on a 390-point-tall iPhone. Every thumb control is measured in it, so an SE, a
+   Pro Max and an iPad all get controls that suit the hand holding them. */
+[data-phone-platform], .hud-rail[data-touch], .touch-me, .touch-top, .touch-moves { --u: clamp(0.92px, 0.2564vmin, 1.4px); }
 /* The phone and tablet interface: dark glass, round thumb targets, system type. Web keeps hud.css. */
 .touch-me, .touch-top, .touch-moves { position: absolute; z-index: 100002; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .touch-me, .touch-pill, .touch-round, [data-touch] :is(.hud-card, .hud-dock) {
@@ -10,7 +13,7 @@
   top: max(10px, env(safe-area-inset-top));
   left: max(14px, env(safe-area-inset-left));
   display: flex;
-  height: 52px;
+  height: max(48px, calc(52 * var(--u)));
   align-items: center;
   gap: 9px;
   padding: 4px 16px 4px 4px;
@@ -22,18 +25,18 @@
 /* Blue means "start here". Once you have a job it steps back, so the task stands out. */
 .touch-pill--working { background: rgb(13 22 44 / 0.62); }
 .touch-round { display: grid; flex: none; place-items: center; border-radius: 50%; touch-action: none; transition: transform 90ms ease-out, background-color 120ms; }
-.touch-round--sm { width: 46px; height: 46px; }
-.touch-round--md { width: 58px; height: 58px; }
-.touch-round--lg { width: 82px; height: 82px; }
+.touch-round--sm { width: max(44px, calc(46 * var(--u))); height: max(44px, calc(46 * var(--u))); }
+.touch-round--md { width: calc(60 * var(--u)); height: calc(60 * var(--u)); }
+.touch-round--lg { width: calc(86 * var(--u)); height: calc(86 * var(--u)); }
 .touch-round--gold { border-color: rgb(255 255 255 / 0.5); background: #ffcb3d; color: #14233b; }
 .touch-round--on { background: #2fbf71; }
 .touch-round:active, .touch-pill:active, .touch-me:active { transform: scale(0.92); }
 .touch-round:focus-visible, .touch-pill:focus-visible, .touch-me:focus-visible { outline: 3px solid #ffcb3d; outline-offset: 2px; }
 /* Moves sit in an arc round the thumb: jump in the corner, the others within a short reach. */
-.touch-moves { right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); width: 158px; height: 152px; pointer-events: none; }
+.touch-moves { right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: calc(168 * var(--u)); height: calc(164 * var(--u)); pointer-events: none; }
 .touch-moves > * { position: absolute; pointer-events: auto; }
-.touch-moves > :nth-child(1) { right: 12px; top: 0; }
-.touch-moves > :nth-child(2) { left: 2px; bottom: 34px; }
+.touch-moves > :nth-child(1) { right: calc(14 * var(--u)); top: 0; }
+.touch-moves > :nth-child(2) { left: 0; bottom: calc(22 * var(--u)); }
 .touch-moves > :nth-child(3) { right: 0; bottom: 0; }
 
 /* ── The shared widgets, dressed for the phone ── */
@@ -41,11 +44,11 @@
 .hud-rail[data-touch] :is([class*="text-[#5b6980]"], [class*="text-[#14233b]"], [class*="text-[#13203a]"]):not(.hud-pop *, .bg-white) { color: rgb(255 255 255 / 0.85); }
 /* The web toolbar: everything on it is in the pill, the phone or the menu here. */
 .hud-rail[data-touch] [data-hud-rail="br-nav"] { display: none; }
-.hud-rail[data-touch][data-hud-rail="tl"] { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: max(14px, env(safe-area-inset-left)); max-width: 40%; }
+.hud-rail[data-touch][data-hud-rail="tl"] { top: calc(max(10px, env(safe-area-inset-top)) + max(60px, 60 * var(--u))); left: max(14px, env(safe-area-inset-left)); max-width: 40%; }
 .hud-rail[data-touch][data-hud-rail="tl"] .hud-card { min-height: 34px; padding-block: 3px; border-radius: 99px; }
 .hud-rail[data-touch][data-hud-rail="tr"] { top: max(10px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); max-width: 60%; }
-.hud-rail[data-touch][data-hud-rail="br"] { right: max(20px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 164px); max-width: 46%; }
-.hud-rail[data-touch][data-hud-rail="bl"] { left: max(22px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+.hud-rail[data-touch][data-hud-rail="br"] { right: max(20px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 178 * var(--u)); max-width: 46%; }
+.hud-rail[data-touch][data-hud-rail="bl"] { left: max(22px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); }
 .hud-rail[data-touch][data-hud-rail="bc"] { bottom: max(16px, env(safe-area-inset-bottom)); max-width: calc(100% - 23rem); }
 .hud-rail[data-touch][data-hud-rail="tc"] { top: calc(max(10px, env(safe-area-inset-top)) + 58px); max-width: 44%; }
 /* Clock and Clout are in the portrait pill. */
@@ -57,8 +60,14 @@
 .hud-rail[data-touch] .hud-more { width: 40px; height: 40px; margin-right: 24px; border-radius: 50%; }
 .hud-rail[data-touch] .hud-tools[data-open="false"] { display: none; }
 .hud-rail[data-touch] .hud-tools { border-radius: 26px; }
-.hud-rail[data-touch] [role="application"] { width: 128px; height: 128px; border-color: rgb(255 255 255 / 0.4); background: rgb(13 22 44 / 0.34); backdrop-filter: none; }
-.hud-rail[data-touch] [role="application"] > div { width: 56px; height: 56px; }
+.hud-rail[data-touch][data-hud-rail="bl"] { z-index: 100000; }
+/* The left thumb's half of the glass. It sits under every button and card, and the ring moves to the thumb. */
+.stick-zone { position: relative; width: calc(136 * var(--u)); height: calc(136 * var(--u)); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.stick-zone::before { content: ""; position: absolute; left: calc(-1 * max(22px, env(safe-area-inset-left))); bottom: calc(-1 * max(20px, env(safe-area-inset-bottom))); width: 40vw; height: 54vh; height: 54dvh; }
+.stick { position: absolute; inset: 0; border: 2px solid rgb(255 255 255 / 0.42); border-radius: 50%; background: rgb(13 22 44 / 0.34); pointer-events: none; transition: border-color 120ms, background-color 120ms; }
+.stick[data-held="true"] { border-color: rgb(255 255 255 / 0.75); background: rgb(13 22 44 / 0.46); }
+.stick[data-run="true"] { border-color: #2fbf71; box-shadow: 0 0 0 calc(5 * var(--u)) rgb(47 191 113 / 0.35); }
+.stick__knob { position: absolute; top: 50%; left: 50%; width: calc(60 * var(--u)); height: calc(60 * var(--u)); border-radius: 50%; background: rgb(255 255 255 / 0.92); box-shadow: 0 3px 12px rgb(6 12 28 / 0.35); transform: translate(-50%, -50%); }
 /* The one thing to press right now. */
 .hud-rail[data-touch] .hud-prompt { min-height: 54px; padding: 8px 26px; background: #fff; color: #14233b; font-size: 17px; font-weight: 700; }
 .hud-rail[data-touch] [data-hud-rail="br-act"] :is(button, a) { min-height: 46px; padding-inline: 18px; border-radius: 99px !important; font-size: 15px; font-weight: 700; }
@@ -66,7 +75,7 @@
   /* Narrow: the buttons hang below the map instead of beside it. */
   .touch-top { top: calc(max(10px, env(safe-area-inset-top)) + 140px); right: calc(max(14px, env(safe-area-inset-right)) + 21px); flex-direction: column; }
   .touch-top .touch-pill { width: 46px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  .hud-rail[data-touch][data-hud-rail="bc"] { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 176px); max-width: calc(100% - 2rem); }
+  .hud-rail[data-touch][data-hud-rail="bc"] { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 188 * var(--u)); max-width: calc(100% - 2rem); }
 }
 
 /* ── Panels on a phone held sideways: short and wide, so they use the width ── */
@@ -113,7 +122,7 @@
 
 /* The shift card on a phone: under your name, above the stick. The place name gives way to it. */
 [data-phone-platform]:has(.shift-card) [data-hud-rail="tl"] { display: none; }
-[data-phone-platform] .shift-card { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: max(14px, env(safe-area-inset-left)); width: 258px; transform: none; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(13 22 44 / 0.8); font-size: 13px; }
+[data-phone-platform] .shift-card { z-index: 100003; top: calc(max(10px, env(safe-area-inset-top)) + max(60px, 60 * var(--u))); left: max(14px, env(safe-area-inset-left)); width: 258px; transform: none; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(13 22 44 / 0.8); font-size: 13px; }
 [data-phone-platform] .shift-card > div { padding: 5px 14px; }
 [data-phone-platform] .shift-card > div + div { padding: 8px 14px 9px; }
 [data-phone-platform] .shift-card__extra { display: none; }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 
 import { loadSubjectQuests } from "@/app/games/study/quest-actions";
@@ -21,6 +21,8 @@ import { loadMyHomework } from "@/lib/school/server";
 import { getSupabase } from "@/lib/social/server";
 
 export const metadata: Metadata = { title: "Worlds" };
+// The city is a game screen: two thumbs on the controls must never zoom the page.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 const OWNER_DEVELOPER_ID = "f418310b-07f5-4865-aa4c-38cf126a3ef1";
 
 export default async function WorldPage({ searchParams }: { searchParams: Promise<{ map?: string; server?: string; build?: string; x?: string; y?: string; activity?: string; contract?: string }> }) {

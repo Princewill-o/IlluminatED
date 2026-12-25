@@ -19,7 +19,9 @@ test("phones get their own controls and keep the shared panel styles", () => {
 test("every thumb target is at least 44 points", () => {
   const css = read(`${world}/touch-hud.css`);
   for (const size of ["sm", "md", "lg"]) {
-    const width = Number(css.match(new RegExp(`touch-round--${size} \\{ width: (\\d+)px`))[1]);
+    // Sizes are in --u, which is never smaller than 0.92px (iPhone SE).
+    const [, floor, units] = css.match(new RegExp(`touch-round--${size} \\{ width: (?:max\\((\\d+)px, )?calc\\((\\d+) \\* var\\(--u\\)`));
+    const width = Math.max(Number(floor ?? 0), Number(units) * 0.92);
     assert.ok(width >= 44, `${size} is ${width}`);
   }
 });

@@ -37,3 +37,14 @@ export async function googleEnabled(): Promise<boolean> {
   }
   return known.google;
 }
+
+/** The app hands over a token signed by Apple, so this only needs the provider switched on. */
+export async function appleEnabled(): Promise<boolean> {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(2500), cache: "no-store" });
+    return res.ok && ((await res.json()) as { external?: { apple?: unknown } }).external?.apple === true;
+  } catch {
+    return false;
+  }
+}

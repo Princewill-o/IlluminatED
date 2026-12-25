@@ -45,9 +45,11 @@ final class PlatformSession: NSObject, ObservableObject {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
-        configuration.mediaTypesRequiringUserActionForPlayback = [.audio, .video]
+        // The city plays its own music. Nothing else on the site starts by itself.
+        configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.add(FeelBridge { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true } ?? false }, name: "feel")
-        configuration.applicationNameForUserAgent = "IlluminatED-iOS/1"
+        configuration.userContentController.addScriptMessageHandler(AppleSignIn { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true && $0.path == "/sign-in" } ?? false }, contentWorld: .page, name: "apple")
+        configuration.applicationNameForUserAgent = "IlluminatED-iOS/2"
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -69,7 +71,7 @@ final class PlatformSession: NSObject, ObservableObject {
         }
         // Pages change without a full load, so the address is watched rather than the navigation.
         addressObservation = view.observe(\.url, options: [.new]) { [weak self] view, _ in
-            Task { @MainActor in self?.immersive = view.url.map { PlatformPolicy.isWorld($0.path) } ?? false }
+            Task { @MainActor in self?.settle(view.url) }
         }
         return view
     }()
@@ -96,7 +98,7 @@ final class PlatformSession: NSObject, ObservableObject {
         guard policy.decision(for: url) == .platform else { return }
         error = nil
         resumeMedia()
-        immersive = PlatformPolicy.isWorld(url.path)
+        settle(url)
         presented = true
         if webView.url != url { load(url) }
     }
@@ -114,7 +116,20 @@ final class PlatformSession: NSObject, ObservableObject {
 
     func back() { if webView.canGoBack { webView.goBack() } }
 
-    func resumeMedia() { webView.setAllMediaPlaybackSuspended(false, completionHandler: nil) }
+    /// The city is a game screen, not a page: a thumb on the stick must not scroll it, bounce it or swipe back out of it.
+    private func settle(_ url: URL?) {
+        immersive = url.map { PlatformPolicy.isWorld($0.path) } ?? false
+        webView.allowsBackForwardNavigationGestures = !immersive
+        webView.scrollView.isScrollEnabled = !immersive
+        webView.scrollView.bounces = !immersive
+    }
+
+    func resumeMedia() {
+        webView.setAllMediaPlaybackSuspended(false) { [weak self] in
+            // The page isn't told that the app paused its music, so ask it to carry on.
+            self?.webView.evaluateJavaScript("window.dispatchEvent(new Event('illumed:audio-resume'))", completionHandler: nil)
+        }
+    }
 
     func pauseMedia() {
         // Stop microphone/camera tracks when the app or platform is left.
