@@ -13,6 +13,11 @@ export function isNativeIOS(userAgent: string | null | undefined) {
   return Boolean(userAgent?.includes(NATIVE_IOS_AGENT));
 }
 
+/** The app version that can show Apple's own sign-in sheet. Earlier builds have no way to open it. */
+export function nativeAppleSignIn(userAgent: string | null | undefined) {
+  return Number(userAgent?.match(/IlluminatED-iOS\/(\d+)/)?.[1] ?? 0) >= 2;
+}
+
 export function nativeMembershipPath(path: string) {
   let decoded: string;
   try {

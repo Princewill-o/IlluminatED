@@ -54,14 +54,14 @@ struct PlatformView: View {
             }
         }
         .background(platform.immersive ? AppDesign.navy : AppDesign.background)
-        .overlay(alignment: .leading) {
-            // In the city: a small tab on the edge, clear of the joystick and the map.
+        .overlay(alignment: .topLeading) {
+            // In the city: a small tab on the edge, above the half of the screen the left thumb steers with.
             if platform.immersive && platform.error == nil {
                 Button { platform.close() } label: {
                     Image(systemName: "chevron.left").font(.headline.weight(.heavy)).foregroundStyle(.white)
                         .frame(width: 30, height: 54).background(.black.opacity(0.4), in: UnevenRoundedRectangle(bottomTrailingRadius: 16, topTrailingRadius: 16))
                         .frame(width: 44, height: 60, alignment: .leading).contentShape(Rectangle())
-                }.ignoresSafeArea(edges: .leading).accessibilityLabel("Back to the menu").accessibilityIdentifier("platform.close")
+                }.ignoresSafeArea(edges: .leading).padding(.top, 76).accessibilityLabel("Back to the menu").accessibilityIdentifier("platform.close")
             }
         }
         .statusBarHidden().persistentSystemOverlays(platform.immersive ? .hidden : .automatic)

@@ -49,8 +49,9 @@ struct RootView: View {
     private var menu: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 0)
-            Text("IllumWorld").font(.system(size: 54, weight: .black, design: .rounded)).tracking(-2).foregroundStyle(.white)
-                .minimumScaleFactor(0.6).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Image("Wordmark").resizable().scaledToFit().frame(maxWidth: 374, maxHeight: 84, alignment: .leading)
+                .shadow(color: .black.opacity(0.3), radius: 10, y: 5).padding(.bottom, 6)
+                .accessibilityLabel("IllumWorld").accessibilityAddTraits(.isHeader)
             Text("Try a real job. Live your own story.").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.88))
             Button { platform.open(path: "/games/world") } label: {
                 Label("Play", systemImage: "play.fill").font(.title2.weight(.black)).foregroundStyle(AppDesign.navy)

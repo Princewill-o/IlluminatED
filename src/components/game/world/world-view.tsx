@@ -43,6 +43,7 @@ import type { HomeAction } from "@/game/core/homes";
 import { roadCruiseSpeed, crashImpact } from "@/game/core/living-world";
 import type { WorldNavigation } from "@/game/core/navigation";
 import type { Pursuit } from "@/game/core/pursuit";
+import { stickCentre, stickVector } from "@/game/core/touch-stick";
 import { acceptRoadViolation, checkRoadViolation, createRoadCooldown, trafficMoveDistance, type RoadViolation, type TrafficVehicle } from "@/game/core/traffic-rules";
 import { CARRIAGE, arriveFrame, canBoardTrain, departFrame, doorCentres, trainDoorOpenAt, trainStop } from "@/game/core/train";
 import { freeRoadLoop, motorwayCarArrival } from "@/game/core/uk-navigation";
@@ -52,6 +53,7 @@ import { GRAPHICS_KEY, detectGraphicsTier, readGraphicsSetting, type GraphicsSet
 import { PLAYER_RADIUS, REGIONS, TILE, WALK_SPEED, blocked, chatText, elevationAt, levelMap, type Portal, type WorldMap, portalAt, roomAt, safeSpot, serverById, step } from "@/game/core/world";
 import { nearbyPlayers, shownMove, VISIBLE_PLAYERS } from "@/game/core/world-network";
 import { retainNearbySnapshot } from "@/game/core/world-ui-snapshots";
+import { nativeFeel } from "@/lib/native-feel";
 import { cn } from "@/lib/utils";
 
 
@@ -158,49 +160,75 @@ function Sprite({
   );
 }
 
-function Joystick({ onMove, driving = false }: { onMove: (dx: number, dy: number) => void; driving?: boolean }) {
+/**
+ * The stick. It waits in the corner, and jumps to wherever the left thumb lands, so nobody has to
+ * look down to find it. Push well past the rim to run. A quick tap still reaches the city behind it.
+ */
+function Joystick({ onMove, driving = false }: { onMove: (dx: number, dy: number, run: boolean) => void; driving?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const active = useRef<number | null>(null);
-  const update = (e: React.PointerEvent) => {
-    const r = base.current!.getBoundingClientRect();
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const max = r.width / 2 - 22;
-    const len = Math.hypot(dx, dy);
-    if (len > max) {
-      dx = (dx / len) * max;
-      dy = (dy / len) * max;
-    }
-    setKnob({ x: dx, y: dy });
-    onMove(dx / max, dy / max);
+  const knob = useRef<HTMLDivElement>(null);
+  const hold = useRef<{ id: number; x: number; y: number; startX: number; startY: number; at: number; moved: boolean; run: boolean } | null>(null);
+  const place = (shiftX: number, shiftY: number, knobX: number, knobY: number) => {
+    if (base.current) base.current.style.transform = `translate(${shiftX}px, ${shiftY}px)`;
+    if (knob.current) knob.current.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
   };
-  const end = () => {
-    active.current = null;
-    setKnob({ x: 0, y: 0 });
-    onMove(0, 0);
+  const shift = useRef({ x: 0, y: 0 });
+  const update = (clientX: number, clientY: number) => {
+    const h = hold.current;
+    if (!h || !base.current) return;
+    const reach = base.current.offsetWidth / 2 - (knob.current?.offsetWidth ?? 44) / 2 + 6;
+    const v = stickVector(clientX - h.x, clientY - h.y, reach, h.run);
+    if (v.run !== h.run) nativeFeel("tap");
+    h.run = v.run;
+    base.current.dataset.run = String(v.run && !driving);
+    place(shift.current.x, shift.current.y, v.knobX, v.knobY);
+    onMove(v.x, v.y, v.run && !driving);
+  };
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (hold.current || !base.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    base.current.style.transform = "none";
+    const r = base.current.getBoundingClientRect();
+    const c = stickCentre(e.clientX, e.clientY, r.width, window.innerWidth, window.innerHeight);
+    shift.current = { x: c.x - (r.left + r.width / 2), y: c.y - (r.top + r.height / 2) };
+    base.current.dataset.held = "true";
+    hold.current = { id: e.pointerId, x: c.x, y: c.y, startX: e.clientX, startY: e.clientY, at: performance.now(), moved: false, run: false };
+    update(e.clientX, e.clientY);
+  };
+  const move = (e: React.PointerEvent) => {
+    const h = hold.current;
+    if (!h || h.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - h.startX, e.clientY - h.startY) > 8) h.moved = true;
+    update(e.clientX, e.clientY);
+  };
+  const end = (e: React.PointerEvent, cancelled = false) => {
+    const h = hold.current;
+    if (!h || h.id !== e.pointerId) return;
+    hold.current = null;
+    shift.current = { x: 0, y: 0 };
+    if (base.current) { base.current.dataset.held = "false"; base.current.dataset.run = "false"; }
+    place(0, 0, 0, 0);
+    onMove(0, 0, false);
+    // A quick tap was meant for the person or door behind the stick.
+    if (!cancelled && !h.moved && performance.now() - h.at < 220) {
+      const zone = e.currentTarget as HTMLElement;
+      const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => !zone.contains(el));
+      under?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+    }
   };
   return (
     <div
-      ref={base}
       role="application"
-      aria-label={driving ? "Drive: up to accelerate, down to brake or reverse, left or right to steer" : "Move joystick"}
-      className="pointer-events-auto relative size-28 touch-none rounded-full border border-white/60 bg-white/25 shadow-[0_8px_24px_#10213c30,inset_0_1px_0_#ffffff80] backdrop-blur-xl"
-      onPointerDown={(e) => {
-        if (active.current !== null) return;
-        active.current = e.pointerId;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        update(e);
-      }}
-      onPointerMove={(e) => active.current === e.pointerId && update(e)}
-      onPointerUp={(e) => { if (active.current === e.pointerId) end(); }}
-      onPointerCancel={(e) => { if (active.current === e.pointerId) end(); }}
-      onLostPointerCapture={end}
+      aria-label={driving ? "Drive: up to accelerate, down to brake or reverse, left or right to steer" : "Move joystick. Push further out to run"}
+      className="stick-zone pointer-events-auto touch-none"
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={(e) => end(e)}
+      onPointerCancel={(e) => end(e, true)}
+      onLostPointerCapture={(e) => end(e, true)}
+      onContextMenu={(e) => e.preventDefault()}
     >
-      <div
-        className="absolute top-1/2 left-1/2 size-11 rounded-full border border-white/80 bg-white/90 shadow-[0_3px_12px_#10213c30]"
-        style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
-      />
+      <div ref={base} className="stick" aria-hidden><div ref={knob} className="stick__knob" /></div>
     </div>
   );
 }
@@ -346,6 +374,9 @@ export function WorldView({
   const walkInput = useRef({ x: 0, y: 0 });
   // The Run button on touch screens: on until you tap it again.
   const runHeld = useRef(false);
+  // Where the thumb is now. The loop reads it every frame, so a pause never forgets a thumb that is still down.
+  const thumb = useRef({ x: 0, y: 0 });
+  const stickRun = useRef(false);
   useEffect(() => {
     const run = (event: Event) => { runHeld.current = Boolean((event as CustomEvent).detail); };
     window.addEventListener("illumed:run", run);
@@ -427,7 +458,7 @@ export function WorldView({
     const destination = car ? motorwayCarArrival(map, vehicleFits(map, candidate) ? candidate : nearestDrivingSpot(map, requested)) : safeSpot(map, requested.x, requested.y);
     if (destination) Object.assign(pos.current, destination, { speed: car ? arriveAt?.speed ?? 0 : 0, walking: false });
     keys.current.clear();
-    stick.current = { x: 0, y: 0 };
+    stick.current = { x: 0, y: 0 }; thumb.current = { x: 0, y: 0 };
     target.current = null;
   }, [map, car, arriveAt]);
 
@@ -543,7 +574,7 @@ export function WorldView({
       }
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
-    const blur = () => { keys.current.clear(); stick.current = { x: 0, y: 0 }; };
+    const blur = () => { keys.current.clear(); thumb.current = { x: 0, y: 0 }; stickRun.current = false; };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
@@ -576,6 +607,7 @@ export function WorldView({
       if (!simulationDue(now)) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      stick.current = thumb.current;
       if (pausedRef.current || PLAYER.knockedUntil > now) {
         keys.current.clear();
         stick.current = { x: 0, y: 0 };
@@ -699,7 +731,7 @@ export function WorldView({
         stepped = { x: entering.x + (r.x + r.w / 2 - entering.x) * k, y: entering.y + (r.y + PLAYER_RADIUS + 1 - entering.y) * k };
         if (k >= 1) { stepIn.current = null; walkInput.current = { x: 0, y: 0 }; const { portal } = entering; window.setTimeout(() => portalCallback.current(portal), 0); }
       } else if (entering) stepIn.current = null;
-      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") || runHeld.current ? RUN : 1)));
+      let next = driven ?? stepped ?? (flying ? glide() : step(levelMap(map, PLAYER.level), p, dx, dy, dt, speedRef.current * (k.has("shift") || runHeld.current || stickRun.current ? RUN : 1)));
       if(map.id.startsWith("lift-cabin") && LIFT_CABIN.doors<.85) next={x:Math.max(2.4*TILE,Math.min(6.6*TILE,next.x)),y:Math.max(1.4*TILE,Math.min(4.6*TILE,next.y))};
       // Shoved: slide back over about a third of a second, stopping at walls.
       if (!driven && (SHOVE.x || SHOVE.y)) {
@@ -886,7 +918,7 @@ export function WorldView({
         if (boardingPortal) {
           target.current = null;
           keys.current.clear();
-          stick.current = { x: 0, y: 0 };
+          stick.current = { x: 0, y: 0 }; thumb.current = { x: 0, y: 0 };
           portalCallback.current(boardingPortal);
         }
       }
@@ -1145,13 +1177,14 @@ export function WorldView({
       )}
 
       <HudSlot area="bl" order={0}>
-        {touch ? <div className="flex items-end gap-2"><Joystick driving={Boolean(car)} onMove={(x, y) => {
-          stick.current = { x, y };
+        {touch ? <div className="flex items-end gap-2"><Joystick driving={Boolean(car)} onMove={(x, y, run) => {
+          thumb.current = { x, y };
+          stickRun.current = run;
           if (x || y) target.current = null;
         }} />{car && <button type="button" aria-label="Brake (hold)"
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); keys.current.add(" "); }}
           onPointerUp={() => keys.current.delete(" ")} onPointerCancel={() => keys.current.delete(" ")} onContextMenu={(e) => e.preventDefault()}
-          className="pointer-events-auto grid size-20 touch-none place-items-center rounded-full border-4 border-[#7a1410] bg-[#e5483d] text-sm font-black text-white shadow-[0_5px_0_#7a1410] select-none active:translate-y-1 active:shadow-none">BRAKE</button>}{gamepadConnected && <span className="max-w-52 rounded-lg bg-black/70 p-2 text-[10px] leading-relaxed text-white"><ControllerLegend driving={Boolean(car)} connected /></span>}</div> : (
+          className="pointer-events-auto relative z-10 grid size-20 touch-none place-items-center rounded-full border-4 border-[#7a1410] bg-[#e5483d] text-sm font-black text-white shadow-[0_5px_0_#7a1410] select-none active:translate-y-1 active:shadow-none">BRAKE</button>}{gamepadConnected && <span className="max-w-52 rounded-lg bg-black/70 p-2 text-[10px] leading-relaxed text-white"><ControllerLegend driving={Boolean(car)} connected /></span>}</div> : (
           <div className={showControls ? "hud-card max-w-72 px-3 pb-3 text-xs leading-relaxed" : "hud-dock"}><button type="button" aria-expanded={showControls} onClick={()=>setShowControls(v=>!v)} className="hud-btn"><Keyboard className="size-5" aria-hidden />{showControls?"Hide controls":"Controls"}</button>{showControls&&<p>
             {car ? "W / ↑ accelerate · S / ↓ reverse · A D / ← → steer · Space brake" : "W A S D or ↑ ↓ ← → move · E / Enter interact"}
             <span className="mt-1 block"><ControllerLegend driving={Boolean(car)} connected={gamepadConnected} /></span>

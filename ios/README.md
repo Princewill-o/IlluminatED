@@ -35,7 +35,7 @@ Signing credentials, team membership and App Store Connect access remain with th
 
 Deploy the web source changes in the same repository before testing the native app against production. They add native user-agent detection, force the phone experience inside the iOS container, and restrict digital subscription checkout in middleware **and** checkout actions. The native shell independently blocks checkout navigation, but Next.js client navigation requires the server changes too.
 
-The user-agent marker is `IlluminatED-iOS/1`. It is a presentation hint, never an authentication or entitlement check. Existing server authorization and membership checks remain authoritative.
+The user-agent marker is `IlluminatED-iOS/2` (`/1` was build 1, which cannot open the Apple sign-in sheet). It is a presentation hint, never an authentication or entitlement check. Existing server authorization and membership checks remain authoritative.
 
 This first iOS build consumes existing account/school access and offers free functions. It does not sell subscriptions or open Stripe digital checkout. It has not been approved by Apple. Verify the current rules for multiplatform subscriptions and games with App Review before submission; add StoreKit if the chosen product distribution requires it. Website billing cancellation/support must remain available to existing subscribers outside this build; the in-app membership support link is accessible.
 

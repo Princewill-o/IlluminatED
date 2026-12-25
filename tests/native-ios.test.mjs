@@ -98,7 +98,7 @@ test("checkout actions stop before touching accounts, Stripe or the database in 
     "server-only": {},
     "next/headers": {
       headers: async () => ({
-        get: () => (nativeAgent ? "IlluminatED-iOS/1" : "Safari"),
+        get: () => (nativeAgent ? "IlluminatED-iOS/2" : "Safari"),
       }),
     },
     "next/navigation": {

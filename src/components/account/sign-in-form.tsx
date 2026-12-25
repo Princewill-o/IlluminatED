@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import { Eye, EyeOff } from "lucide-react";
 
+import { AppleButton } from "./apple-button";
 import { Status, Submit } from "./forms-common";
 import { GoogleButton } from "./google-button";
 
@@ -193,20 +194,24 @@ export function SignInForm({
   next,
   disabled,
   google = false,
+  apple = false,
   initialMode = "sign-in",
 }: {
   next: string;
   disabled?: boolean;
   /** Show Google only when it is switched on in Supabase. */
   google?: boolean;
+  /** Only in the iPhone app, once Apple is switched on in Supabase. */
+  apple?: boolean;
   initialMode?: Mode;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      {google && (mode === "sign-in" || mode === "sign-up") && (
+      {(google || apple) && (mode === "sign-in" || mode === "sign-up") && (
         <>
-          <GoogleButton next={next} label={mode === "sign-up" ? "Sign up with Google" : "Continue with Google"} />
+          {apple && <AppleButton next={next} label={mode === "sign-up" ? "Sign up with Apple" : "Continue with Apple"} />}
+          {google && <GoogleButton next={next} label={mode === "sign-up" ? "Sign up with Google" : "Continue with Google"} />}
           <div className="text-muted-foreground my-5 flex items-center gap-3 text-xs uppercase tracking-widest" aria-hidden>
             <span className="bg-border h-px flex-1" /> or <span className="bg-border h-px flex-1" />
           </div>
