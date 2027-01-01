@@ -168,15 +168,19 @@ export default function Chat() {
     }
   }
   const busy = !!pending || reading || !!voice.recording;
-  const action: TiggyAction = reading
-    ? "feeding"
-    : pending
-      ? "think"
-      : label
-        ? "read"
-        : turns.length
-          ? "celebrate"
-          : "wave";
+  const action: TiggyAction = voice.recording
+    ? "listen"
+    : voice.speaking
+      ? "talk"
+      : reading
+        ? "feeding"
+        : pending
+          ? "think"
+          : label
+            ? "read"
+            : turns.length
+              ? "celebrate"
+              : "wave";
   return (
     <div className="tiggy-chat">
       <div className="chat-frame">
@@ -199,8 +203,8 @@ export default function Chat() {
           </button>
         </header>
         <div className="chat-layout">
-          <div className="scene">
-            <Tiggy action={action} className="scene-art" />
+          <div className="scene" data-pose={action} ref={voice.face}>
+            <Tiggy paper action={action} className="scene-art" />
             <div>
               <h1>
                 {voice.recording

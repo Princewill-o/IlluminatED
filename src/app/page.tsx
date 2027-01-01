@@ -19,6 +19,7 @@ import { SiteStructuredData } from "@/components/seo/structured-data";
 import { DayHero, type DayMoment } from "@/components/site/day-hero";
 import { DistrictBoard } from "@/components/site/district-board";
 import { GradeTarget } from "@/components/site/grade-target";
+import { StudyFlight } from "@/components/site/study-flight";
 import { Tiggy } from "@/components/tiggy";
 
 export const metadata: Metadata = {
@@ -145,7 +146,7 @@ export default function Home() {
         moments={moments}
         summary={
           <div className="text-center">
-            <Tiggy action="graduate" alt="" className="mx-auto w-32" />
+            <Tiggy paper action="graduate" alt="" className="mx-auto w-32" />
             <h2 className="site-h3">Your practice review</h2>
           </div>
         }
@@ -174,6 +175,7 @@ export default function Home() {
           Coming soon to the App Store
         </p>
       </DayHero>
+      <StudyFlight />
       <section
         id="sources"
         className="site-wrap scroll-mt-28 pt-6 pb-16"
@@ -257,6 +259,7 @@ export default function Home() {
       >
         <figure className="site-settle">
           <Tiggy
+            paper
             action="feeding"
             className="site-object overflow-hidden rounded-2xl"
           />

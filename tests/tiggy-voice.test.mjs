@@ -92,3 +92,13 @@ test("interim words alone do not spend a credit", async () => {
   assert.ok(t.out[0].error);
   assert.equal(t.stopped(), 1);
 });
+
+test("speech cues follow letters and close on pauses", () => {
+  const exports = {};
+  runInNewContext(code, { exports });
+  assert.equal(exports.mouthPose("mum", 0), 0);
+  assert.equal(exports.mouthPose("oh", 0), 3);
+  assert.equal(exports.mouthPose("and", 0), 2);
+  assert.equal(exports.mouthPose("and", 500), 0);
+  assert.equal(exports.mouthPose("...", 40), 0);
+});

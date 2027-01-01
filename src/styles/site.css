@@ -134,3 +134,21 @@
   .day-layer, .day-layer[data-on="true"], .day-sky, .day-fill, .day-sun { transition: none; }
   .day-layer .day-arrive, .cert-play, .cert-play *, .sim-arrive, .sim-tick { animation: none !important; }
 }
+
+.study-flight {padding-block: 2rem 4rem}
+.flight-panel {max-width: min(68rem, 110svh);margin:auto}
+.flight-card {border:2px solid var(--site-line);background:var(--site-panel);border-radius:24px;overflow:hidden;box-shadow:0 5px var(--site-shadow)}
+.flight-card canvas {display:block;width:100%;height:auto;background:#97c4ff}
+.flight-copy {display:flex;gap:16px;padding:22px 26px;align-items:center;justify-content:space-between}
+.flight-copy a {flex-shrink:0}
+.flight-hint {display:none}
+@media(max-width:699px){
+ .flight-copy{flex-direction:column;align-items:start;padding:16px}
+ .flight-copy p{min-height:3em}
+ .flight-panel {max-width:65svh}
+}
+@media(prefers-reduced-motion:no-preference) and (min-height:620px) and (scripting:enabled){
+ .study-flight {height:305svh}
+ .flight-panel {position:sticky;top:max(96px,11svh)}
+ .flight-hint {display:inline-flex}
+}

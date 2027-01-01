@@ -4,10 +4,13 @@ import Image from "next/image";
 
 import { motion, useReducedMotion } from "motion/react";
 
+import { PaperPortrait } from "@/components/site/paper-portrait";
 import { cn } from "@/lib/utils";
 
 export const TIGGY_ACTIONS = {
   wave: "waving hello",
+  talk: "explaining your answer",
+  listen: "listening to your question",
   read: "reading",
   graduate: "in a graduation cap",
   celebrate: "celebrating",
@@ -21,6 +24,7 @@ export type TiggyAction = keyof typeof TIGGY_ACTIONS;
 
 export function Tiggy({
   action = "wave",
+  paper = false,
   say,
   sayClassName,
   className,
@@ -30,6 +34,7 @@ export function Tiggy({
   label,
 }: {
   action?: TiggyAction;
+  paper?: boolean;
   /** Optional speech bubble. */
   say?: string;
   /** Position the bubble, e.g. "left-[80%] top-[10%]". */
@@ -46,26 +51,30 @@ export function Tiggy({
   const text = alt ?? label ?? "Tiggy the lion " + TIGGY_ACTIONS[action];
   return (
     <span className={cn("relative block", className)}>
-      <picture
-        className={cn(
-          "relative block overflow-hidden rounded-xl",
-          action === "feeding" ? "aspect-[4/3]" : "aspect-[104/132]",
-        )}
-      >
-        <source
-          media="(prefers-reduced-motion: reduce)"
-          srcSet={`/tiggy-study/${action}.png`}
-        />
-        <Image
-          src={`/tiggy-study/${action}.webp`}
-          alt={text}
-          fill
-          unoptimized
-          sizes={sizes}
-          priority={priority}
-          className="object-contain [image-rendering:pixelated]"
-        />
-      </picture>
+      {paper || action === "listen" || action === "talk" ? (
+        <PaperPortrait action={action} label={text} />
+      ) : (
+        <picture
+          className={cn(
+            "relative block overflow-hidden rounded-xl",
+            action === "feeding" ? "aspect-[4/3]" : "aspect-[104/132]",
+          )}
+        >
+          <source
+            media="(prefers-reduced-motion: reduce)"
+            srcSet={`/tiggy-study/${action}.png`}
+          />
+          <Image
+            src={`/tiggy-study/${action}.webp`}
+            alt={text}
+            fill
+            unoptimized
+            sizes={sizes}
+            priority={priority}
+            className="object-contain [image-rendering:pixelated]"
+          />
+        </picture>
+      )}
       {say && (
         <motion.span
           initial={reduce ? false : { opacity: 0, scale: 0.8, y: 6 }}

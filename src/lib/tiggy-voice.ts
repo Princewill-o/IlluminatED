@@ -153,3 +153,14 @@ export function listen(callbacks: Callbacks) {
     },
   };
 }
+
+// SpeechSynthesis exposes word offsets on some devices, but no audio samples.
+// Approximate the poses between boundaries at the browser's normal reading speed.
+export function mouthPose(text: string, elapsedMs: number) {
+  const position = elapsedMs / 74;
+  const letter = text[Math.floor(position)]?.toLowerCase();
+  if (!letter || !/[a-z0-9]/.test(letter) || /[bmp]/.test(letter)) return 0;
+  if (/[ouwq]/.test(letter)) return 3;
+  if (/[aehy]/.test(letter)) return 2;
+  return 1;
+}

@@ -2,7 +2,7 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 
 import type { ChatMode } from "@/lib/tiggy-chat";
-import { canListen, listen } from "@/lib/tiggy-voice";
+import { canListen, listen, mouthPose } from "@/lib/tiggy-voice";
 
 export function useVoice(
   setDraft: (s: string) => void,
@@ -18,13 +18,20 @@ export function useVoice(
   const speech = useRef<SpeechSynthesisUtterance | null>(null);
   const bars = useRef<HTMLDivElement>(null);
 
+  const face = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  const closeMouth = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    face.current?.style.removeProperty("--mouth");
+  }, []);
   const silence = useCallback(() => {
+    closeMouth();
     if (speech.current) {
       speech.current = null;
       window.speechSynthesis.cancel();
     }
     setSpeaking(false);
-  }, []);
+  }, [closeMouth]);
   const cancel = useCallback(() => {
     if (!session.current) return;
     session.current.cancel();
@@ -74,11 +81,38 @@ export function useVoice(
       const utterance = new SpeechSynthesisUtterance(part);
       utterance.lang = "en-GB";
       speech.current = utterance;
+      let offset = 0,
+        started = 0;
+      const animate = () => {
+        if (speech.current !== utterance) return;
+        const pose = mouthPose(part.slice(offset), performance.now() - started);
+        face.current?.style.setProperty("--mouth", String(pose));
+        frame.current = requestAnimationFrame(animate);
+      };
+      const begin = (index: number) => {
+        if (speech.current !== utterance) return;
+        closeMouth();
+        setSpeaking(true);
+        offset = index;
+        started = performance.now();
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          animate();
+      };
+      utterance.onstart = () => begin(0);
+      utterance.onboundary = (e) => begin(e.charIndex);
+      utterance.onpause = () => {
+        if (speech.current === utterance) closeMouth();
+      };
+      utterance.onresume = (e) => begin(e.charIndex);
       utterance.onend = () => {
-        if (speech.current === utterance) next();
+        if (speech.current === utterance) {
+          closeMouth();
+          next();
+        }
       };
       utterance.onerror = () => {
         if (speech.current !== utterance) return;
+        closeMouth();
         speech.current = null;
         setSpeaking(false);
         setError(
@@ -121,6 +155,7 @@ export function useVoice(
     });
   }
   return {
+    face,
     available,
     audio,
     recording,
