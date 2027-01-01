@@ -14,6 +14,8 @@ import {
   Paperclip,
   Square,
   Plus,
+  Mic,
+  X,
 } from "lucide-react";
 
 import { modes, type ChatMode } from "@/lib/tiggy-chat";
@@ -46,6 +48,14 @@ function MorphingText({ text }: { text: string }) {
   );
 }
 export interface PromptInputProps {
+  voice: {
+    supported: boolean;
+    status: string;
+    bars: React.RefObject<HTMLDivElement | null>;
+    start: (mode: ChatMode) => void;
+    finish: () => void;
+    cancel: () => void;
+  };
   value: string;
   onChange: (s: string) => void;
   onSubmit: (value: string, mode: ChatMode) => void;
@@ -61,6 +71,7 @@ export interface PromptInputProps {
 export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
   (
     {
+      voice,
       value,
       onChange,
       onSubmit,
@@ -78,7 +89,10 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
     const [mode, setMode] = useState<ChatMode>("Normal");
     const [open, setOpen] = useState(false);
     const [focused, setFocused] = useState(false);
-    const expanded = focused || open || !!value || attached || busy;
+    const listening = !!voice.status;
+    const mic = voice.supported && !listening && !busy && !value.trim();
+    const expanded =
+      listening || focused || open || !!value || attached || busy;
     const [height, setHeight] = useState(56);
     const menu = useRef<HTMLDivElement>(null),
       area = useRef<HTMLTextAreaElement>(null),
@@ -115,7 +129,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
       };
     }, [open]);
     const handleSubmit = () => {
-      if (!value.trim() || disabled || busy) return;
+      if (listening || !value.trim() || disabled || busy) return;
       setOpen(false);
       onSubmit(value.trim(), mode);
     };
@@ -137,7 +151,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          if (!busy && !disabled && e.dataTransfer.files[0])
+          if (!listening && !busy && !disabled && e.dataTransfer.files[0])
             onFile(e.dataTransfer.files[0]);
         }}
       >
@@ -166,7 +180,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
             }}
             aria-label="Prompt"
             placeholder={expanded ? placeholder : "Ask Tiggy…"}
-            disabled={busy || disabled}
+            disabled={listening || busy || disabled}
             className="block w-full resize-none bg-transparent px-2 py-3 text-base outline-none"
           />
         </div>
@@ -181,13 +195,17 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
             if (f) onFile(f);
           }}
         />
-        <div className="prompt-actions" inert={!expanded}>
+        <div
+          className="prompt-actions"
+          inert={!expanded || listening}
+          hidden={listening}
+        >
           <button
             type="button"
             aria-label="Attach study document"
             title="Attach PDF, Word, PowerPoint or text"
             className="circle"
-            disabled={busy || disabled}
+            disabled={listening || busy || disabled}
             onClick={() => files.current?.click()}
           >
             <Paperclip size={19} />
@@ -269,29 +287,66 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
             )}
           </div>
         </div>
-        {value.length > 650 && (
+        {listening && (
+          <div className="voice-active">
+            <button
+              aria-label="Cancel voice input"
+              type="button"
+              onClick={voice.cancel}
+            >
+              <X size={19} />
+            </button>
+            <span role="status">{voice.status}</span>
+            <div className="voice-bars" aria-hidden="true" ref={voice.bars}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+          </div>
+        )}
+        {!listening && value.length > 650 && (
           <small className="prompt-count">{value.length}/800</small>
         )}
         <button
           type="button"
           className="circle send"
-          disabled={!busy && (disabled || (expanded && !value.trim()))}
+          disabled={
+            listening
+              ? voice.status !== "Listening…"
+              : !busy && (disabled || (!mic && expanded && !value.trim()))
+          }
           aria-label={
-            busy
-              ? "Stop response"
-              : expanded
-                ? "Send message"
-                : "Open prompt input"
+            listening
+              ? "Finish voice question"
+              : mic
+                ? "Use voice input"
+                : busy
+                  ? "Stop response"
+                  : expanded
+                    ? "Send message"
+                    : "Open prompt input"
           }
           onClick={() => {
-            if (busy) onStop();
+            if (listening) voice.finish();
+            else if (mic) {
+              setOpen(false);
+              voice.start(mode);
+            } else if (busy) onStop();
             else if (!expanded) area.current?.focus();
             else handleSubmit();
           }}
         >
-          <Plus size={20} data-active={!expanded} />
-          <ArrowUp size={21} data-active={expanded && !busy} />
-          <Square size={16} fill="currentColor" data-active={busy} />
+          <Plus size={20} data-active={!expanded && !mic} />
+          <Mic size={20} data-active={mic} />
+          <ArrowUp
+            size={21}
+            data-active={expanded && !busy && !mic && !listening}
+          />
+          <Square
+            size={16}
+            fill="currentColor"
+            data-active={busy || listening}
+          />
         </button>
       </div>
     );

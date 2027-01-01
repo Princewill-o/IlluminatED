@@ -101,7 +101,7 @@ const steps = [
       "£100 × 1.10 × 1.10 = £121. The extra £1 comes from interest on the first year’s £10.",
   },
 ];
-const tiggy = { name: "Tiggy", role: "your study tutor", colour: "#5141b5" };
+const tiggy = { name: "Tiggy", role: "your AI study tutor", colour: "#5141b5" };
 const moments: DayMoment[] = steps.map((s) => ({
   clock: s.clock,
   job: s.name,
@@ -154,9 +154,9 @@ export default function Home() {
           What should you revise next?
         </h1>
         <p className="site-lead mt-6">
-          Feed Tiggy your lecture slides and past papers. Your AI tutor turns
-          them into practice questions and shows you which topics need another
-          look.
+          Tiggy is your AI study tutor. Ask a question by voice or type it in.
+          Share your slides and past papers for practice questions tailored to
+          the topics you find hardest.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href={workspace} className="site-btn site-btn-primary">

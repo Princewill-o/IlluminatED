@@ -390,3 +390,59 @@
     transition: none !important;
   }
 }
+.tiggy-chat .voice-options,
+.voice-active,
+.voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tiggy-chat .voice-options {
+  justify-content: center;
+  flex-wrap: wrap;
+  color: var(--site-accent);
+  font-size: 14px;
+}
+.voice-options:empty,
+.composer .prompt-actions[hidden] {
+  display: none;
+}
+.voice-options button {
+  padding: 0 8px;
+  border-radius: 12px;
+}
+.voice-options button:hover {
+  background: var(--site-tint);
+}
+.voice-active {
+  position: absolute;
+  bottom: 10px;
+  left: 14px;
+  right: 62px;
+  height: 42px;
+  color: var(--site-accent);
+  font-size: 14px;
+  font-weight: 700;
+  animation: tiggy-picker-in 0.3s var(--spring);
+}
+.voice-active button {
+  padding: 0 4px;
+}
+.voice-bars {
+  margin-left: auto;
+  gap: 3px;
+  height: 28px;
+}
+.voice-bars i {
+  display: block;
+  background: currentColor;
+  border-radius: 999px;
+  width: 4px;
+  height: 4px;
+  transition: height 75ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-bars i {
+    height: 10px !important;
+  }
+}

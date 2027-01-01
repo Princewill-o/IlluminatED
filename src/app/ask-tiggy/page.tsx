@@ -4,7 +4,16 @@ import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { ArrowLeft, MessageSquarePlus, X } from "lucide-react";
+import {
+  ArrowLeft,
+  MessageSquarePlus,
+  Volume2,
+  VolumeX,
+  Square,
+  X,
+} from "lucide-react";
+
+import { useVoice } from "./use-voice";
 
 import { Tiggy, type TiggyAction } from "@/components/tiggy";
 import { PromptInput } from "@/components/ui/ai-chat-input";
@@ -38,6 +47,7 @@ export default function Chat() {
   const [draft, setDraft] = useState(""),
     [error, setError] = useState(""),
     [reading, setReading] = useState(false);
+  const voice = useVoice(setDraft, setError);
   const controller = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -103,8 +113,9 @@ export default function Chat() {
       setReading(false);
     }
   }
-  async function send(question: string, mode: ChatMode) {
+  async function send(question: string, mode: ChatMode, spoken = false) {
     if (!account?.ai || controller.current || reading) return;
+    voice.silence();
     const abort = new AbortController();
     controller.current = abort;
     setError("");
@@ -139,7 +150,9 @@ export default function Chat() {
         setPending({ question, answer });
       }
       if (!answer.trim()) throw Error("No reply received. Try again.");
+      if (abort.signal.aborted) return;
       setTurns((t) => [...t, { question, answer }]);
+      if (spoken) voice.play(answer, true);
     } catch (e) {
       setDraft(question);
       setError(
@@ -154,7 +167,7 @@ export default function Chat() {
       setPending(null);
     }
   }
-  const busy = !!pending || reading;
+  const busy = !!pending || reading || !!voice.recording;
   const action: TiggyAction = reading
     ? "feeding"
     : pending
@@ -176,6 +189,7 @@ export default function Chat() {
             type="button"
             disabled={busy}
             onClick={() => {
+              voice.silence();
               setTurns([]);
               choose();
               setDraft("");
@@ -189,15 +203,23 @@ export default function Chat() {
             <Tiggy action={action} className="scene-art" />
             <div>
               <h1>
-                {reading
-                  ? "Reading your file"
-                  : pending
-                    ? "Thinking…"
-                    : turns.length
-                      ? "Keep going"
-                      : "Ask Tiggy"}
+                {voice.recording
+                  ? voice.recording
+                  : voice.speaking
+                    ? "Speaking…"
+                    : reading
+                      ? "Reading your file"
+                      : pending
+                        ? "Thinking…"
+                        : turns.length
+                          ? "Keep going"
+                          : "Ask Tiggy"}
               </h1>
-              <p>Ask a study question or bring in your lecture notes.</p>
+              <p>
+                <strong>Your AI study tutor</strong>
+                <br />
+                Ask about your lecture notes or practise a topic out loud.
+              </p>
             </div>
           </div>
           <section aria-label="Study conversation">
@@ -211,6 +233,7 @@ export default function Chat() {
                     "Help me plan my revision",
                   ].map((text, i) => (
                     <button
+                      disabled={busy}
                       key={text}
                       onClick={() =>
                         setDraft(
@@ -293,7 +316,40 @@ export default function Chat() {
                 </Link>
               </p>
             )}
+            <div className="voice-options">
+              {voice.audio && (
+                <button
+                  type="button"
+                  aria-pressed={!voice.muted}
+                  onClick={voice.toggle}
+                >
+                  {voice.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                  {voice.muted ? "Voice replies off" : "Voice replies on"}
+                </button>
+              )}
+              {voice.speaking ? (
+                <button type="button" onClick={voice.silence}>
+                  <Square size={14} /> Stop audio
+                </button>
+              ) : voice.audio && turns.length > 0 && !busy ? (
+                <button
+                  type="button"
+                  onClick={() => voice.play(turns[turns.length - 1].answer)}
+                >
+                  <Volume2 size={16} /> Read aloud
+                </button>
+              ) : null}
+            </div>
             <PromptInput
+              voice={{
+                supported: !!voice.available,
+                status: voice.recording,
+                bars: voice.bars,
+                start: (mode) =>
+                  voice.start(mode, (q, m) => void send(q, m, true)),
+                finish: voice.finish,
+                cancel: voice.cancel,
+              }}
               attached={!!label}
               value={draft}
               onChange={setDraft}
@@ -305,6 +361,14 @@ export default function Chat() {
               premium={account?.premium === true}
             />
             <small>
+              {voice.available === false
+                ? "Voice input isn’t supported in this browser. Type your question instead. "
+                : voice.available
+                  ? "Tap the mic and speak. Your question sends when you pause. Your browser may process audio online. "
+                  : ""}
+              {voice.available && !voice.audio
+                ? "Spoken replies aren’t available here. "
+                : ""}
               Sending uses a Tiggy credit and shares the excerpt and recent
               messages with the AI provider. Check answers against your notes.
             </small>
