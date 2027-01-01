@@ -16,13 +16,20 @@ test('the public world and school pilot start in the game and expose role contra
   }
 });
 
-test('the umbrella and product navigation no longer promote the retired repair activity',()=>{
-  for(const path of ['src/app/page.tsx','src/components/products/learning-chrome.tsx']) {
-    const source=read(path);
-    assert.doesNotMatch(source,/Tech Repair Trainee|\/world\/tech-repair-trainee/);
-    assert.match(source,/\/world\/contracts/);
-  }
-  assert.match(read('src/components/products/learning-chrome.tsx'),/\/world\/my-work/,'saved projects remain reachable');
+test('Tiggy leads the existing homepage while game routes stay separate',()=>{
+  const home=read('src/app/page.tsx');
+  assert.match(home,/Tiggy/);
+  assert.match(home,/<DayHero/);
+  assert.match(home,/<DistrictBoard/);
+  assert.match(home,/GradeTarget/);
+  assert.doesNotMatch(home,/IllumWorld|\/games\/world|\/world\//);
+  const nav=read('src/components/products/learning-chrome.tsx');
+  assert.match(nav,/STUDY_GROUPS/);
+  assert.match(nav,/\/world\/my-work/);
+  const manifest=JSON.parse(read('public/favicon/site.webmanifest'));
+  assert.equal(manifest.start_url,'/');
+  assert.doesNotMatch(JSON.stringify(manifest),/world/i);
+  assert.match(read('next.config.ts'),/source: "\/tiggy".*destination: "\/tiggy-study\/index.html"/);
 });
 
 test('product labels distinguish the game from Year 7–11 subject support',()=>{

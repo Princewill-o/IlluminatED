@@ -66,8 +66,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_DEPLOYMENT_ID ?? "dev",
     ...(process.env.VERCEL_ENV && !process.env.NEXT_PUBLIC_VERCEL_ENV ? { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV } : {}),
   },
-  // Retired features. IllumWorld careers is the main product, so old revision
-  // tools send people to career pathways and the game pages to the world.
+  // Keep direct game routes available while Tiggy leads the main site.
   async redirects() {
     const retire = (paths: string[], destination: string) =>
       paths.flatMap((p) => [
@@ -77,7 +76,8 @@ const nextConfig: NextConfig = {
     return [
       ...retire(["/data", "/library", "/reading", "/resources"], "/learn"),
       ...retire(["/quizzes", "/flashcards", "/revision", "/exam-mode", "/calculator", "/tutors", "/jobs"], "/pathways"),
-      ...retire(["/tiggy", "/agent", "/revision-games"], "/world"),
+      { source: "/tiggy", destination: "/tiggy-study/index.html", permanent: false },
+      ...retire(["/agent", "/revision-games"], "/world"),
       { source: "/social", destination: "/games/world", permanent: false },
       // Moderation stays: contact and safeguarding messages are read there.
       { source: "/social/:path((?!guidelines|moderation).*)", destination: "/games/world", permanent: false },

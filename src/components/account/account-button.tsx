@@ -13,7 +13,7 @@ import { useSignedIn } from "@/lib/use-signed-in";
 import { cn } from "@/lib/utils";
 
 /** "Sign in" or "Dashboard", depending on whether there's a session in this browser. */
-export function AccountButton({ className }: { className?: string }) {
+export function AccountButton({ className, dashboardHref = "/dashboard" }: { className?: string; dashboardHref?: string }) {
   const signedIn = useSignedIn();
   const [admin, setAdmin] = React.useState(false);
   const pathname = usePathname();
@@ -47,7 +47,7 @@ export function AccountButton({ className }: { className?: string }) {
       )}
     >
       <Link
-        href="/dashboard"
+        href={dashboardHref}
         aria-current={pathname.startsWith("/dashboard") ? "page" : undefined}
         className={cn(base, "hover:bg-muted border", className)}
       >
@@ -72,7 +72,7 @@ export function AccountButton({ className }: { className?: string }) {
     </div>
   ) : (
     <Link
-      href={`/sign-in?next=${encodeURIComponent(pathname === "/sign-in" || pathname === "/" ? "/dashboard" : pathname)}`}
+      href={`/sign-in?next=${encodeURIComponent(dashboardHref === "/tiggy" ? "/tiggy-study/index.html" : pathname === "/sign-in" || pathname === "/" ? "/dashboard" : pathname)}`}
       className={cn(
         base,
         "bg-primary text-primary-foreground hover:bg-primary/90",

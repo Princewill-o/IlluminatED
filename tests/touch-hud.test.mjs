@@ -41,9 +41,9 @@ test("a part lost in a release is recognised, other errors are not", () => {
   assert.ok(!isMissingPart("TypeError Cannot read properties of undefined"));
 });
 
-test("the installed web app opens the game in any direction and links to live pages", () => {
+test("the installed web app opens the homepage in any direction and links to live pages", () => {
   const manifest = JSON.parse(read("public/favicon/site.webmanifest"));
-  assert.equal(manifest.start_url, "/games/world");
+  assert.equal(manifest.start_url, "/");
   assert.equal(manifest.orientation, "any");
   for (const { url } of manifest.shortcuts) assert.ok(!["/tiggy", "/quizzes", "/games"].includes(url), url);
 });

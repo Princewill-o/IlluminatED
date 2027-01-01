@@ -57,7 +57,7 @@ const archivo = localFont({
 });
 
 const description =
-  "Try real jobs in IllumWorld: live workplace simulations, career pathways and a career city to explore. Plus IllumMaths, IllumScience and IllumEnglish for schools.";
+  "Study your lecture notes with Tiggy. Practise exam questions and see what marks you need for your target grade.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   twitter:{card:"summary_large_image",title:"IlluminatED Learning",description},
   appleWebApp: {
     capable: true,
-    title: "IllumWorld",
+    title: "IlluminatED",
     statusBarStyle: "black-translucent",
   },
   robots: { index: true, follow: true },

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "IllumWorld",
-  "short_name": "IllumWorld",
-  "description": "A 3D career city. Create a character, try real jobs with friends and earn certificates.",
+  "name": "IlluminatED",
+  "short_name": "IlluminatED",
+  "description": "Study your lecture notes with Tiggy. Practise exam questions and see what marks you need for your target grade.",
   "icons": [
     {
       "src": "/favicon/web-app-manifest-192x192.png",
@@ -31,28 +31,19 @@
     "standalone"
   ],
   "orientation": "any",
-  "start_url": "/games/world",
+  "start_url": "/",
   "scope": "/",
   "categories": [
-    "education",
-    "games"
+    "education"
   ],
   "shortcuts": [
     {
-      "name": "Play",
-      "url": "/games/world"
+      "name": "Open Tiggy",
+      "url": "/tiggy-study/index.html"
     },
     {
-      "name": "Careers",
-      "url": "/world"
-    },
-    {
-      "name": "Pathways",
-      "url": "/pathways"
-    },
-    {
-      "name": "My certificates",
-      "url": "/world/my-work"
+      "name": "Grade target",
+      "url": "/#grades"
     }
   ]
 }

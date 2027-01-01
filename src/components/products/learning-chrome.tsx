@@ -72,6 +72,25 @@ const TOPIC_LINKS: Record<Exclude<ProductId,"world">, Navbar1Group["items"]> = {
   ],
 };
 
+const STUDY_GROUPS: Navbar1Group[] = [
+  {label:"Study with Tiggy",items:[
+    {href:"/#study",title:"Four study steps"},
+    {href:"/#sources",title:"Lecture notes and past papers"},
+    {href:"/#portal",title:"University portal"},
+  ]},
+  {label:"My progress",items:[
+    {href:"/#grades",title:"Grade calculator"},
+    {href:"/#progress",title:"Practice readiness"},
+  ]},
+  {label:"Help",items:[
+    {href:"/contact",title:"Contact"},
+    {href:"/privacy",title:"Privacy"},
+    {href:"/accessibility",title:"Accessibility"},
+    {href:"/safeguarding",title:"Safeguarding"},
+  ]},
+];
+const workspace="/tiggy-study/index.html";
+
 function useUmbrellaHref() {
   const [hub, setHub] = useState("/");
   useEffect(() => { setHub(umbrellaHref(window.location.hostname)); }, []);
@@ -86,7 +105,8 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
   useEffect(() => { setHostProduct(productForHost(window.location.host)?.id); }, []);
   const product = productForPath(path) ?? (path === "/" ? PRODUCTS.find(p => p.id === hostProduct) : undefined);
   const subject = product && product.id !== "world" ? product : null;
-  const groups: Navbar1Group[] = [
+  const study = !product && !path.startsWith("/games");
+  const groups: Navbar1Group[] = study ? STUDY_GROUPS : [
     ...(subject ? [{label:subject.name,items:TOPIC_LINKS[subject.id]}] : [WORLD]),
     CAREERS,SCHOOLS,EMPLOYERS,HELP,
   ];
@@ -96,8 +116,8 @@ export function LearningHeader({ initialProduct }: { initialProduct?: ProductId 
     logo={product ? <><span className="hidden min-[480px]:inline-flex"><ProductBrand product={product.id} /></span><span className="min-[480px]:hidden"><ProductBrand product={product.id} compact /></span></> : <Logo wordmarkClassName="max-[480px]:hidden" />}
     groups={groups}
     actions={<>{subject && <div className="hidden md:block"><ProductSwitcher initialProduct={subject.id} compact align="right" /></div>}<ThemeToggle className="size-11 rounded-full" /></>}
-    cta={signedIn !== true ? <div className="flex items-center gap-2"><Link prefetch={false} href="/sign-in" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href="/sign-in?mode=sign-up" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton className="min-h-11 rounded-full px-4" />}
-    mobileCta={<div className="space-y-4"><Link href="/dashboard" className="flex min-h-11 items-center justify-center rounded-full border font-semibold">My dashboard</Link><AccountButton className="min-h-12 w-full justify-center rounded-full text-base" /></div>}
+    cta={signedIn !== true ? <div className="flex items-center gap-2"><Link prefetch={false} href={study ? "/sign-in?next=/tiggy-study/index.html" : "/sign-in"} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-muted">Log in</Link><Link prefetch={false} href={study ? "/sign-in?mode=sign-up&next=/tiggy-study/index.html" : "/sign-in?mode=sign-up"} className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign up free</Link></div> : <AccountButton dashboardHref={study ? "/tiggy" : "/dashboard"} className="min-h-11 rounded-full px-4" />}
+    mobileCta={study ? <AccountButton dashboardHref="/tiggy" className="min-h-12 w-full justify-center rounded-full text-base" /> : <div className="space-y-4"><Link href="/dashboard" className="flex min-h-11 items-center justify-center rounded-full border font-semibold">My dashboard</Link><AccountButton className="min-h-12 w-full justify-center rounded-full text-base" /></div>}
   />;
 }
 
@@ -112,6 +132,7 @@ const MORE_PRODUCTS = [...PRODUCTS.filter(p=>p.id!=="world").map(p=>({href:p.pat
 
 export function LearningFooter() {
   const hub = useUmbrellaHref();
+  const study = productForPath(usePathname())?.id !== "world";
   const quiet = "inline-flex min-h-11 items-center text-white/80 underline-offset-4 hover:text-white hover:underline";
   return <footer className="relative mt-40 bg-[#1d1a4a] text-white [--ring:#ffd23f] dark:bg-[#08072a]">
     {/* The city at the end of the day. Decorative. */}
@@ -122,19 +143,19 @@ export function LearningFooter() {
     <div className="site-wrap grid gap-12 pt-12 pb-14 lg:grid-cols-[1fr_2fr] lg:gap-16">
       <div>
         <Link href={hub} aria-label="IlluminatED home" className="dark inline-flex min-h-11 items-center rounded-xl"><Logo /></Link>
-        <p className="site-display mt-6 max-w-xs text-2xl leading-tight font-bold [font-family:var(--font-archivo)]">Experience your future before you choose it.</p>
-        <Link href="/games/world?map=city" className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#ffd23f] px-5 font-bold text-[#1d1a4a] hover:bg-[#ffdc6b]">Enter IllumWorld</Link>
+        <p className="site-display mt-6 max-w-xs text-2xl leading-tight font-bold [font-family:var(--font-archivo)]">{study ? "What should you revise next?" : "Experience your future before you choose it."}</p>
+        <a href={study ? workspace : "/games/world?map=city"} className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-[#ffd23f] px-5 font-bold text-[#1d1a4a] hover:bg-[#ffdc6b]">{study ? "Study with Tiggy" : "Enter IllumWorld"}</a>
       </div>
       <nav aria-label="Site footer" className="grid grid-cols-2 gap-x-7 gap-y-9 md:grid-cols-4">
-        {FOOTER_GROUPS.map(group=><div key={group.label}><h2 className="font-bold">{group.label}</h2><ul className="mt-2 text-[0.9375rem]">{group.items.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></div>)}
+        {(study ? STUDY_GROUPS : FOOTER_GROUPS).map(group=><div key={group.label}><h2 className="font-bold">{group.label}</h2><ul className="mt-2 text-[0.9375rem]">{group.items.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></div>)}
       </nav>
     </div>
     <div className="border-t border-white/20"><div className="site-wrap py-7 text-sm">
       <div className="flex flex-wrap justify-between gap-x-10 gap-y-1">
         <nav aria-label="Legal"><ul className="flex flex-wrap gap-x-6">{LEGAL_LINKS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></nav>
-        <nav aria-label="School products"><ul className="flex flex-wrap gap-x-6">{MORE_PRODUCTS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></nav>
+        {!study && <nav aria-label="School products"><ul className="flex flex-wrap gap-x-6">{MORE_PRODUCTS.map(item=><li key={item.href}><Link prefetch={false} href={item.href} className={quiet}>{item.title}</Link></li>)}</ul></nav>}
       </div>
-      <p className="mt-4 max-w-4xl leading-6 text-white/75">© {new Date().getFullYear()} IlluminatED. Workplace simulations are educational. Completion certificates record learning activity and are not employment or a regulated qualification.</p>
+      <p className="mt-4 max-w-4xl leading-6 text-white/75">© {new Date().getFullYear()} IlluminatED.{!study && " Workplace simulations are educational. Completion certificates record learning activity and are not employment or a regulated qualification."}</p>
     </div></div>
   </footer>;
 }
