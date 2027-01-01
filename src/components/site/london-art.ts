@@ -240,7 +240,7 @@ export function clockTower() {
   });
 }
 export function wheel() {
-  return tile("eye", 212, 240, ({ line, disk }) => {
+  return tile("eye", 212, 212, ({ line, disk }) => {
     for (let n = 0; n < 32; n++) {
       const angle = (n * Math.PI) / 16;
       const x = 106 + 98 * Math.cos(angle),
@@ -257,7 +257,7 @@ export function wheel() {
       disk(x, y, 4, slate);
       disk(x, y - 1, 3, mint);
     }
-    for (const side of [-1, 1]) line(104, 103, 104 + 48 * side, 237, ivory, 5);
+
     disk(106, 106, 7, navy);
   });
 }
@@ -395,5 +395,31 @@ export function hallArch() {
       box(x, 53, 1, 7, ivory);
     }
     disk(192, 79, 5, gold);
+  });
+}
+
+export function cab() {
+  return tile("cab", 162, 88, ({ box, disk, line, text }) => {
+    box(26, 28, 125, 44, navy);
+    box(44, 9, 77, 36, navy);
+    line(40, 22, 17, 48, navy, 19);
+    line(126, 22, 146, 51, navy, 18);
+    box(3, 44, 153, 29, navy);
+    box(1, 65, 160, 5, "#78829b");
+    box(52, 16, 34, 23, mint);
+    box(91, 16, 28, 23, "#739db4");
+    box(126, 29, 5, 10, ivory);
+    box(65, 1, 30, 10, gold);
+    text("TAXI", 80, 9, 8, navy);
+    disk(30, 70, 15, "#241b34");
+    disk(129, 70, 15, "#241b34");
+    for (const u of [30, 129]) {
+      disk(u, 70, 8, "#9bafbe");
+      disk(u, 70, 4, slate);
+    }
+    box(5, 48, 9, 9, ivory);
+    box(149, 49, 6, 9, red);
+    box(62, 47, 14, 3, ivory);
+    box(100, 47, 14, 3, ivory);
   });
 }

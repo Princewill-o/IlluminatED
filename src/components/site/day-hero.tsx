@@ -126,6 +126,7 @@ export function DayHero({
       {stops.map((s, i) => (
         <div key={s.clock} aria-hidden className={`day-sky day-sky-${i}`} />
       ))}
+      <div aria-hidden className="day-clouds" />
       <div className="site-wrap grid items-center gap-10 pt-10 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14 lg:pt-14">
         <div>{children}</div>
 
@@ -341,6 +342,7 @@ export function DayHero({
           <p className="site-soft">Pick an answer for feedback from Tiggy.</p>
         </div>
       </div>
+      <div aria-hidden className="day-river" />
     </section>
   );
 }

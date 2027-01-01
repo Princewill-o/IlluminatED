@@ -1,5 +1,6 @@
 import {
   bus,
+  cab,
   clockTower,
   college,
   hallArch,
@@ -95,18 +96,24 @@ export function drawCampus(
     ink = "#342751",
     plum = "#574485";
   const g = ctx.createLinearGradient(0, 0, 0, horizon);
-  g.addColorStop(0, "#78b3fb");
+  const dusk = Math.max(0, Math.min(1, (progress - 0.55) * 2.7));
+  g.addColorStop(
+    0,
+    `rgb(${98 + 50 * dusk},${168 - 59 * dusk},${245 - 32 * dusk})`,
+  );
   g.addColorStop(0.68, "#ffceba");
   g.addColorStop(1, "#ffe9aa");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  ellipse(c + 89 - progress * 30, 49, 28, 28, "#ffdf93");
-  ellipse(c + 89 - progress * 30, 49, 22, 22, cream);
+  const sun = c + 74 - progress * 110;
+  for (const r of [60, 45, 32]) ellipse(sun, 38 + dusk * 40, r, r, "#ffe79c4d");
+  ellipse(sun, 38 + dusk * 40, 26, 26, "#ffdf93");
+  ellipse(sun, 38 + dusk * 40, 21, 21, cream);
   ctx.shadowColor = "#58273844";
   ctx.shadowOffsetY = 2 * scale;
   ctx.shadowBlur = scale * 1.6;
-  for (let i = 0; i < 12; i++) {
-    const x = ((63 * i + progress * 22) % 650) - 30,
+  for (let i = 0; i < 10; i++) {
+    const x = ((67 * i + progress * 32 + time * (i % 2 ? 4 : 2)) % 670) - 45,
       y = 13 + ((i * 43) % 76);
     ctx.beginPath();
     ctx.moveTo(x - 33, y + 4);
@@ -116,6 +123,20 @@ export function drawCampus(
     ctx.closePath();
     ctx.fillStyle = "#fff4df";
     ctx.fill();
+  }
+  ctx.shadowColor = "transparent";
+  // A flock banks across the river. Wing beats are staggered along its arc.
+  for (let i = 0; i < 6; i++) {
+    const x = ((time * 20 + 185) % (w + 230)) - 100 + i * 14,
+      y = 23 + 7 * sin(time * 0.78 + i * 0.57) + Math.abs(i - 3) * 2.8;
+    const tip = sin(time * 5 + i) * 3;
+    ctx.strokeStyle = "#49376b";
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y + tip);
+    ctx.quadraticCurveTo(x - 2, y - 2, x, y + 1);
+    ctx.quadraticCurveTo(x + 1, y - 2, x + 5, y + tip);
+    ctx.stroke();
   }
   for (let i = 0; i < 21; i++) {
     const x = i * 34 - 22 - pan * 9;
@@ -214,11 +235,27 @@ export function drawCampus(
   sprite(8.9, 7.65, 5.3, shop("STUDENT HELP", false));
   sprite(8.9, -7.65, 5.3, shop("STUDY CENTRE", false));
   sprite(5, -13.8, 3.05, clockTower());
-  sprite(6, 14.4, 9.6, wheel());
+  put(6, 14.4, (s, x, y) => {
+    if (x > w + s * 5) return;
+    ctx.save();
+    ctx.translate(x, y - 5.9 * s);
+    ctx.lineWidth = 0.23 * s;
+    ctx.strokeStyle = cream;
+    ctx.beginPath();
+    ctx.moveTo(-2.2 * s, 5.9 * s);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(2.2 * s, 5.9 * s);
+    ctx.stroke();
+    ctx.rotate(time * 0.16);
+    ctx.drawImage(wheel(), -4.8 * s, -4.8 * s, 9.6 * s, 9.6 * s);
+    ctx.restore();
+  });
   sprite(-2, -6.35, 5.65, shop("STARBUCKS", true));
   sprite(-2, 6.35, 5.65, shop("UNDERGROUND", false));
   sprite(-4.4, 2.55, 1.78, underground());
-  sprite(-5.1, -10.1 + 0.82 * sin(time * 0.48), 6.1, bus());
+  const arrive = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
+  sprite(-5.7, -13 + 3.6 * arrive((time + 0.6) / 3), 6.1, bus());
+  sprite(-9.7, 9 - 4.3 * arrive((time + 1.2) / 4), 3.6, cab());
   sprite(-1.97, 12, 5.7, shop("BOOKS", false));
   sprite(-1.97, -12, 5.7, shop("BAKERY", false));
   sprite(-1.9, 17.6, 5.6, shop("CAFÉ", true));
@@ -234,7 +271,14 @@ export function drawCampus(
           0.24 * s,
           i % 2 ? ink : cream,
         );
-      ellipse(x, y - 2.36 * s, 0.2 * s, 0.2 * s, gold);
+      ellipse(x, y - 2.36 * s, 0.32 * s, 0.32 * s, "#ffde8759");
+      ellipse(
+        x,
+        y - 2.36 * s,
+        0.2 * s,
+        0.2 * s,
+        sin(time * 4) > 0 ? cream : gold,
+      );
     });
     const z = -8.9 + side * sin(time * 0.48) * 2.45;
     sprite(
@@ -332,7 +376,8 @@ export function drawCampus(
         ellipse(x, y, 1.2 * s, 0.19 * s, "#36776d");
         rect(x - 0.18 * s, y - 2.9 * s, 0.36 * s, 2.9 * s, "#713e47");
         for (let i = 0; i < 3; i++) {
-          const u = x + 0.39 * s * sin(i * 4),
+          const u =
+              x + 0.39 * s * sin(i * 4) + 0.055 * s * sin(time * 1.9 + i + z),
             v = y - (2.4 + 0.55 * i) * s;
           ellipse(u, v, 1.16 * s, 1.1 * s, "#225b65");
           ellipse(u - 0.15 * s, v - 0.27 * s, s, 0.86 * s, "#368c74");
@@ -395,7 +440,9 @@ export function drawCampus(
   for (let i = 0; i < 66; i++) {
     const z = 37 + (i % 7) * 0.86;
     put(z, Math.sin(i * 73) * 5, (s, x, y) => {
-      const v = y - (0.4 + ((i * 19) % 51) / 10) * s;
+      const v =
+        y - (5.55 - ((i * 1.9 + time * (0.55 + 0.08 * (i % 4))) % 5.5)) * s;
+      x += 0.37 * s * sin(i + time * 2);
       if (Math.abs(x - c) < 1.38 * s) return;
       rect(x, v, 0.12 * s, 0.18 * s, [gold, "#ff6191", plum, "#fffbea"][i % 4]);
     });
@@ -405,6 +452,30 @@ export function drawCampus(
     if (d <= 0.62 || d > 90) continue;
     const s = focal / d;
     paint(s, c - pan * s, horizon + eye * s);
+  }
+  if (camera > 10 && camera < 28) {
+    // Warm cut-paper beams and motes over the library aisle.
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, camera - 10, 28 - camera);
+    for (let i = 0; i < 3; i++) {
+      const x = w * (i * 0.32 + 0.08);
+      ctx.fillStyle = "#ffedb218";
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 26, 0);
+      ctx.lineTo(x + 145, 260);
+      ctx.lineTo(x + 58, 260);
+      ctx.fill();
+    }
+    for (let i = 0; i < 36; i++)
+      ellipse(
+        (i * 127 + time * 5) % w,
+        18 + ((i * 113) % 215) + 4 * sin(i + time),
+        0.85,
+        0.85,
+        "#ffefc5bd",
+      );
+    ctx.restore();
   }
   if (portrait) {
     ctx.fillStyle = "#ffdfa451";

@@ -31,6 +31,7 @@ export function StudyFlight() {
       dirty = true,
       disposed = false;
     // Local scroll progress and damping adapted from oso95/scroll-world's scrub engine.
+    let entered: number | undefined;
     let visible = false,
       last = -100;
     function draw() {
@@ -56,7 +57,12 @@ export function StudyFlight() {
       last = now;
       dirty = false;
       screen.dataset.progress = current.toFixed(5);
-      drawCampus(ctx, current, reduced.matches ? 0 : now / 1000);
+      if (visible) entered ??= now;
+      drawCampus(
+        ctx,
+        current,
+        reduced.matches ? 0 : (now - (entered ?? now)) / 1000,
+      );
       setChapter(
         current < 0.26 ? 0 : current < 0.51 ? 1 : current < 0.86 ? 2 : 3,
       );

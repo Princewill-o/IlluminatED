@@ -6,13 +6,10 @@
   z-index: 9999;
   overflow: hidden;
   place-items: center;
-  background: linear-gradient(
-    177deg,
-    #87c8ff,
-    #c3e5ff 43%,
-    #ffe2cb 79%,
-    #ffce86
-  );
+  background:
+    url("/tiggy-study/paper-sky.svg") center top / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 41%, #fff6ce88, transparent 47%),
+    linear-gradient(177deg, #6bb6fa, #c3e5ff 43%, #ffd5b0 79%, #ffce86);
   color: #201b4f;
   isolation: isolate;
 }
@@ -119,19 +116,29 @@
 }
 .london {
   position: absolute;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
   width: 100%;
-  height: auto;
-  max-height: 36svh;
-  color: #6862a3;
-  filter: drop-shadow(0 -4px #fff4d6);
+  height: min(21.875vw, 34svh);
+  background: url("/tiggy-study/riverside.svg") center bottom/cover no-repeat;
+  filter: drop-shadow(0 -3px #fff4d6);
   animation: rise 0.65s both;
 }
 @media (max-width: 640px) {
   .london {
     width: 124%;
     left: -12%;
+    height: 27.125vw;
+  }
+  .intro {
+    background-size:
+      130% auto,
+      auto,
+      auto;
+    background-position:
+      60% 14%,
+      center,
+      center;
   }
 }
 @keyframes reveal {

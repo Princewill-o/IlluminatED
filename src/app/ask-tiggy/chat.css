@@ -446,3 +446,43 @@
     height: 10px !important;
   }
 }
+.tiggy-chat {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+.tiggy-chat::before,
+.tiggy-chat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.tiggy-chat::before {
+  background: url("/tiggy-study/paper-sky.svg") center top / cover no-repeat;
+  opacity: 0.6;
+}
+.tiggy-chat::after {
+  top: auto;
+  height: min(14vw, 150px);
+  background: url("/tiggy-study/riverside.svg") center bottom / 100% auto
+    no-repeat;
+  mask-image: linear-gradient(transparent, #0009 85%);
+}
+.dark .tiggy-chat::before {
+  opacity: 0.18;
+}
+@media (max-width: 760px) {
+  .tiggy-chat::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiggy-chat::before {
+    background-image: url("/tiggy-study/paper-sky.svg#still");
+  }
+  .tiggy-chat::after {
+    background-image: url("/tiggy-study/riverside.svg#still");
+  }
+}

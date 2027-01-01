@@ -152,3 +152,28 @@
  .flight-panel {position:sticky;top:max(96px,11svh)}
  .flight-hint {display:inline-flex}
 }
+
+.day-hero .day-sky{mask-image:none}
+.day-clouds,.day-river{pointer-events:none}
+.day-clouds {
+ position:absolute;inset:0;z-index:-1;
+ background:url("/tiggy-study/paper-sky.svg") center top / max(100%,1000px) auto no-repeat;
+ opacity:.58;
+ mask-image:linear-gradient(90deg,#000,#0004 18%,#0002 38%,#000b 82%,#000);
+}
+.day-river{
+ width:100%;height:min(21.875vw,320px);
+ background:url("/tiggy-study/riverside.svg") center bottom / cover no-repeat;
+ filter:drop-shadow(0 -3px #fff6db);
+ margin-top:-1.75rem;
+}
+.dark .day-clouds{opacity:.16}
+.dark .day-river{filter:brightness(.78) saturate(.9) drop-shadow(0 -3px #c8b9f2)}
+@media(max-width:640px){
+ .day-river{width:124%;margin-left:-12%;height:27.125vw;margin-top:0}
+ .day-clouds{background-size:170% auto;background-position:80% 0}
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-clouds { background-image: url("/tiggy-study/paper-sky.svg#still"); }
+  .day-river { background-image: url("/tiggy-study/riverside.svg#still"); }
+}
