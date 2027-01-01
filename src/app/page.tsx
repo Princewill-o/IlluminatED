@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -9,6 +8,7 @@ import {
   FileText,
   GraduationCap,
   NotebookPen,
+  Smartphone,
   Presentation,
   Timer,
   Upload,
@@ -19,6 +19,7 @@ import { SiteStructuredData } from "@/components/seo/structured-data";
 import { DayHero, type DayMoment } from "@/components/site/day-hero";
 import { DistrictBoard } from "@/components/site/district-board";
 import { GradeTarget } from "@/components/site/grade-target";
+import { Tiggy } from "@/components/tiggy";
 
 export const metadata: Metadata = {
   title: { absolute: "Tiggy | Your AI study tutor | IlluminatED" },
@@ -144,13 +145,7 @@ export default function Home() {
         moments={moments}
         summary={
           <div className="text-center">
-            <Image
-              src="/brand/tiggy/graduate.webp"
-              alt=""
-              width={150}
-              height={150}
-              className="mx-auto"
-            />
+            <Tiggy action="graduate" alt="" className="mx-auto w-32" />
             <h2 className="site-h3">Your practice review</h2>
           </div>
         }
@@ -173,6 +168,10 @@ export default function Home() {
         </div>
         <p className="mt-6 text-[0.9375rem]">
           Try the sample lesson here. No account needed.
+        </p>
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-2 text-sm font-semibold">
+          <Smartphone aria-hidden className="size-4" />
+          Coming soon to the App Store
         </p>
       </DayHero>
       <section
@@ -257,12 +256,9 @@ export default function Home() {
         aria-labelledby="portal-title"
       >
         <figure className="site-settle">
-          <Image
-            src="/brand/tiggy/read.webp"
-            alt="Tiggy reading lecture notes"
-            width={560}
-            height={350}
-            className="site-object aspect-[16/10] w-full bg-[var(--site-tint)] object-contain p-6"
+          <Tiggy
+            action="feeding"
+            className="site-object overflow-hidden rounded-2xl"
           />
         </figure>
         <div>

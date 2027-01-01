@@ -21,7 +21,7 @@ export default function GlobalError({
           <div className="mb-8 w-32 overflow-hidden rounded-t-3xl bg-[#efe3cc]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/tiggy/wave.webp"
+              src="/tiggy-study/wave.png"
               alt=""
               width={598}
               height={720}

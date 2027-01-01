@@ -71,3 +71,40 @@ export function recall(pages, name) {
     )
     .slice(0, 100);
 }
+
+export function lessonCards(text, doc) {
+  const invalid = () =>
+    new Error(
+      "Tiggy couldn’t build a complete lesson. Try a shorter excerpt. Your source is still saved.",
+    );
+  let rows;
+  try {
+    rows = JSON.parse(text.trim().replace(/^```(?:json)?|```$/gi, ""));
+  } catch {
+    throw invalid();
+  }
+  if (!Array.isArray(rows) || !rows.length || rows.length > 6) throw invalid();
+  return rows.map((c) => {
+    if (!Number.isInteger(c?.page) || !doc.pages[c.page - 1]) throw invalid();
+    const card = {
+      id: doc.id,
+      source: doc.name + " · " + c.page,
+      tries: 0,
+      correct: false,
+    };
+    for (const k of [
+      "topic",
+      "lesson",
+      "q",
+      "a",
+      "apply",
+      "solution",
+      "exam",
+      "rubric",
+    ]) {
+      if (typeof c[k] !== "string" || !c[k].trim()) throw invalid();
+      card[k] = c[k].trim();
+    }
+    return card;
+  });
+}

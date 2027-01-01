@@ -1,5 +1,5 @@
 import { grade, degree, readiness, plan } from "./core.mjs";
-import { extract, recall } from "./import.mjs";
+import { extract, recall, lessonCards } from "./import.mjs";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   api = "/api/tiggy-study";
@@ -10,7 +10,8 @@ const user = preview
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
 if (!user) {
-  $("main").innerHTML = '<a href="/sign-in">Sign in to IlluminatED</a>';
+  $("main").innerHTML =
+    '<a href="/sign-in?next=/tiggy-study/index.html">Sign in to IlluminatED</a>';
   throw Error("Signed out");
 }
 const key = "study.v1." + user.id,
@@ -39,7 +40,7 @@ const icon = (k) =>
     ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`
     : "";
 const btn = (action, label, k = "", cls = "") =>
-  `<button type="button" data-act="${action}" class="${cls}">${icon(k)}${label}</button>`;
+  `<button type="button" data-act="${action}" class="${cls}" ${label ? "" : 'aria-label="' + (action === "menu" ? "Menu" : action === "drop" ? "Remove assessment" : "Close") + '"'}>${icon(k)}${label}</button>`;
 const pct = (x) => (x == null ? "Unmarked" : Number(x.toFixed(1)) + "%");
 const needed = (g) =>
   g.need === null
@@ -49,7 +50,8 @@ const needed = (g) =>
       : pct(Math.ceil(g.need * 10 - 1e-7) / 10);
 const colours = ["#8c9fd3", "#e4a563", "#80bca1", "#cc92ab", "#b29cd5"];
 const dot = (i) => `<i style="background:${colours[i % 5]}"></i>`;
-const tiger = (pose) => `<img src="../brand/tiggy/${pose}.webp" alt="Tiggy">`;
+const tiger = (pose) =>
+  `<picture><source media="(prefers-reduced-motion: reduce)" srcset="./${pose}.png"><img class="pixel ${pose}" src="./${pose}.webp" alt="${pose === "feeding" ? "Tiggy turns notes into a steak and eats it" : "Tiggy"}"></picture>`;
 const blank = () => ({ modules: [], previous: 0, share: 0, target: 70 });
 function sample() {
   const rows = [
@@ -142,7 +144,9 @@ function sample() {
     ),
   };
 }
-let data = JSON.parse(localStorage.getItem(key) || "null") || sample(),
+let data =
+    JSON.parse(localStorage.getItem(key) || "null") ||
+    (preview ? sample() : blank()),
   page = "home",
   index = 0,
   timer;
@@ -179,7 +183,9 @@ function form(title, body, submit, handler) {
     e.preventDefault();
     const f = e.target,
       b = f.querySelector("button.primary");
+    if (b.disabled) return;
     b.disabled = true;
+    f.closest("dialog").querySelector("[role=alert]").textContent = "";
     try {
       await handler(Object.fromEntries(new FormData(f)), f);
     } catch (err) {
@@ -216,7 +222,7 @@ function table() {
 function render() {
   const ms = data.modules,
     m = current(),
-    all = ms.flatMap((m, i) => m.cards.map((c) => ({ ...c, i }))),
+    all = ms.flatMap((m, i) => m.cards.map((c, k) => ({ ...c, i, k }))),
     weak = all.filter((c) => c.tries && !c.correct),
     next = plan({ cards: all })[0];
   const names = {
@@ -225,7 +231,7 @@ function render() {
     library: "My sources",
     module: m?.name,
   };
-  $("aside").innerHTML = `<div class="brand"><b>I</b> IlluminatED</div>${[
+  $("aside").innerHTML = `<a class="brand" href="/"><b>I</b> IlluminatED</a>${[
     ["search", "Search", "search"],
     ["home", "Home", "home"],
     ["ask", "Ask Tiggy", "star"],
@@ -239,7 +245,7 @@ function render() {
   const title = page === "home" ? "Study dashboard" : names[page];
   let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">Private &nbsp; /</span> ${esc(names[page])}${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${btn("feed", "Feed Tiggy", "feed", "right border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
   if (page === "home") {
-    html += `<div class="hero">${tiger("read")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Add a module and drop in your slides or a past paper."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn(ms.length ? "feed" : "add", ms.length ? "Feed Tiggy" : "Add module", "plus", "primary")}</div></div>`;
+    html += `<div class="hero">${tiger("read")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Add a module and drop in your slides or a past paper."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div>`;
   }
   if (page === "home" || page === "grades") {
     if (page === "grades")
@@ -252,7 +258,7 @@ function render() {
               .slice(0, 4)
               .map(
                 (c) =>
-                  `<hr>${btn("retry:" + c.i + ":" + ms[c.i].cards.findIndex((x) => x.q === c.q), dot(c.i) + esc(c.topic) + " ↗")}<small>${esc(ms[c.i].name)}</small>`,
+                  `<hr>${btn("retry:" + c.i + ":" + c.k, dot(c.i) + esc(c.topic) + " ↗")}<small>${esc(ms[c.i].name)}</small>`,
               )
               .join("")
           : "<p>No missed cards yet.</p>"
@@ -309,11 +315,12 @@ function edit(i) {
   $("[data-act=more]").onclick = () =>
     $("#marks").insertAdjacentHTML("beforeend", line({ name: "", weight: "" }));
 }
-async function ai(source, question = "") {
+async function ai(source, question = "", signal) {
   if (source.length > 16000)
     throw Error("Select a shorter excerpt, up to 16,000 characters.");
   const res = await fetch(api, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ source, question }),
   });
@@ -322,60 +329,155 @@ async function ai(source, question = "") {
   return text;
 }
 const consent = `<p><small>AI sends selected text to the configured Hugging Face provider and uses Tiggy credits. Remove personal data first.</small></p>`;
+// Show the same scene while reading documents and building AI lessons.
+// Keep the original form mounted so a failed request never clears student input.
+function processing(f, message) {
+  const panel = document.createElement("section");
+  panel.className = "progress";
+  panel.innerHTML = tiger("feeding") + '<p role="status"></p>';
+  panel.querySelector("p").textContent = message;
+  f.before(panel);
+  f.hidden = true;
+  modal.scrollTop = 0;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  modal.addEventListener("close", cancel, { once: true });
+  return {
+    signal: controller.signal,
+    active: () => f.isConnected && modal.open && !controller.signal.aborted,
+    done(title, details, actions) {
+      modal.querySelector("h2").textContent = title;
+      panel.querySelector("p").textContent = details;
+      panel.insertAdjacentHTML(
+        "beforeend",
+        '<div class="row wrap">' + actions + "</div>",
+      );
+      panel.querySelector("button")?.focus({ preventScroll: true });
+      f.remove();
+    },
+    end() {
+      modal.removeEventListener("close", cancel);
+      if (f.isConnected) {
+        panel.remove();
+        f.hidden = false;
+      }
+    },
+  };
+}
+function saveModule(i, m) {
+  const previous = data.modules;
+  const updated = previous.slice();
+  updated[i] = m;
+  data.modules = updated;
+  try {
+    save();
+  } catch (error) {
+    data.modules = previous;
+    throw error;
+  }
+  index = i;
+  page = "module";
+  render();
+}
 function feed(remote = []) {
-  if (!data.modules.length) return edit(-1);
+  const setup = data.modules.length
+    ? selected()
+    : field("First module", "name") + number("Credits", "credits", 20, 600);
   form(
     "Feed Tiggy",
-    `<div class="feed">${tiger("wave")}</div>${selected()}<label>Material<select name="kind"><option>Lecture</option><option>Past paper</option><option>Mark scheme</option></select></label>${remote.length ? esc(remote.map((f) => f.name).join(", ")) : '<input type="file" name="files" multiple accept=".pdf,.pptx,.docx,.txt,.md"><textarea name="notes" placeholder="Or paste your notes here"></textarea>'}<p>Files stay in this browser. Tiggy builds local recall cards from extracted text. Open a source to generate AI lessons.</p>`,
+    '<div class="feed">' +
+      tiger("wave") +
+      "</div>" +
+      setup +
+      '<label>Material<select name="kind"><option>Lecture</option><option>Past paper</option><option>Mark scheme</option></select></label>' +
+      (remote.length
+        ? esc(remote.map((f) => f.name).join(", "))
+        : '<label>PDF, PPTX, DOCX, TXT or Markdown · up to 12 MB each<input type="file" name="files" multiple accept=".pdf,.pptx,.docx,.txt,.md"></label><textarea name="notes" placeholder="Or paste your notes here"></textarea>') +
+      "<p>Local recall cards stay in this browser. " +
+      (user.ai
+        ? "Review the text before creating an AI lesson."
+        : "AI lessons are currently unavailable.") +
+      "</p>",
     "Feed Tiggy",
     async (v, f) => {
-      const files = remote.length ? remote : [...f.elements.files.files];
+      const files = remote.length
+        ? [...remote]
+        : Array.from(f.elements.namedItem("files").files);
       if (v.notes?.trim()) files.push(new File([v.notes], "Notes.txt"));
       if (!files.length) throw Error("Add a document or paste notes.");
-      $(".feed").classList.add("eating");
+      const i = Number(v.module ?? 0);
+      const m = data.modules[i] ?? {
+        name: v.name.trim(),
+        credits: +v.credits,
+        marks: [],
+        docs: [],
+        cards: [],
+      };
+      if (!m.name || !m.credits)
+        throw Error("Enter a module name and positive credits.");
+      const progress = processing(f, "Tiggy is reading your material…");
       try {
-        const m = data.modules[v.module],
-          docs = [],
+        const docs = [],
           cards = [];
         for (const file of files) {
           const pages = (await extract(file)).map((t) => t.trim());
+          if (!progress.active()) return;
           if (!pages.some(Boolean))
             throw Error(file.name + ": no readable text. Try pasting notes.");
           const id = crypto.randomUUID();
           docs.push({ id, pages, name: file.name, kind: v.kind });
           cards.push(...recall(pages, file.name).map((c) => ({ ...c, id })));
         }
-        if (!f.isConnected) return;
-        index = +v.module;
-        const old = data.modules[index];
-        if (old !== m) throw Error("Module changed. Try again.");
-        data.modules[index] = {
+        saveModule(i, {
           ...m,
           docs: m.docs.concat(docs),
           cards: m.cards.concat(cards),
-        };
-        try {
-          save();
-        } catch (e) {
-          data.modules[index] = old;
-          throw e;
-        }
-        page = "module";
-        finish();
-        notify(
-          "Tiggy saved " +
-            docs.length +
-            " source(s) and made " +
-            cards.length +
-            " recall cards.",
+        });
+        const first = m.docs.length;
+        const lecture = m.docs.findIndex((d) => d.kind === "Lecture");
+        const paired = v.kind === "Past paper" && lecture >= 0;
+        progress.done(
+          "Saved to " + m.name,
+          docs.length +
+            " " +
+            (docs.length === 1 ? "source" : "sources") +
+            " saved. " +
+            (cards.length
+              ? cards.length +
+                " recall " +
+                (cards.length === 1 ? "card is" : "cards are") +
+                " ready."
+              : "Try longer sentences for recall practice."),
+          (user.ai
+            ? btn(
+                "lesson:" +
+                  i +
+                  ":" +
+                  (paired ? lecture : first) +
+                  ":" +
+                  (paired ? first : ""),
+                "Create AI lesson",
+                "star",
+                "primary",
+              )
+            : "") +
+            (cards.length
+              ? btn(
+                  "retry:" + i + ":" + m.cards.length,
+                  "Practise now",
+                  "play",
+                  user.ai ? "border" : "primary",
+                )
+              : "") +
+            btn("close", "View module"),
         );
       } finally {
-        $(".feed")?.classList.remove("eating");
+        progress.end();
       }
     },
   );
 }
-function source(i, j, ask = false) {
+function source(i, j, ask = false, paperIndex = "") {
   index = i;
   const m = current(),
     d = m.docs[j];
@@ -390,61 +492,51 @@ function source(i, j, ask = false) {
     );
   form(
     ask ? "Ask Tiggy" : "Make a lesson",
-    `<select name="file">${lines.join("")}</select><label>Source excerpt<textarea name="excerpt" required></textarea></label>${ask ? field("Your question", "question") : `<label>Optional past paper<select name="paper"><option value="">None</option>${m.docs.map((p, k) => (p.kind === "Past paper" ? `<option value="${k}">${esc(p.name)}</option>` : "")).join("")}</select></label>`}${consent}<div class="copy" id="answer"></div>`,
+    `<label>Source<select name="file">${lines.join("")}</select></label><label>Source excerpt (first 12,000 characters by default)<textarea name="excerpt" required></textarea></label>${ask ? field("Your question", "question") : `<label>Optional past paper (first 3,500 characters)<select name="paper"><option value="">None</option>${m.docs.map((p, k) => (p.kind === "Past paper" ? `<option value="${k}" ${String(k) === paperIndex ? "selected" : ""}>${esc(p.name)}</option>` : "")).join("")}</select></label>`}${consent}<div class="copy" id="answer"></div>`,
     ask ? "Ask Tiggy" : "Generate four-stage cards",
     async (v, f) => {
       const doc = m.docs[v.file],
         paper = v.paper ? m.docs[v.paper] : null;
-      const text = await ai(
-        v.excerpt +
-          (paper
-            ? "\nPractice style only:\n" + paper.pages.join("\n").slice(0, 3500)
-            : ""),
-        v.question,
+      const progress = processing(
+        f,
+        ask
+          ? "Tiggy is checking your source…"
+          : "Tiggy is building your four-stage lesson…",
       );
-      if (!f.isConnected || !modal.open) return;
-      if (ask) {
-        $("#answer").textContent = text;
-        return;
+      try {
+        const text = await ai(
+          v.excerpt +
+            (paper
+              ? "\nPractice style only:\n" +
+                paper.pages.join("\n").slice(0, 3500)
+              : ""),
+          v.question,
+          progress.signal,
+        );
+        if (!progress.active()) return;
+        if (ask) {
+          $("#answer").textContent = text;
+          return;
+        }
+        const cards = lessonCards(text, doc);
+        saveModule(i, { ...m, cards: [...cards, ...m.cards] });
+        progress.done(
+          "Lesson ready",
+          cards.length +
+            " four-stage " +
+            (cards.length === 1 ? "card" : "cards") +
+            " from " +
+            doc.name,
+          btn("retry:" + i + ":0", "Start lesson", "play", "primary") +
+            btn("close", "View module"),
+        );
+      } finally {
+        progress.end();
       }
-      const cards = JSON.parse(
-        text.replace(/^\s*\x60\x60\x60(?:json)?|\x60\x60\x60\s*$/g, ""),
-      );
-      if (
-        !Array.isArray(cards) ||
-        !cards.length ||
-        !cards.every(
-          (c) =>
-            c &&
-            [
-              "topic",
-              "lesson",
-              "q",
-              "a",
-              "apply",
-              "solution",
-              "exam",
-              "rubric",
-            ].every((k) => typeof c[k] === "string" && c[k].trim()) &&
-            Number.isInteger(c.page) &&
-            doc.pages[c.page - 1],
-        )
-      )
-        throw Error("Unusable lesson. Check your source.");
-      m.cards.unshift(
-        ...cards.map((c) => ({
-          ...c,
-          id: doc.id,
-          source: doc.name + " · " + c.page,
-          tries: 0,
-          correct: false,
-        })),
-      );
-      page = "module";
-      finish();
     },
   );
   const choose = () => {
+    $("#answer").textContent = "";
     $("textarea").value = m.docs[$("select").value].pages
       .map((p, k) => "Page " + (k + 1) + ": " + p)
       .join("\n")
@@ -467,7 +559,7 @@ function study(c, s = 0) {
     answer = [null, c.a, c.solution, c.rubric][s];
   popup(
     esc(c.topic),
-    `<div class="row wrap">${steps.map((name, k) => `<span class="tag ${k === s ? "amber" : ""}">${name}</span>`).join("")}</div><p><small>${esc(c.source)}</small></p><h3 class="copy">${esc(question)}</h3>${s ? `<div id="time"></div><textarea placeholder="Write your answer before checking"></textarea>${btn("reveal", "Check answer", "", "primary")}<div hidden id="solution"><p class="copy">${esc(answer)}</p>${s === steps.length - 1 ? `<p>Self-mark this attempt</p><div class="row">${btn("miss", "Needs practice", "", "border")}${btn("pass", "Got it", "", "primary")}</div>` : btn("next", "Continue", "", "primary")}</div>` : btn("next", "Try recall", "play", "primary")}`,
+    `<div class="row wrap">${tiger(["read", "think", "search", "time"][s])}${steps.map((name, k) => `<span class="tag ${k === s ? "amber" : ""}">${name}</span>`).join("")}</div><p><small>${esc(c.source)}</small></p><h3 class="copy">${esc(question)}</h3>${s ? `<div id="time"></div><textarea placeholder="Write your answer before checking"></textarea>${btn("reveal", "Check answer", "", "primary")}<div hidden id="solution"><p class="copy">${esc(answer)}</p>${s === steps.length - 1 ? `<p>Self-mark this attempt</p><div class="row">${btn("miss", "Needs practice", "", "border")}${btn("pass", "Got it", "", "primary")}</div>` : btn("next", "Continue", "", "primary")}</div>` : btn("next", "Try recall", "play", "primary")}`,
   );
   if (s === 3) {
     deadline = Date.now() + 120000;
@@ -533,6 +625,7 @@ document.addEventListener("click", (e) => {
       },
     );
   if (a === "feed") return feed();
+  if (a === "lesson") return source(i, j, false, b.dataset.act.split(":")[3]);
   if (a === "doc") return source(i, j);
   if (a === "ask") {
     const m = ms.findIndex((m) => m.docs.length);
@@ -557,7 +650,7 @@ document.addEventListener("click", (e) => {
     const other = plan(current()).find((c) => c !== card);
     popup(
       card.correct ? "Nice work" : "Saved for practice",
-      `<p>${esc(card.topic)} · ${card.correct ? "Review tomorrow" : "Revisit in 10 minutes"}</p>${other ? btn("retry:" + index + ":" + current().cards.indexOf(other), "Next card", "play", "primary") : btn("close", "Done")}`,
+      `${tiger(card.correct ? "celebrate" : "think")}<p>${esc(card.topic)} · ${card.correct ? "Review tomorrow" : "Revisit in 10 minutes"}</p>${other ? btn("retry:" + index + ":" + current().cards.indexOf(other), "Next card", "play", "primary") : btn("close", "Done")}`,
     );
     return;
   }

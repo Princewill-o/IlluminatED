@@ -324,36 +324,40 @@ input[type="checkbox"] {
 dialog img {
   width: 65px;
 }
+a.brand {
+  color: inherit;
+  text-decoration: none;
+}
+.pixel {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
 .feed {
-  position: relative;
   text-align: center;
 }
 .feed img {
-  width: 110px;
+  height: 96px;
+  width: auto;
 }
-.eating img {
-  animation: chew 0.5s infinite alternate;
+.progress img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  border-radius: 12px;
+  background: #eee;
 }
-.eating:before {
-  content: "▤";
-  position: absolute;
-  left: 48%;
-  animation: bite 1s infinite;
+.progress p {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
 }
-@keyframes chew {
-  to {
-    transform: rotate(6deg) scale(1.06);
-  }
+.progress button {
+  min-height: 42px;
 }
-@keyframes bite {
-  from {
-    transform: translate(70px, -10px);
-    font-size: 32px;
-  }
-  to {
-    transform: translate(0, 46px);
-    opacity: 0;
-  }
+dialog h2 {
+  overflow-wrap: anywhere;
+}
+dialog form[hidden] {
+  display: none;
 }
 @media (max-width: 970px) {
   aside {

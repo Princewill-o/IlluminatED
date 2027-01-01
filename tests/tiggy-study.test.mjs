@@ -53,3 +53,72 @@ test("recall keeps slide references", () => {
   assert.equal(card.source, "OS · 2");
   assert.ok(!card.q.includes(card.a));
 });
+
+import { lessonCards } from "../public/tiggy-study/import.mjs";
+const doc = { name: "Lecture.pdf", id: "test", pages: ["intro", "main"] };
+const lesson = {
+  page: 2,
+  topic: "Compounding",
+  lesson: "Definition",
+  q: "Question",
+  a: "Answer",
+  apply: "Exercise",
+  solution: "Solution",
+  exam: "Timed problem",
+  rubric: "Guidance",
+  correct: true,
+};
+test("AI cards cite their source and always start unmarked", () => {
+  const [card] = lessonCards(
+    "```json\n" + JSON.stringify([lesson]) + "\n```",
+    doc,
+  );
+  assert.equal(card.source, "Lecture.pdf · 2");
+  assert.equal(card.id, doc.id);
+  assert.equal(card.tries, 0);
+  assert.equal(card.correct, false);
+});
+test("reject invalid AI replies without saving partial lessons", () => {
+  for (const text of [
+    "bad JSON",
+    "[]",
+    JSON.stringify([lesson, { ...lesson, page: 3 }]),
+    JSON.stringify([{ ...lesson, rubric: "" }]),
+  ]) {
+    assert.throws(() => lessonCards(text, doc), /lesson/i);
+  }
+});
+
+import { readFileSync } from "node:fs";
+test("all Tiggy actions have three-second 50 fps loops and matching stills", () => {
+  for (const name of [
+    "read",
+    "wave",
+    "graduate",
+    "celebrate",
+    "time",
+    "search",
+    "think",
+    "feeding",
+  ]) {
+    const path = new URL(
+      "../public/tiggy-study/" + name + ".webp",
+      import.meta.url,
+    );
+    const webp = readFileSync(path);
+    const still = readFileSync(new URL(name + ".png", path));
+    const delays = [];
+    for (let i = 12; i + 8 <= webp.length;) {
+      const size = webp.readUInt32LE(i + 4);
+      if (webp.toString("ascii", i, i + 4) === "ANMF")
+        delays.push(webp.readUIntLE(i + 20, 3));
+      i += 8 + size + (size % 2);
+    }
+    assert.equal(delays.length, 150, name);
+    assert.ok(
+      delays.every((ms) => ms === 20),
+      name,
+    );
+    assert.equal(still.readUInt32BE(20), 132, name);
+  }
+});
