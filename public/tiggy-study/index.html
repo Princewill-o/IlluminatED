@@ -8,7 +8,21 @@
   </head>
   <body>
     <aside></aside>
-    <main id="main" tabindex="-1">Opening your study space…</main>
+    <main id="main" tabindex="-1">
+      <div class="boot" role="status">
+        <picture
+          ><source
+            media="(prefers-reduced-motion: reduce)"
+            srcset="./read.png" />
+          <img class="pixel" src="./read.webp" alt="" width="104" height="132"
+        /></picture>
+        <div>
+          <h2>Getting your study space ready</h2>
+          <div class="rail" aria-hidden="true"></div>
+        </div>
+        <noscript>Enable JavaScript to open Tiggy.</noscript>
+      </div>
+    </main>
     <dialog></dialog>
     <div role="status" id="status"></div>
     <script src="./vendor/zip.js"></script>

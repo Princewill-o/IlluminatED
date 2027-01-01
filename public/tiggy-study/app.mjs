@@ -4,16 +4,30 @@ const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   api = "/api/tiggy-study";
 const preview = location.protocol === "file:" || window.previewMode;
-const user = preview
-  ? { id: "preview" }
-  : await fetch(api)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null);
-if (!user) {
-  $("main").innerHTML =
-    '<a href="/sign-in?next=/tiggy-study/index.html">Sign in to IlluminatED</a>';
-  throw Error("Signed out");
+const theme=localStorage.getItem("theme");
+document.documentElement.classList.toggle("dark", theme==="dark" || (theme!=="light" && matchMedia("(prefers-color-scheme: dark)").matches));
+async function loadWorkspace(){
+ if(preview)return {id:"preview"};
+ const panel=$(".boot > div");
+ try{
+   const response=await fetch(api,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   if(response.status===401 || response.redirected){
+     panel.innerHTML='<h2>Sign in to study with Tiggy</h2><a class="primary" href="/sign-in?next=/tiggy-study/index.html">Sign in</a>';
+     return null;
+   }
+   if(!response.ok)throw Error();
+   const account=await response.json();
+   if(!account?.id)throw Error();
+   return account;
+ }catch{
+   panel.innerHTML='<h2>Couldn’t open your dashboard</h2><p>Check your connection and try again.</p><button class="primary">Try again</button>';
+   panel.querySelector("button").onclick=()=>location.reload();
+   return null;
+ }
 }
+const user=await loadWorkspace();
+if(user)startWorkspace(user);
+function startWorkspace(user){
 const key = "study.v1." + user.id,
   esc = (x) =>
     String(x)
@@ -231,7 +245,7 @@ function render() {
     library: "My sources",
     module: m?.name,
   };
-  $("aside").innerHTML = `<a class="brand" href="/"><b>I</b> IlluminatED</a>${[
+  $("aside").innerHTML = `<a class="brand" href="/"><img src="../brand/lion-head.webp" width="32" height="32" alt="">IlluminatED</a>${[
     ["search", "Search", "search"],
     ["home", "Home", "home"],
     ["ask", "Ask Tiggy", "star"],
@@ -243,14 +257,14 @@ function render() {
       "",
     )}<small>My modules</small>${ms.map((v, i) => btn("module:" + i, dot(i) + esc(v.name), "", page === "module" && index === i ? "active" : "")).join("")}${btn("add", "New module", "plus")}<div class="bottom">${btn("connect", "University portal", "link")}${btn("reset", data.demo ? "Start my workspace" : "Clear workspace", "close")}<hr><small>Saved in this browser</small></div>`;
   const title = page === "home" ? "Study dashboard" : names[page];
-  let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">Private &nbsp; /</span> ${esc(names[page])}${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${btn("feed", "Feed Tiggy", "feed", "right border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
+  let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">IlluminatED &nbsp; /</span> <span class="page-name">${esc(names[page])}</span>${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${btn("feed", "Feed Tiggy", "feed", "right border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
   if (page === "home") {
-    html += `<div class="hero">${tiger("read")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Add a module and drop in your slides or a past paper."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div>`;
+    html += `<div class="hero">${tiger(next?"read":"wave")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Choose a module and add your slides or a past paper. Tiggy will make practice cards from your notes."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div>`;
   }
   if (page === "home" || page === "grades") {
     if (page === "grades")
       html += `<section>${summary()}<p>Enter every current-year module, including ungraded ones. Each module target assumes the same percentage. Your degree target combines credits and previous years using a simple weighted mean. Check your course rules for exclusions and rounding.</p></section>`;
-    html += `<div class="row"><h2>My modules</h2>${btn("add", "New module", "plus", "right")}</div>${ms.length ? table() : "<p>Add a module to start tracking marks.</p>"}`;
+    html += `<div class="row modules"><h2>My modules</h2>${btn("add", "New module", "plus", "right")}</div>${ms.length ? table() : '<p class="empty">Add a module to start tracking marks.</p>'}`;
     if (page === "home" && ms.length)
       html += `<div class="grid">${summary()}<div class="box"><div class="row">${icon("star")}<strong>Needs practice</strong></div>${
         weak.length
@@ -582,6 +596,12 @@ function reveal() {
   $("[data-act=reveal]").style.display = "none";
 }
 modal.onclose = () => clearInterval(interval);
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape" && $("aside").classList.contains("open")){
+   $("aside").classList.remove("open");
+   $(".menu").focus();
+ }
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b) {
@@ -592,7 +612,11 @@ document.addEventListener("click", (e) => {
     i = Number(x),
     j = Number(y),
     ms = data.modules;
-  if (a === "menu") return $("aside").classList.toggle("open");
+  if (a === "menu") {
+    $("aside").classList.add("open");
+    $("aside button").focus();
+    return;
+  }
   $("aside").classList.remove("open");
   if (a === "close") return modal.close();
   if (["home", "library", "grades", "module"].includes(a)) {
@@ -601,6 +625,8 @@ document.addEventListener("click", (e) => {
     modal.close();
     render();
     window.scrollTo(0, 0);
+    $("main").focus({preventScroll:true});
+    $("article").classList.add("arrive");
     return;
   }
   if (a === "add" || a === "edit") return edit(a === "add" ? -1 : i);
@@ -805,4 +831,6 @@ async function canvas(course) {
 if (user.canvas && location.search === "?canvas=1") {
   history.replaceState(null, "", location.pathname);
   canvas();
+}
+
 }
