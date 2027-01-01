@@ -1,0 +1,715 @@
+import { grade, degree, readiness, plan } from "./core.mjs";
+import { extract, recall } from "./import.mjs";
+const $ = (s) => document.querySelector(s),
+  modal = $("dialog"),
+  api = "/api/tiggy-study";
+const preview = location.protocol === "file:" || window.previewMode;
+const user = preview
+  ? { id: "preview" }
+  : await fetch(api)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+if (!user) {
+  $("main").innerHTML = '<a href="/sign-in">Sign in to IlluminatED</a>';
+  throw Error("Signed out");
+}
+const key = "study.v1." + user.id,
+  esc = (x) =>
+    String(x)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll(">", "&gt;");
+const paths = {
+  home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z",
+  book: "M4 19V5q0-2 3-2h13v18H6q-4-1-1-5h15M9 3v13",
+  plus: "M5 12h14M12 5v14",
+  chart: "M4 3v17h17M8 16v-4m5 4V6m5 10V9",
+  feed: "M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6",
+  star: "M12 2Q11 11 2 12q9 1 10 10 1-9 10-10Q13 11 12 2Z",
+  menu: "M3 5h18M3 12h18M3 19h18",
+  close: "M6 6l12 12M18 6 6 18",
+  play: "M6 4v16l14-8Z",
+  link: "M10 14l4-4M8 10l-3 3q-6 8 4 7l4-4m-2-8 4-4q10-1 4 7l-3 3",
+  clock: "M12 3a9 9 0 1 0 .01 0M12 7v5l3 2",
+  search: "M10 3a7 7 0 1 0 .01 0M15 15l6 6",
+};
+const icon = (k) =>
+  paths[k]
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+    : "";
+const btn = (action, label, k = "", cls = "") =>
+  `<button type="button" data-act="${action}" class="${cls}">${icon(k)}${label}</button>`;
+const pct = (x) => (x == null ? "Unmarked" : Number(x.toFixed(1)) + "%");
+const needed = (g) =>
+  g.need === null
+    ? "Complete"
+    : g.need > 100.000001
+      ? "Out of reach"
+      : pct(Math.ceil(g.need * 10 - 1e-7) / 10);
+const colours = ["#8c9fd3", "#e4a563", "#80bca1", "#cc92ab", "#b29cd5"];
+const dot = (i) => `<i style="background:${colours[i % 5]}"></i>`;
+const tiger = (pose) => `<img src="../brand/tiggy/${pose}.webp" alt="Tiggy">`;
+const blank = () => ({ modules: [], previous: 0, share: 0, target: 70 });
+function sample() {
+  const rows = [
+    [
+      "Operating Systems",
+      64,
+      "Deadlocks",
+      "What is circular wait?",
+      "Each process waits for a resource held by the next process in a cycle.",
+      "A holds X and needs Y. B holds Y and needs X. How could ordering prevent this?",
+      "Require both to acquire X before Y. B cannot hold Y while waiting for X.",
+      "Explain why removing one Coffman condition prevents deadlock.",
+      "Identify a necessary condition, show how it is removed and explain why a deadlock now cannot occur.",
+    ],
+    [
+      "Database Systems",
+      82,
+      "Normalisation",
+      "What is a partial dependency?",
+      "A non-key attribute depends on only part of a composite candidate key.",
+      "Enrolment(student, course, courseTitle) uses the first two columns as its key. What should move?",
+      "Move courseTitle to Course with course as its key.",
+      "Explain the update anomaly in the original table.",
+      "Repeated course titles require multiple changes. Partial updates lead to inconsistent titles.",
+    ],
+    [
+      "Computer Networks",
+      73,
+      "TCP",
+      "Why does TCP use sequence numbers?",
+      "They identify byte positions so a receiver can reorder data and detect gaps.",
+      "A segment starts at 100 and carries 40 bytes. What is the next expected byte?",
+      "140, assuming no gaps or control flags.",
+      "Explain how a sender can recover a lost segment.",
+      "Mention acknowledgement, timeout and retransmission of missing bytes.",
+    ],
+    [
+      "Artificial Intelligence",
+      68,
+      "Overfitting",
+      "What is overfitting?",
+      "A model learns training-specific patterns that generalise poorly.",
+      "Training loss falls but validation loss rises. What could help?",
+      "Stop training earlier using validation performance.",
+      "Explain why a final test set should be held out.",
+      "Using test results for tuning leaks information and biases performance estimates.",
+    ],
+  ];
+  return {
+    ...blank(),
+    demo: true,
+    modules: rows.map(
+      ([name, score, topic, q, a, apply, solution, exam, rubric], i) => ({
+        name,
+        credits: 20,
+        marks: [
+          { name: "Coursework", score, weight: 40 },
+          { name: "Exam", weight: 60, score: null },
+        ],
+        docs: [],
+        cards: [
+          {
+            topic,
+            q,
+            a,
+            lesson: a,
+            apply,
+            solution,
+            exam,
+            rubric,
+            source: "Example lesson",
+            tries: 1,
+            correct: i !== 0,
+          },
+          {
+            topic: topic + " · application",
+            q: apply,
+            a: solution,
+            lesson: a,
+            apply: exam,
+            solution: rubric,
+            exam: q,
+            rubric: a,
+            source: "Example lesson",
+            tries: i === 1 ? 1 : 0,
+            correct: i === 1,
+          },
+        ],
+      }),
+    ),
+  };
+}
+let data = JSON.parse(localStorage.getItem(key) || "null") || sample(),
+  page = "home",
+  index = 0,
+  timer;
+const current = () => data.modules[index];
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    throw Error(
+      "Browser storage full. Remove a source or use a smaller document.",
+    );
+  }
+}
+function popup(title, body) {
+  modal.innerHTML = `<div class="row"><h2>${title}</h2>${btn("close", "", "close", "right")}</div><hr>${body}<p role="alert" style="color:#9b432d"></p>`;
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function notify(t) {
+  $("#status").textContent = t;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("#status").textContent = ""), 3600);
+}
+const field = (label, id, v = "", type = "text", attrs = "") =>
+  `<label>${label}<input name="${id}" value="${esc(v)}" type="${type}" ${attrs} required></label>`;
+const number = (label, id, v, max = 100) =>
+  field(label, id, v, "number", `min="0" max="${max}" step="any"`);
+function form(title, body, submit, handler) {
+  popup(
+    title,
+    `<form>${body}<button class="primary">${submit}</button></form>`,
+  );
+  $("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target,
+      b = f.querySelector("button.primary");
+    b.disabled = true;
+    try {
+      await handler(Object.fromEntries(new FormData(f)), f);
+    } catch (err) {
+      f.closest("dialog")
+        ?.querySelector("[role=alert]")
+        ?.replaceChildren(err.message);
+    } finally {
+      b.disabled = false;
+    }
+  };
+}
+const selected = () =>
+  `<label>Module<select name="module">${data.modules.map((m, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>`;
+function finish() {
+  save();
+  modal.close();
+  render();
+}
+function summary() {
+  const g = degree(data.modules, data.target, data.previous, data.share);
+  return `<div class="box"><div class="row">${icon("chart")}<strong>Degree target · ${pct(data.target)}</strong>${btn("target", "Edit", "", "right")}</div><div class="big">${needed(g)}</div><p class="muted">${g.need === null ? "Final weighted result " + pct(g.current) : "Average needed on remaining work"}</p>Weighted average so far <strong>${pct(g.current)}</strong></div>`;
+}
+function table() {
+  return `<div class="table"><table><thead><tr><th>Module</th><th>Current mark</th><th>For ${pct(data.target)}</th><th>Practice readiness</th><th></th></tr></thead><tbody>${data.modules
+    .map((m, i) => {
+      const g = grade(m, data.target),
+        r = readiness(m);
+      return `<tr><td>${btn("module:" + i, dot(i) + esc(m.name))}</td><td>${pct(g.current)}</td><td><span class="tag ${g.need > 100 ? "red" : g.need > data.target ? "amber" : "green"}">${needed(g)}</span></td><td><div class="row">${r === null ? "Untested" : `<div class="track"><div style="width:${r}%;background:${r < 60 ? "#e9ad68" : "#72ad95"}"></div></div>${pct(r)}`}</div></td><td>${btn("edit:" + i, "Edit")}</td></tr>`;
+    })
+    .join(
+      "",
+    )}</tbody></table></div><small>Practice readiness counts cards last self-marked correct across the whole deck. Unseen cards count towards the total. This is not a grade forecast.</small>`;
+}
+function render() {
+  const ms = data.modules,
+    m = current(),
+    all = ms.flatMap((m, i) => m.cards.map((c) => ({ ...c, i }))),
+    weak = all.filter((c) => c.tries && !c.correct),
+    next = plan({ cards: all })[0];
+  const names = {
+    home: "Home",
+    grades: "Grade tracker",
+    library: "My sources",
+    module: m?.name,
+  };
+  $("aside").innerHTML = `<div class="brand"><b>I</b> IlluminatED</div>${[
+    ["search", "Search", "search"],
+    ["home", "Home", "home"],
+    ["ask", "Ask Tiggy", "star"],
+    ["grades", "Grade tracker", "chart"],
+    ["library", "My sources", "book"],
+  ]
+    .map(([k, l, i]) => btn(k, l, i, k === page ? "active" : ""))
+    .join(
+      "",
+    )}<small>My modules</small>${ms.map((v, i) => btn("module:" + i, dot(i) + esc(v.name), "", page === "module" && index === i ? "active" : "")).join("")}${btn("add", "New module", "plus")}<div class="bottom">${btn("connect", "University portal", "link")}${btn("reset", data.demo ? "Start my workspace" : "Clear workspace", "close")}<hr><small>Saved in this browser</small></div>`;
+  const title = page === "home" ? "Study dashboard" : names[page];
+  let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">Private &nbsp; /</span> ${esc(names[page])}${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${btn("feed", "Feed Tiggy", "feed", "right border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
+  if (page === "home") {
+    html += `<div class="hero">${tiger("read")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Add a module and drop in your slides or a past paper."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn(ms.length ? "feed" : "add", ms.length ? "Feed Tiggy" : "Add module", "plus", "primary")}</div></div>`;
+  }
+  if (page === "home" || page === "grades") {
+    if (page === "grades")
+      html += `<section>${summary()}<p>Enter every current-year module, including ungraded ones. Each module target assumes the same percentage. Your degree target combines credits and previous years using a simple weighted mean. Check your course rules for exclusions and rounding.</p></section>`;
+    html += `<div class="row"><h2>My modules</h2>${btn("add", "New module", "plus", "right")}</div>${ms.length ? table() : "<p>Add a module to start tracking marks.</p>"}`;
+    if (page === "home" && ms.length)
+      html += `<div class="grid">${summary()}<div class="box"><div class="row">${icon("star")}<strong>Needs practice</strong></div>${
+        weak.length
+          ? weak
+              .slice(0, 4)
+              .map(
+                (c) =>
+                  `<hr>${btn("retry:" + c.i + ":" + ms[c.i].cards.findIndex((x) => x.q === c.q), dot(c.i) + esc(c.topic) + " ↗")}<small>${esc(ms[c.i].name)}</small>`,
+              )
+              .join("")
+          : "<p>No missed cards yet.</p>"
+      }</div></div>`;
+  }
+  if (page === "module") {
+    const g = grade(m, data.target);
+    html += `<p>${m.credits} credits · ${m.cards.length} study cards</p><div class="row wrap">${btn("study:" + index, "Study with Tiggy", "play", "primary")}${btn("edit:" + index, "Edit marks", "chart", "border")}${btn("delete", "Remove module")}</div><section class="box"><h2>${pct(g.current)} current mark</h2>${m.marks.map((a) => `<p>${esc(a.name)} · ${a.weight}% weight · ${pct(a.score)}</p>`).join("")}<strong>${needed(g)} ${g.need === null ? "" : "needed on remaining work for " + pct(data.target)}</strong></section><h2>Study cards</h2>${m.cards.map((c, i) => btn("retry:" + index + ":" + i, `<span class="tag">${!c.tries ? "New" : c.correct ? "Recalled" : "Retry"}</span> ${esc(c.topic)}`)).join("")}`;
+  }
+  if (page === "library" || page === "module") {
+    html += `<section><h2>Sources</h2><p class="muted">PDF, PowerPoint, Word or text. Use material you have permission to share.</p>${ms.map((v, i) => (page === "module" && i !== index ? "" : v.docs.map((d, j) => `<div class="row">${btn("doc:" + i + ":" + j, esc(d.name), "book")}${btn("remove:" + i + ":" + j, "Remove", "", "right")}</div>`).join(""))).join("")}${btn("feed", "Feed Tiggy", "feed", "border")}</section>`;
+  }
+  $("main").innerHTML = html + "</article>";
+}
+function edit(i) {
+  const m = data.modules[i] || {
+    name: "",
+    credits: 20,
+    marks: [],
+    cards: [],
+    docs: [],
+  };
+  const line = (a) =>
+    `<div class="row">${field("Assessment", "title", a.name)}${number("Weight %", "weight", a.weight)}${number("Mark %", "score", a.score ?? "").replace("required", "")}${btn("drop", "", "close")}</div>`;
+  form(
+    i < 0 ? "New module" : "Edit module",
+    field("Module name", "name", m.name) +
+      number("Credits", "credits", m.credits, 600) +
+      `<hr><p>Leave pending marks blank. Unallocated weight counts as remaining work.</p><div id="marks">${m.marks.map(line).join("")}</div>${btn("more", "Add assessment", "plus")}<hr>`,
+    "Save module",
+    (v, f) => {
+      const updated = {
+        ...m,
+        name: v.name.trim(),
+        credits: +v.credits,
+        marks: [...f.querySelectorAll("#marks .row")].map((row) => {
+          const [n, w, s] = row.querySelectorAll("input");
+          return {
+            name: n.value,
+            weight: +w.value,
+            score: s.value === "" ? null : +s.value,
+          };
+        }),
+      };
+      if (!updated.name || !updated.credits)
+        throw Error("Enter a name and positive credits.");
+      grade(updated, data.target);
+      index = i < 0 ? data.modules.length : i;
+      data.modules[index] = updated;
+      page = "module";
+      finish();
+    },
+  );
+  $("[data-act=more]").onclick = () =>
+    $("#marks").insertAdjacentHTML("beforeend", line({ name: "", weight: "" }));
+}
+async function ai(source, question = "") {
+  if (source.length > 16000)
+    throw Error("Select a shorter excerpt, up to 16,000 characters.");
+  const res = await fetch(api, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source, question }),
+  });
+  const text = await res.text();
+  if (!res.ok) throw Error(text);
+  return text;
+}
+const consent = `<p><small>AI sends selected text to the configured Hugging Face provider and uses Tiggy credits. Remove personal data first.</small></p>`;
+function feed(remote = []) {
+  if (!data.modules.length) return edit(-1);
+  form(
+    "Feed Tiggy",
+    `<div class="feed">${tiger("wave")}</div>${selected()}<label>Material<select name="kind"><option>Lecture</option><option>Past paper</option><option>Mark scheme</option></select></label>${remote.length ? esc(remote.map((f) => f.name).join(", ")) : '<input type="file" name="files" multiple accept=".pdf,.pptx,.docx,.txt,.md"><textarea name="notes" placeholder="Or paste your notes here"></textarea>'}<p>Files stay in this browser. Tiggy builds local recall cards from extracted text. Open a source to generate AI lessons.</p>`,
+    "Feed Tiggy",
+    async (v, f) => {
+      const files = remote.length ? remote : [...f.elements.files.files];
+      if (v.notes?.trim()) files.push(new File([v.notes], "Notes.txt"));
+      if (!files.length) throw Error("Add a document or paste notes.");
+      $(".feed").classList.add("eating");
+      try {
+        const m = data.modules[v.module],
+          docs = [],
+          cards = [];
+        for (const file of files) {
+          const pages = (await extract(file)).map((t) => t.trim());
+          if (!pages.some(Boolean))
+            throw Error(file.name + ": no readable text. Try pasting notes.");
+          const id = crypto.randomUUID();
+          docs.push({ id, pages, name: file.name, kind: v.kind });
+          cards.push(...recall(pages, file.name).map((c) => ({ ...c, id })));
+        }
+        if (!f.isConnected) return;
+        index = +v.module;
+        const old = data.modules[index];
+        if (old !== m) throw Error("Module changed. Try again.");
+        data.modules[index] = {
+          ...m,
+          docs: m.docs.concat(docs),
+          cards: m.cards.concat(cards),
+        };
+        try {
+          save();
+        } catch (e) {
+          data.modules[index] = old;
+          throw e;
+        }
+        page = "module";
+        finish();
+        notify(
+          "Tiggy saved " +
+            docs.length +
+            " source(s) and made " +
+            cards.length +
+            " recall cards.",
+        );
+      } finally {
+        $(".feed")?.classList.remove("eating");
+      }
+    },
+  );
+}
+function source(i, j, ask = false) {
+  index = i;
+  const m = current(),
+    d = m.docs[j];
+  const lines = m.docs.map(
+    (doc, k) =>
+      `<option value="${k}" ${k === j ? "selected" : ""}>${esc(doc.kind + " · " + doc.name)}</option>`,
+  );
+  if (!user.ai)
+    return popup(
+      esc(d.name),
+      `<p>AI requires a configured IlluminatED account. Local recall is available in the module.</p><div class="copy">${esc(d.pages.join("\n\n"))}</div>`,
+    );
+  form(
+    ask ? "Ask Tiggy" : "Make a lesson",
+    `<select name="file">${lines.join("")}</select><label>Source excerpt<textarea name="excerpt" required></textarea></label>${ask ? field("Your question", "question") : `<label>Optional past paper<select name="paper"><option value="">None</option>${m.docs.map((p, k) => (p.kind === "Past paper" ? `<option value="${k}">${esc(p.name)}</option>` : "")).join("")}</select></label>`}${consent}<div class="copy" id="answer"></div>`,
+    ask ? "Ask Tiggy" : "Generate four-stage cards",
+    async (v, f) => {
+      const doc = m.docs[v.file],
+        paper = v.paper ? m.docs[v.paper] : null;
+      const text = await ai(
+        v.excerpt +
+          (paper
+            ? "\nPractice style only:\n" + paper.pages.join("\n").slice(0, 3500)
+            : ""),
+        v.question,
+      );
+      if (!f.isConnected || !modal.open) return;
+      if (ask) {
+        $("#answer").textContent = text;
+        return;
+      }
+      const cards = JSON.parse(
+        text.replace(/^\s*\x60\x60\x60(?:json)?|\x60\x60\x60\s*$/g, ""),
+      );
+      if (
+        !Array.isArray(cards) ||
+        !cards.length ||
+        !cards.every(
+          (c) =>
+            c &&
+            [
+              "topic",
+              "lesson",
+              "q",
+              "a",
+              "apply",
+              "solution",
+              "exam",
+              "rubric",
+            ].every((k) => typeof c[k] === "string" && c[k].trim()) &&
+            Number.isInteger(c.page) &&
+            doc.pages[c.page - 1],
+        )
+      )
+        throw Error("Unusable lesson. Check your source.");
+      m.cards.unshift(
+        ...cards.map((c) => ({
+          ...c,
+          id: doc.id,
+          source: doc.name + " · " + c.page,
+          tries: 0,
+          correct: false,
+        })),
+      );
+      page = "module";
+      finish();
+    },
+  );
+  const choose = () => {
+    $("textarea").value = m.docs[$("select").value].pages
+      .map((p, k) => "Page " + (k + 1) + ": " + p)
+      .join("\n")
+      .slice(0, 12000);
+  };
+  $("select").onchange = choose;
+  choose();
+}
+let card, stage, deadline, interval;
+function study(c, s = 0) {
+  clearInterval(interval);
+  if (!c) return feed();
+  card = c;
+  stage = s;
+  const full = !!c.exam;
+  const steps = full
+    ? ["Understand", "Recall", "Apply", "Examine"]
+    : ["Review", "Recall"];
+  const question = [c.lesson, c.q, c.apply, c.exam][s],
+    answer = [null, c.a, c.solution, c.rubric][s];
+  popup(
+    esc(c.topic),
+    `<div class="row wrap">${steps.map((name, k) => `<span class="tag ${k === s ? "amber" : ""}">${name}</span>`).join("")}</div><p><small>${esc(c.source)}</small></p><h3 class="copy">${esc(question)}</h3>${s ? `<div id="time"></div><textarea placeholder="Write your answer before checking"></textarea>${btn("reveal", "Check answer", "", "primary")}<div hidden id="solution"><p class="copy">${esc(answer)}</p>${s === steps.length - 1 ? `<p>Self-mark this attempt</p><div class="row">${btn("miss", "Needs practice", "", "border")}${btn("pass", "Got it", "", "primary")}</div>` : btn("next", "Continue", "", "primary")}</div>` : btn("next", "Try recall", "play", "primary")}`,
+  );
+  if (s === 3) {
+    deadline = Date.now() + 120000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      $("#time").textContent = "Timed question · " + left + "s";
+      if (!left) {
+        $("textarea").disabled = true;
+        reveal();
+      }
+    };
+    tick();
+    interval = setInterval(tick, 1000);
+  }
+}
+function reveal() {
+  clearInterval(interval);
+  $("#solution").hidden = false;
+  $("[data-act=reveal]").hidden = true;
+  $("[data-act=reveal]").style.display = "none";
+}
+modal.onclose = () => clearInterval(interval);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) {
+    if (e.target.closest("main")) $("aside").classList.remove("open");
+    return;
+  }
+  const [a, x, y] = b.dataset.act.split(":"),
+    i = Number(x),
+    j = Number(y),
+    ms = data.modules;
+  if (a === "menu") return $("aside").classList.toggle("open");
+  $("aside").classList.remove("open");
+  if (a === "close") return modal.close();
+  if (["home", "library", "grades", "module"].includes(a)) {
+    if (a === "module") index = i;
+    page = a;
+    modal.close();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (a === "add" || a === "edit") return edit(a === "add" ? -1 : i);
+  if (a === "drop") return b.closest(".row").remove();
+  if (a === "target")
+    return form(
+      "Degree target",
+      number("Target %", "target", data.target) +
+        number("Previous years combined mark %", "previous", data.previous) +
+        number(
+          "Previous years weight % (0 for current year only)",
+          "share",
+          data.share,
+          99.99,
+        ),
+      "Save target",
+      (v) => {
+        data.target = +v.target;
+        data.previous = +v.previous;
+        data.share = +v.share;
+        finish();
+      },
+    );
+  if (a === "feed") return feed();
+  if (a === "doc") return source(i, j);
+  if (a === "ask") {
+    const m = ms.findIndex((m) => m.docs.length);
+    if (!user.ai || m === -1)
+      return popup(
+        "Ask Tiggy",
+        `<p>${user.ai ? "Feed Tiggy a source first." : "Live AI needs a signed-in account and an enabled model. You can practise locally here."}</p>${btn("feed", "Feed Tiggy", "feed", "primary")}`,
+      );
+    return source(current()?.docs.length ? index : m, 0, true);
+  }
+  if (a === "study" || a === "retry") {
+    index = i;
+    return study(a === "retry" ? current().cards[j] : plan(current())[0]);
+  }
+  if (a === "next") return study(card, stage + 1);
+  if (a === "reveal") return reveal();
+  if (a === "pass" || a === "miss") {
+    card.tries++;
+    card.correct = a === "pass";
+    card.due = Date.now() + (card.correct ? 86400000 : 600000);
+    finish();
+    const other = plan(current()).find((c) => c !== card);
+    popup(
+      card.correct ? "Nice work" : "Saved for practice",
+      `<p>${esc(card.topic)} · ${card.correct ? "Review tomorrow" : "Revisit in 10 minutes"}</p>${other ? btn("retry:" + index + ":" + current().cards.indexOf(other), "Next card", "play", "primary") : btn("close", "Done")}`,
+    );
+    return;
+  }
+  if (a === "search") {
+    popup(
+      "Search",
+      '<input placeholder="Find modules and cards"><div id="results"></div>',
+    );
+    const search = () => {
+      $("#results").innerHTML = ms
+        .map((m, k) =>
+          [
+            [m.name, "module:" + k],
+            ...m.cards.map((c, n) => [c.topic, "retry:" + k + ":" + n]),
+          ]
+            .filter(([t]) =>
+              t.toLowerCase().includes($("input").value.toLowerCase()),
+            )
+            .map(([t, id]) => btn(id, esc(t), "book"))
+            .join(""),
+        )
+        .join("");
+    };
+    $("input").oninput = search;
+    search();
+    return;
+  }
+  if (a === "connect") return connect();
+  if (a === "course") return canvas(i);
+  if (["reset", "delete", "remove"].includes(a))
+    return form(
+      "Confirm removal",
+      `<p>${a === "reset" ? "Remove every module, including any added to the sample workspace?" : a === "delete" ? "Delete this module and its marks?" : "Delete this source and its cards?"} This cannot be undone.</p>`,
+      "Remove",
+      () => {
+        if (a === "reset") data = blank();
+        if (a === "delete") ms.splice(index, 1);
+        if (a === "remove") {
+          const [doc] = ms[i].docs.splice(j, 1);
+          ms[i].cards = ms[i].cards.filter((c) => c.id !== doc.id);
+        }
+        index = 0;
+        page = "home";
+        finish();
+      },
+    );
+});
+render();
+function connect() {
+  popup(
+    "University portal",
+    "<h3>Canvas</h3>" +
+      (user.canvas
+        ? '<a href="/api/tiggy-study/canvas?start=1">Sign in with Canvas</a>'
+        : "<p>Requires a university developer key on the hosted app.</p>") +
+      '<hr><h3>Moodle and Blackboard</h3><p>Download course content from your portal, then select the ZIP. Tiggy reads supported documents locally. For individual files use Feed Tiggy.</p><input type="file" accept=".zip"><p id="zip"></p>',
+  );
+  $("input").onchange = async (e) => {
+    try {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 30e6) throw Error("Use an archive under 30 MB.");
+      let total = 0;
+      const entries = fflate.unzipSync(
+        new Uint8Array(await file.arrayBuffer()),
+        {
+          filter: (f) => {
+            if (
+              !/\.(pdf|pptx|docx|md|txt)$/i.test(f.name) ||
+              f.name.includes("__MACOSX")
+            )
+              return false;
+            if ((total += f.originalSize) > 50e6)
+              throw Error("Extract a smaller group of files first.");
+            return true;
+          },
+        },
+      );
+      const files = Object.entries(entries).map(
+        ([path, v]) => new File([v], path.split("/").pop()),
+      );
+      if (!files.length) throw Error("No supported files found.");
+      pick(files, async (f) => f);
+    } catch (err) {
+      $("#zip").textContent = err.message;
+    }
+  };
+}
+function pick(files, read) {
+  form(
+    "Select documents",
+    files
+      .map(
+        (f, i) =>
+          '<label><input type="checkbox" name="' +
+          i +
+          '"> ' +
+          esc(f.name) +
+          "</label>",
+      )
+      .join("") + "<hr>",
+    "Continue",
+    async (v, f) => {
+      const result = [];
+      for (const i of Object.keys(v)) result.push(await read(files[i]));
+      if (!result.length) throw Error("Choose at least one document.");
+      if (f.isConnected && modal.open) feed(result);
+    },
+  );
+}
+async function canvas(course) {
+  try {
+    const files = [];
+    let page = 1;
+    while (true) {
+      const r = await fetch(
+        api +
+          "/canvas?" +
+          (course ? "course=" + course + "&" : "") +
+          "page=" +
+          page++,
+      );
+      if (!r.ok) throw Error("Check your Canvas connection.");
+      const { more, items } = await r.json();
+      files.push(...items);
+      if (!more) break;
+    }
+    if (!course) {
+      popup(
+        "Canvas courses",
+        files
+          .map((f) => btn("course:" + Number(f.id), esc(f.name), "book"))
+          .join("") || "No available courses.",
+      );
+      return;
+    }
+    pick(
+      files.filter((f) => /\.(pdf|pptx|docx|md|txt)$/i.test(f.name)),
+      async (f) => {
+        const res = await fetch(api + "/canvas?file=" + Number(f.id));
+        if (!res.ok)
+          throw Error(
+            "Could not download " + f.name + ". Check file access and size.",
+          );
+        return new File([await res.blob()], f.name);
+      },
+    );
+  } catch (err) {
+    popup("Canvas", esc(err.message));
+  }
+}
+if (user.canvas && location.search === "?canvas=1") {
+  history.replaceState(null, "", location.pathname);
+  canvas();
+}

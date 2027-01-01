@@ -49,3 +49,4 @@ next-env.d.ts
 supabase/.temp/
 .education-export/
 art/blender/__pycache__/
+/public/tiggy-study/vendor/
