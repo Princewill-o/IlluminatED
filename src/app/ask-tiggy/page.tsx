@@ -254,31 +254,36 @@ export default function Chat() {
                 ))}
               </select>
             )}
-            {label && (
-              <div className="excerpt">
-                <div className="flex items-center justify-between gap-2">
-                  <b className="truncate">{label}</b>
-                  <button
-                    disabled={busy}
-                    aria-label="Remove document"
-                    onClick={() => choose()}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <textarea
-                  aria-label="Editable excerpt"
-                  rows={3}
-                  disabled={busy}
-                  maxLength={16000}
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                />
-                <small>
-                  Review before sending · {source.length} / 16,000 characters
-                </small>
+            <div className="source-tray" data-active={!!label}>
+              <div>
+                {label && (
+                  <div className="excerpt">
+                    <div className="flex items-center justify-between gap-2">
+                      <b className="truncate">{label}</b>
+                      <button
+                        disabled={busy}
+                        aria-label="Remove document"
+                        onClick={() => choose()}
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <textarea
+                      aria-label="Editable excerpt"
+                      rows={3}
+                      disabled={busy}
+                      maxLength={16000}
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                    />
+                    <small>
+                      Review before sending · {source.length} / 16,000
+                      characters
+                    </small>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
             {error && <p role="alert">{error}</p>}
             {account && !account.ai && (
               <p role="status">
@@ -289,6 +294,7 @@ export default function Chat() {
               </p>
             )}
             <PromptInput
+              attached={!!label}
               value={draft}
               onChange={setDraft}
               onSubmit={send}

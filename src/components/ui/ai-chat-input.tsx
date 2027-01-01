@@ -13,7 +13,7 @@ import {
   LockKeyhole,
   Paperclip,
   Square,
-  Zap,
+  Plus,
 } from "lucide-react";
 
 import { modes, type ChatMode } from "@/lib/tiggy-chat";
@@ -51,6 +51,7 @@ export interface PromptInputProps {
   onSubmit: (value: string, mode: ChatMode) => void;
   onStop: () => void;
   onFile: (file: File) => void;
+  attached: boolean;
   premium: boolean;
   busy: boolean;
   disabled: boolean;
@@ -65,6 +66,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
       onSubmit,
       onStop,
       onFile,
+      attached,
       premium,
       busy,
       disabled,
@@ -75,16 +77,24 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
   ) => {
     const [mode, setMode] = useState<ChatMode>("Normal");
     const [open, setOpen] = useState(false);
-    const [expanded, setExpanded] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const expanded = focused || open || !!value || attached || busy;
+    const [height, setHeight] = useState(56);
     const menu = useRef<HTMLDivElement>(null),
       area = useRef<HTMLTextAreaElement>(null),
       files = useRef<HTMLInputElement>(null);
-    useEffect(() => {
+    React.useLayoutEffect(() => {
       const el = area.current;
-      if (el) {
-        el.style.height = "auto";
-        el.style.height = Math.min(172, Math.max(56, el.scrollHeight)) + "px";
-      }
+      if (!el) return;
+      const resize = () => {
+        const old = el.style.height;
+        el.style.height = "0px";
+        setHeight(Math.min(172, Math.max(56, el.scrollHeight)));
+        el.style.height = old;
+      };
+      resize();
+      window.addEventListener("resize", resize);
+      return () => window.removeEventListener("resize", resize);
     }, [value]);
     useEffect(() => {
       if (!open) return;
@@ -118,6 +128,12 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
           mode === "Fastest" && "boost",
           className,
         )}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setFocused(false);
+            setOpen(false);
+          }
+        }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -125,29 +141,35 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
             onFile(e.dataTransfer.files[0]);
         }}
       >
-        <textarea
-          ref={area}
-          value={value}
-          rows={1}
-          maxLength={800}
-          onFocus={() => setExpanded(true)}
-          onBlur={() => setExpanded(false)}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              handleSubmit();
-            }
-          }}
-          aria-label="Prompt"
-          placeholder={placeholder}
-          disabled={busy || disabled}
-          className="block w-full resize-none bg-transparent px-2 py-3 text-base outline-none"
-        />
+        <div
+          className="writing-area"
+          style={{ height: expanded ? height : 42 }}
+        >
+          <textarea
+            ref={area}
+            onFocus={() => setFocused(true)}
+            value={value}
+            rows={1}
+            maxLength={800}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !value && !attached && !open)
+                e.currentTarget.blur();
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
+            aria-label="Prompt"
+            placeholder={expanded ? placeholder : "Ask Tiggy…"}
+            disabled={busy || disabled}
+            className="block w-full resize-none bg-transparent px-2 py-3 text-base outline-none"
+          />
+        </div>
         <input
           type="file"
           ref={files}
@@ -159,7 +181,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
             if (f) onFile(f);
           }}
         />
-        <div className="flex items-center gap-2">
+        <div className="prompt-actions" inert={!expanded}>
           <button
             type="button"
             aria-label="Attach study document"
@@ -178,7 +200,26 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
               className={cn("picker", mode === "Fastest" && "glow")}
               onClick={() => setOpen(!open)}
             >
-              {mode === "Fastest" ? <Crown size={16} /> : <Zap size={16} />}
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 17 17"
+                fill="currentColor"
+              >
+                {Object.keys(modes).map((name, i) => (
+                  <rect
+                    key={name}
+                    x={1 + i * 4}
+                    y={11 - i * 3}
+                    width="2.5"
+                    height={5 + i * 3}
+                    rx="1"
+                    className="transition-opacity duration-300"
+                    opacity={i <= Object.keys(modes).indexOf(mode) ? 1 : 0.25}
+                  />
+                ))}
+              </svg>
               <MorphingText text={mode} />
               <ChevronDown size={15} />
             </button>
@@ -227,21 +268,31 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
               </div>
             )}
           </div>
-          {value.length > 650 && <small>{value.length}/800</small>}
-          <button
-            type="button"
-            className="circle send ml-auto"
-            disabled={!busy && (disabled || !value.trim())}
-            aria-label={busy ? "Stop response" : "Send message"}
-            onClick={busy ? onStop : handleSubmit}
-          >
-            {busy ? (
-              <Square size={16} fill="currentColor" />
-            ) : (
-              <ArrowUp size={21} />
-            )}
-          </button>
         </div>
+        {value.length > 650 && (
+          <small className="prompt-count">{value.length}/800</small>
+        )}
+        <button
+          type="button"
+          className="circle send"
+          disabled={!busy && (disabled || (expanded && !value.trim()))}
+          aria-label={
+            busy
+              ? "Stop response"
+              : expanded
+                ? "Send message"
+                : "Open prompt input"
+          }
+          onClick={() => {
+            if (busy) onStop();
+            else if (!expanded) area.current?.focus();
+            else handleSubmit();
+          }}
+        >
+          <Plus size={20} data-active={!expanded} />
+          <ArrowUp size={21} data-active={expanded && !busy} />
+          <Square size={16} fill="currentColor" data-active={busy} />
+        </button>
       </div>
     );
   },

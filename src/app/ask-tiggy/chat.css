@@ -137,17 +137,134 @@
   width: 100%;
 }
 .composer {
+  --spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+  margin-inline: auto;
+  padding: 5px 10px;
+  max-width: 320px;
+  border-radius: 26px;
   transition:
+    max-width 0.4s var(--spring),
+    padding 0.4s var(--spring),
     border-color 0.2s,
     box-shadow 0.2s;
 }
 .composer.expanded {
+  max-width: 480px;
+  padding-bottom: 60px;
   border-color: var(--site-accent);
   box-shadow: 0 3px var(--site-shadow);
 }
+.writing-area {
+  margin-right: 39px;
+  transition:
+    height 0.4s var(--spring),
+    margin-right 0.35s ease;
+}
+.expanded .writing-area {
+  margin-right: 0;
+}
+.expanded .writing-area:has(textarea:not(:placeholder-shown)) {
+  transition: height 0.15s ease-out;
+}
 .composer textarea {
-  transition: height 0.15s ease;
-  min-height: 56px;
+  display: block;
+  height: 100%;
+  line-height: 22px;
+  padding: 10px 6px;
+  scrollbar-width: thin;
+  transition: transform 0.3s ease;
+}
+.composer:not(.expanded) textarea {
+  overflow: hidden;
+  transform: translateX(3px);
+}
+.prompt-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  position: absolute;
+  bottom: 9px;
+  left: 10px;
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(8px) scale(0.95);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.22s,
+    transform 0.32s var(--spring),
+    filter 0.25s,
+    visibility 0.25s;
+}
+.expanded .prompt-actions {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+}
+.prompt-count {
+  position: absolute;
+  right: 20px;
+  bottom: 1px;
+  font-size: 10px !important;
+}
+.composer .send {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  transition:
+    bottom 0.4s var(--spring),
+    right 0.4s var(--spring),
+    opacity 0.2s;
+}
+.expanded .send {
+  bottom: 10px;
+  right: 10px;
+}
+.send svg {
+  position: absolute;
+  transform: scale(0.4) rotate(-60deg);
+  opacity: 0;
+  transition:
+    transform 0.3s var(--spring),
+    opacity 0.2s;
+}
+.send svg[data-active="true"] {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.source-tray {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(18px);
+  margin-top: -14px;
+  transition:
+    grid-template-rows 0.35s ease,
+    opacity 0.25s,
+    transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+    margin-top 0.3s;
+}
+.source-tray > div {
+  overflow: hidden;
+}
+.source-tray[data-active="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+  margin-top: 0;
+}
+@keyframes tiggy-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .excerpt textarea {
   display: block;
@@ -177,6 +294,8 @@
   line-height: 1.4;
 }
 .modes {
+  animation: tiggy-picker-in 0.3s var(--spring);
+  transform-origin: 30% bottom;
   position: absolute;
   width: min(258px, 77vw);
   bottom: calc(100% + 12px);
