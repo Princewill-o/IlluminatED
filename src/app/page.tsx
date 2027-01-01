@@ -20,6 +20,7 @@ import { DayHero, type DayMoment } from "@/components/site/day-hero";
 import { DistrictBoard } from "@/components/site/district-board";
 import { GradeTarget } from "@/components/site/grade-target";
 import { StudyFlight } from "@/components/site/study-flight";
+import { TiggyIntro } from "@/components/site/tiggy-intro";
 import { Tiggy } from "@/components/tiggy";
 
 export const metadata: Metadata = {
@@ -142,6 +143,7 @@ export default function Home() {
   return (
     <div className="site-page">
       <SiteStructuredData />
+      <TiggyIntro />
       <DayHero
         moments={moments}
         summary={
