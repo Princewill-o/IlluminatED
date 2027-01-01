@@ -74,6 +74,7 @@ const TOPIC_LINKS: Record<Exclude<ProductId,"world">, Navbar1Group["items"]> = {
 
 const STUDY_GROUPS: Navbar1Group[] = [
   {label:"Study with Tiggy",items:[
+    {href:"/ask-tiggy",title:"Ask Tiggy"},
     {href:"/#study",title:"Four study steps"},
     {href:"/#sources",title:"Lecture notes and past papers"},
     {href:"/#portal",title:"University portal"},

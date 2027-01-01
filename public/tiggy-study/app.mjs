@@ -257,7 +257,7 @@ function render() {
       "",
     )}<small>My modules</small>${ms.map((v, i) => btn("module:" + i, dot(i) + esc(v.name), "", page === "module" && index === i ? "active" : "")).join("")}${btn("add", "New module", "plus")}<div class="bottom">${btn("connect", "University portal", "link")}${btn("reset", data.demo ? "Start my workspace" : "Clear workspace", "close")}<hr><small>Saved in this browser</small></div>`;
   const title = page === "home" ? "Study dashboard" : names[page];
-  let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">IlluminatED &nbsp; /</span> <span class="page-name">${esc(names[page])}</span>${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${btn("feed", "Feed Tiggy", "feed", "right border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
+  let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">IlluminatED &nbsp; /</span> <span class="page-name">${esc(names[page])}</span>${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${preview?"":btn("ask","Ask Tiggy","star","right chat-link")}${btn("feed","Feed Tiggy","feed",preview?"right border":"border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
   if (page === "home") {
     html += `<div class="hero">${tiger(next?"read":"wave")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Choose a module and add your slides or a past paper. Tiggy will make practice cards from your notes."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div>`;
   }
@@ -654,6 +654,7 @@ document.addEventListener("click", (e) => {
   if (a === "lesson") return source(i, j, false, b.dataset.act.split(":")[3]);
   if (a === "doc") return source(i, j);
   if (a === "ask") {
+    if(!preview)return location.assign("/ask-tiggy");
     const m = ms.findIndex((m) => m.docs.length);
     if (!user.ai || m === -1)
       return popup(

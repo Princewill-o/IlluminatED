@@ -48,7 +48,7 @@ export function Tiggy({
     <span className={cn("relative block", className)}>
       <picture
         className={cn(
-          "relative block",
+          "relative block overflow-hidden rounded-xl",
           action === "feeding" ? "aspect-[4/3]" : "aspect-[104/132]",
         )}
       >

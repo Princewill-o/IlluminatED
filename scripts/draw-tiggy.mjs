@@ -140,6 +140,132 @@ function render(frame, action) {
       rect(x + 6, y + 4, w - 7, 1, 0xe6b57a);
     }
     oval(108, 119, 34, 4, 0x894354);
+  } else {
+    const night = ["think", "search", "celebrate"].includes(action);
+    const sky = night
+      ? [0x242457, 0x393579, 0x524892, 0x8065af, 0xbe8eca]
+      : action === "time"
+        ? [0xde7588, 0xff947c, 0xffbf85, 0xffd897, cream]
+        : [0x629eed, 0x82bcff, 0xa5d8ff, 0xc5edff, cream];
+    sky.forEach((c, i) => rect(50, i * 15, 116, 16, c));
+    oval(140 + wind, 16, 11, 11, night ? 0x938ed8 : 0xffdb87);
+    oval(140 + wind, 16, 9, 9, cream);
+    if (night) {
+      oval(137 + wind, 13, 8, 8, sky[0]);
+      for (let i = 0; i < 39; i++)
+        star(
+          56 + ((i * 31) % 104),
+          2 + ((i * 17) % 62),
+          Math.sin(time + i) > 0.82 ? 1 : 0,
+          white,
+        );
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const x = 61 + i * 26 + 4 * wind,
+          y = 10 + ((i * 17) % 35);
+        oval(x, y, 7, 3, white);
+        rect(x - 14, y, 26, 2, white);
+        rect(x + 14, y + 3, 7, 1, cream);
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = 48 + 15 * i + 2 * wind,
+        y = 55 - round(11 * Math.cos(i * 5));
+      rect(x, y, 16, 50, night ? 0x433c79 : 0x839bcc);
+      for (let k = 1; k < 14; k += 5) rect(x + k, y + 4, 2, 5, cream);
+    }
+    if (action === "think") {
+      oval(74 + wind * 2, 18, 10, 10, 0xdb78a1);
+      oval(76 + wind * 2, 16, 8, 8, 0xffbf8c);
+      line(59 + wind * 2, 24, 90 + wind * 2, 11, white);
+      line(60 + wind * 2, 25, 91 + wind * 2, 12, light);
+    }
+    if (action === "celebrate") {
+      for (let j = 0; j < 3; j++) {
+        const r = 2 + ((frame + j * 50) % 150) / 8;
+        for (let i = 0; i < 14; i++) {
+          const a = (i * pi) / 7;
+          star(
+            68 + j * 37 + r * Math.cos(a),
+            [20, 8, 30][j] + r * Math.sin(a),
+            r < 14 ? 1 : 0,
+            [light, 0xff98bb, 0x80ffed][j],
+          );
+        }
+      }
+    }
+    if (action === "time" || action === "graduate") {
+      for (const x of [68 + 2 * wind, 148 + 2 * wind]) {
+        rect(x - 11, 25, 22, 72, 0xb35458);
+        for (let i = 0; i < 16; i++)
+          rect(x - i, 10 + i, 1 + 2 * i, 1, 0x47467b);
+        rect(x - 12, 26, 24, 2, light);
+        for (let i = 0; i < 3; i++) rect(x - 8 + i * 6, 54, 4, 29, 0xffd895);
+        if (action === "time") {
+          oval(x, 39, 9, 9, ink);
+          oval(x, 39, 8, 8, cream);
+          line(x, 39, x, 34, brown);
+          line(x, 39, x + 5 * Math.cos(time), 39 + 5 * Math.sin(time), brown);
+        } else {
+          rect(x - 6, 29, 13, 20, 0x5c3892);
+          star(x, 38, 4, light);
+        }
+      }
+    }
+    for (let i = 0; i < 11; i++) {
+      const x = 46 + i * 12 + 3 * wind,
+        y = 83 - round(8 * Math.sin(i));
+      if (action === "search") {
+        for (let k = 0; k < 3; k++)
+          for (let n = 0; n < 28; n++)
+            rect(
+              x - n / 2,
+              y - 58 + k * 18 + n,
+              n,
+              1,
+              [0x377982, 0x246775, 0x1d4566][k],
+            );
+      }
+      oval(x, y, 14, 14, night ? 0x245276 : 0x36847b);
+      oval(x + 2, y - 6, 11, 8, night ? 0x417299 : 0x7ec675);
+    }
+    if (action === "read") {
+      for (const x of [48 + wind * 2, 131 + wind * 2]) {
+        rect(x, 0, 38, 102, 0x532f49);
+        for (let j = 0; j < 4; j++) {
+          const y = 21 + j * 25;
+          for (let i = 0; i < 6; i++) {
+            const h = 13 + ((i * 7 + j * 3) % 9),
+              u = x + 1 + i * 6;
+            rect(
+              u,
+              y - h,
+              5,
+              h,
+              [0xbf5470, 0x509497, 0x8866ac, 0xde8460][(i + j) % 4],
+            );
+            rect(u, y - h + 3, 5, 1, light);
+            rect(u, y - 3, 5, 1, cream);
+          }
+          rect(x, y, 38, 4, 0x9e4f43);
+          rect(x, y, 38, 1, 0xffb96e);
+        }
+      }
+    }
+    rect(50, 96, 120, 36, night ? 0x63508b : 0xe99769);
+    for (let i = 0; i < 4; i++) {
+      rect(50, 96 + 9 * i, 120, 1, night ? 0x9b81cb : 0xffcb84);
+      rect(50, 104 + 9 * i, 120, 1, night ? 0x413768 : 0xac5c54);
+      for (let j = 0; j < 4; j++)
+        rect(
+          52 + j * 41 + (i % 2) * 18 + 4 * wind,
+          97 + 9 * i,
+          1,
+          7,
+          night ? 0x413768 : 0xac5c54,
+        );
+    }
+    oval(108, 119, 35, 5, night ? 0x392957 : 0x954354);
   }
   const chew = feeding && f >= 38 && f <= 48,
     blink =
@@ -364,7 +490,29 @@ function render(frame, action) {
       line(u - 5, v, u, v - 5, white);
     }
   }
-  if (!feeding) return;
+  if (!feeding) {
+    for (const x of [55, 161]) {
+      for (let i = -3; i <= 3; i++) {
+        const y = 116 + round(6 * Math.cos(i * 2 + time));
+        line(x, 132, x + i * 5 + wind * 4, y, 0x195269);
+        oval(x + i * 4 + wind * 4, y, 4, 5, i % 2 ? 0x257577 : 0x62ae80);
+      }
+      star(
+        x + (x < 100 ? 8 : -8) + 4 * wind,
+        115 + 3 * Math.cos(time),
+        3,
+        light,
+      );
+    }
+    for (let i = 0; i < 8; i++)
+      star(
+        (i % 2 ? 149 : 65) + 7 * Math.cos(time + i),
+        6 + ((i * 17 + frame * 0.8) % 120),
+        1,
+        cream,
+      );
+    return;
+  }
   // Notes write themselves, fold into a flash, then become a sizzling steak.
   const a = Math.max(0, Math.min(1, (f - 26) / 12));
   const u = 46 + (mx - 46) * a,

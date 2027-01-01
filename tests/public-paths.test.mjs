@@ -16,7 +16,7 @@ test("certificate checks and pathway overviews open without an account", () => {
 });
 
 test("account pages stay private", () => {
-  for (const p of ["/dashboard", "/billing", "/premium/success", "/admin", "/admin/launch", "/messages", "/account/password", "/onboarding", "/getting-started", "/world/my-work", "/world/my-work/data-analyst", "/games", "/games/world", "/homework", "/school", "/companies", "/companies/x", "/social/moderation", "/employers/office", "/verify/a/b", "/pathwaysx", "/verifyx"])
+  for (const p of ["/ask-tiggy", "/dashboard", "/billing", "/premium/success", "/admin", "/admin/launch", "/messages", "/account/password", "/onboarding", "/getting-started", "/world/my-work", "/world/my-work/data-analyst", "/games", "/games/world", "/homework", "/school", "/companies", "/companies/x", "/social/moderation", "/employers/office", "/verify/a/b", "/pathwaysx", "/verifyx"])
     assert.ok(!isPublicPath(p), p);
   assert.ok(!isPublicPath("/dev/characters"));
   assert.ok(isPublicPath("/dev/characters", true));
@@ -30,7 +30,7 @@ test("every sitemap page opens without an account", () => {
 
 test("header and footer links are public unless they are about your own account", () => {
   // Personal, school-only or in-game pages. Adding a link here is a decision, not a default.
-  const needsAccount = new Set(["/dashboard", "/world/my-work", "/games/world", "/companies", "/school", "/school/careers", "/employers/join", "/employers/office", "/learn"]);
+  const needsAccount = new Set(["/ask-tiggy", "/dashboard", "/world/my-work", "/games/world", "/companies", "/school", "/school/careers", "/employers/join", "/employers/office", "/learn"]);
   const source = fs.readFileSync("src/components/products/learning-chrome.tsx", "utf8");
   const links = [...source.matchAll(/href[:=]\s*\{?"(\/[^"]*)"/g)].map((m) => m[1].split(/[?#]/)[0]);
   assert.ok(links.length > 40);

@@ -758,3 +758,8 @@ dialog[open] {
     content: "Readiness";
   }
 }
+header .chat-link{font-weight:700;color:var(--accent);white-space:nowrap}
+.pixel{border-radius:10px}
+.hero picture{padding:0;background:transparent}
+.hero img{height:auto}
+@media(max-width:520px){header:has(.chat-link) .page-name{display:none}header .chat-link{font-size:13px;padding-inline:4px}}
