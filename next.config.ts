@@ -30,7 +30,7 @@ const csp = [
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self'",
-  "frame-src https://www.youtube-nocookie.com",
+  "frame-src 'self' https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://checkout.stripe.com",
@@ -86,6 +86,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/ask-tiggy", headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+      ] },
       // Only the isolated tutor worker compiles WebAssembly.
       { source: "/tiggy-study/tutor-worker.mjs", headers: [{
         key: "Content-Security-Policy",

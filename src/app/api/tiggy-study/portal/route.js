@@ -4,7 +4,12 @@ import { EncryptJWT, jwtDecrypt } from "jose";
 import { createHash, randomBytes } from "node:crypto";
 
 import { getAccount } from "@/lib/account/server";
-import { configs, endpoints, contents } from "@/lib/tiggy-portals.mjs";
+import {
+  configs,
+  endpoints,
+  contents,
+  gradeRows,
+} from "@/lib/tiggy-portals.mjs";
 
 const path = "/api/tiggy-study/portal";
 const headers = { "Cache-Control": "private, no-store" };
@@ -30,6 +35,19 @@ async function json(res) {
 }
 
 export async function GET(req) {
+  const query = req.nextUrl.searchParams;
+  // The system authentication browser has no WKWebView cookies. Hand only
+  // the one-time code back to the app; the web session still checks state.
+  if (
+    /^ios-[a-f0-9]{64}$/.test(query.get("state") || "") &&
+    !query.has("resume") &&
+    (query.has("code") || query.has("error"))
+  ) {
+    const callback = new URL("illumed-tutor://portal/return");
+    for (const key of ["state", "code", "error"])
+      if (query.has(key)) callback.searchParams.set(key, query.get(key));
+    return NextResponse.redirect(callback, { headers });
+  }
   const user = await getAccount();
   if (!user || user.profile?.banned) return reply([], 401);
   const site = process.env.TIGGY_ORIGIN;
@@ -37,7 +55,28 @@ export async function GET(req) {
     site && /^https:\/\/[a-z0-9.-]+$/i.test(site)
       ? configs(process.env.TIGGY_PORTALS)
       : [];
-  const query = req.nextUrl.searchParams;
+  if (
+    site &&
+    /^https:\/\/[a-z0-9.-]+$/i.test(site) &&
+    process.env.CANVAS_CLIENT_ID &&
+    !list.some((c) => c.type === "canvas")
+  ) {
+    list.push(
+      ...configs(
+        JSON.stringify([
+          {
+            id: "legacy-canvas",
+            name: "Canvas",
+            type: "canvas",
+            origin: process.env.CANVAS_ORIGIN,
+            clientId: process.env.CANVAS_CLIENT_ID,
+            secret: process.env.CANVAS_CLIENT_SECRET,
+            fileHosts: process.env.CANVAS_FILE_HOSTS?.split(","),
+          },
+        ]),
+      ),
+    );
+  }
   if (query.has("list"))
     return reply(list.map(({ id, name, type }) => ({ id, name, type })));
   const id = query.get("id") || req.cookies.get("tiggy-provider")?.value;
@@ -76,7 +115,10 @@ export async function GET(req) {
     );
   try {
     if (query.has("start")) {
-      const state = randomBytes(32).toString("hex");
+      const native = /IlluminatED-iOS\/3\b/.test(
+        req.headers.get("user-agent") || "",
+      );
+      const state = (native ? "ios-" : "") + randomBytes(32).toString("hex");
       const verifier = randomBytes(48).toString("base64url");
       const params = new URLSearchParams({
         client_id: c.clientId,
@@ -88,7 +130,7 @@ export async function GET(req) {
       else if (c.type === "brightspace")
         params.set(
           "scope",
-          "enrollment:own_enrollment:read content:toc:read content:file:read",
+          "enrollment:own_enrollment:read content:toc:read content:file:read grades:own_grades:read",
         );
       if (c.type === "moodle" || c.pkce) {
         params.set("code_challenge_method", "S256");
@@ -101,7 +143,10 @@ export async function GET(req) {
       res.cookies.set("tiggy-provider", id, cookie);
       res.cookies.set(
         "tiggy-auth",
-        await seal({ state, verifier }, "auth"),
+        await seal(
+          { state, verifier, sync: query.get("sync") === "1" },
+          "auth",
+        ),
         cookie,
       );
       return res;
@@ -132,7 +177,7 @@ export async function GET(req) {
       );
       if (!result.access_token || typeof result.access_token !== "string")
         throw Error();
-      const out = returnTo(id);
+      const out = returnTo(pending.sync ? "sync-" + id : id);
       const ttl = Math.min(600, Number(result.expires_in) || 600);
       out.cookies.set("tiggy-auth", "", { ...cookie, maxAge: 0 });
       out.cookies.set(
@@ -158,13 +203,57 @@ export async function GET(req) {
           }),
         }),
       );
-    const le = c.leVersion || "1.75",
+    const le = c.leVersion || "1.91",
       lp = c.lpVersion || "1.47";
     const page = Number(query.get("page") || 1);
     if (!Number.isInteger(page) || page < 1 || page > 100)
       return reply([], 400);
     const course = query.has("course") ? safeId(query.get("course")) : null;
     const bb = "/learn/api/public/v1";
+    if (query.has("grades")) {
+      if (!course) return reply([], 400);
+      let grades;
+      if (c.type === "moodle") {
+        const me = await moodle("core_webservice_get_site_info");
+        grades = await moodle("gradereport_user_get_grade_items", {
+          courseid: course,
+          userid: safeId(me.userid),
+        });
+      } else if (c.type === "brightspace") {
+        grades = await get(
+          "/d2l/api/le/" + le + "/" + course + "/grades/values/myGradeValues/",
+        );
+      } else if (c.type === "blackboard") {
+        const me = await get(bb + "/users/me");
+        grades = await get(
+          bb +
+            "/courses/" +
+            course +
+            "/gradebook/users/" +
+            safeId(me.id) +
+            "?limit=100&offset=" +
+            (page - 1) * 100,
+        );
+        return reply({
+          items: gradeRows(c.type, grades),
+          next: !!grades.paging?.nextPage,
+        });
+      } else {
+        const r = await request(
+          c.origin +
+            "/api/v1/courses/" +
+            course +
+            "/students/submissions?student_ids[]=self&include[]=assignment&per_page=100&page=" +
+            page,
+          { headers: bearer },
+        );
+        return reply({
+          items: gradeRows(c.type, await json(r)),
+          next: r.headers.get("link")?.includes('rel="next"'),
+        });
+      }
+      return reply({ items: gradeRows(c.type, grades) });
+    }
     if (query.has("file")) {
       const file = await read("file", query.get("file"));
       let url = new URL(file.path, c.origin);
@@ -227,9 +316,16 @@ export async function GET(req) {
     }
     const items = [];
     let next;
-    const add = async (name, path, id) => {
+    const add = async (name, path, id, version) => {
       if (/\.(pdf|docx|pptx|md|txt)$/i.test(name))
-        items.push({ name, id: await seal({ path, id }, "file") });
+        items.push({
+          name,
+          key: createHash("sha256")
+            .update(JSON.stringify([course, path, id]))
+            .digest("hex"),
+          version,
+          id: await seal({ path, id }, "file"),
+        });
     };
     if (c.type === "moodle") {
       if (!course) {
@@ -311,7 +407,12 @@ export async function GET(req) {
       );
       for (const row of await json(r)) {
         if (course)
-          await add(row.display_name || row.filename, "/", safeId(row.id));
+          await add(
+            row.display_name || row.filename,
+            "/",
+            safeId(row.id),
+            row.updated_at,
+          );
         else items.push({ id: safeId(row.id), name: row.name });
       }
       next = r.headers.get("link")?.includes('rel="next"')

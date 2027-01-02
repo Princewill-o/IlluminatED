@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import WebKit
 import Network
@@ -39,6 +40,8 @@ final class PlatformSession: NSObject, ObservableObject {
     private let monitor = NWPathMonitor()
     private var downloadFiles: [ObjectIdentifier: URL] = [:]
     private var temporaryDownloads: [URL] = []
+    private var portalStart: URL?
+    private var portalSession: ASWebAuthenticationSession?
     let policy = AppConfiguration.policy
 
     lazy var webView: WKWebView = {
@@ -49,7 +52,7 @@ final class PlatformSession: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.add(FeelBridge { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true } ?? false }, name: "feel")
         configuration.userContentController.addScriptMessageHandler(AppleSignIn { [weak self] in self?.webView.url.map { self?.policy.isTrusted($0) == true && $0.path == "/sign-in" } ?? false }, contentWorld: .page, name: "apple")
-        configuration.applicationNameForUserAgent = "IlluminatED-iOS/2"
+        configuration.applicationNameForUserAgent = "IlluminatED-iOS/3"
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -139,7 +142,7 @@ final class PlatformSession: NSObject, ObservableObject {
         webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
     }
 
-    func close() { pauseMedia(); resolveDialog(nil); presented = false }
+    func close() { portalSession?.cancel(); portalStart = nil; pauseMedia(); resolveDialog(nil); presented = false }
 
     func resolveDialog(_ value: String?) {
         let pending = dialog
@@ -194,6 +197,42 @@ final class FeelBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
+extension PlatformSession: ASWebAuthenticationPresentationContextProviding {
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        webView.window ?? ASPresentationAnchor()
+    }
+
+    // University credentials stay in Apple's system browser. The one-time
+    // response goes back to the web view that started this exact request.
+    private func authorisePortal(_ url: URL, from start: URL, state: String) {
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "illumed-tutor") { [weak self] response, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.portalSession = nil
+                self.loading = false
+                guard let response, response.scheme == "illumed-tutor", response.host == "portal",
+                      response.path == "/return",
+                      let values = URLComponents(url: response, resolvingAgainstBaseURL: false)?.queryItems,
+                      values.first(where: { $0.name == "state" })?.value == state,
+                      let code = values.first(where: { $0.name == "code" })?.value,
+                      !code.isEmpty, var target = URLComponents(url: start, resolvingAgainstBaseURL: false)
+                else { return }
+                target.queryItems = [.init(name: "resume", value: "1"), .init(name: "state", value: state),
+                                     .init(name: "code", value: code)]
+                if let callback = target.url, self.policy.isTrusted(callback) {
+                    self.webView.load(URLRequest(url: callback))
+                }
+            }
+        }
+        session.presentationContextProvider = self
+        portalSession = session
+        if !session.start() {
+            portalSession = nil
+            error = "Could not open university sign-in. Please try again."
+        }
+    }
+}
+
 extension PlatformSession: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -202,12 +241,21 @@ extension PlatformSession: WKNavigationDelegate {
         guard action.targetFrame?.isMainFrame != false else { decisionHandler(.allow); return }
         switch policy.decision(for: url) {
         case .platform:
+            portalStart = url.path == "/api/tiggy-study/portal" &&
+                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(where: { $0.name == "start" }) == true ? url : nil
             if action.shouldPerformDownload { decisionHandler(.download); return }
             if action.request.httpMethod == "GET" { lastGetURL = url }
             if action.targetFrame == nil { webView.load(action.request); decisionHandler(.cancel) }
             else { decisionHandler(.allow) }
         case .external:
             decisionHandler(.cancel)
+            if let start = portalStart, url.scheme == "https",
+               let state = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "state" })?.value,
+               state.hasPrefix("ios-") {
+                portalStart = nil
+                authorisePortal(url, from: start, state: state)
+                return
+            }
             if action.navigationType == .linkActivated {
                 if url.scheme == "https" { externalURL = url }
                 else { UIApplication.shared.open(url) }

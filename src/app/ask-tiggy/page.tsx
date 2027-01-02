@@ -75,9 +75,10 @@ export default function Chat() {
         if (boot.signal.aborted) return;
         setAccount(user);
         try {
-          const saved = JSON.parse(
-            localStorage.getItem("study.v1." + user.id) || "{}",
-          );
+          const store = "/tiggy-study/workspace.mjs";
+          const { loadStudy } = await import(/* webpackIgnore: true */ store);
+          const saved = (await loadStudy("study.v1." + user.id)) ?? {};
+          if (boot.signal.aborted) return;
           const docs =
             saved.modules?.flatMap((m: { name: string; docs: Source[] }) =>
               m.docs.map((d) => ({ ...d, name: m.name + " · " + d.name })),
@@ -223,7 +224,15 @@ export default function Chat() {
     <div className="tiggy-chat">
       <div className="chat-frame">
         <header>
-          <a href="/tiggy-study/index.html">
+          <a
+            href="/tiggy-study/index.html"
+            onClick={(event) => {
+              if (window.parent !== window) {
+                event.preventDefault();
+                window.parent.postMessage("tiggy:close", location.origin);
+              }
+            }}
+          >
             <ArrowLeft size={18} /> Dashboard
           </a>
           <strong>Ask Tiggy</strong>

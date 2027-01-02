@@ -1,0 +1,10 @@
+{
+ "manifest_version":3,
+ "name":"Tiggy course import",
+ "description":"Send your own accessible Canvas or Moodle course materials to your open IlluminatED dashboard.",
+ "version":"1.0.0",
+ "permissions":["activeTab","scripting"],
+ "action":{"default_title":"Import this signed-in Canvas or Moodle dashboard"},
+ "background":{"service_worker":"background.js"},
+ "content_scripts":[{"matches":["https://www.illumed.co.uk/tiggy-study/index.html*","https://illumed.co.uk/tiggy-study/index.html*"],"js":["dashboard.js"]}]
+}

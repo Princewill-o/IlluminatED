@@ -72,3 +72,45 @@ export function contents(type, data) {
   visit(data);
   return result;
 }
+
+// Keep raw published marks distinct from percentage contributions to a degree.
+export function gradeRows(type, data) {
+  const rows = [];
+  function add(name, score, max) {
+    if (score == null || score === "" || !Number.isFinite(Number(score)))
+      return;
+    rows.push({
+      name: String(name || "Assessment"),
+      score: String(score) + (max > 0 ? " / " + max : ""),
+    });
+  }
+  if (type === "canvas")
+    for (const v of data) {
+      if (
+        v.workflow_state === "unsubmitted" ||
+        v.excused ||
+        v.posted_at === null
+      )
+        continue;
+      add(
+        v.assignment?.name || "Assessment " + v.assignment_id,
+        v.score,
+        v.assignment?.points_possible,
+      );
+    }
+  if (type === "blackboard")
+    for (const v of data.results) {
+      if (!v.exempt && !v.isExempt && v.status !== "NeedsGrading")
+        add(v.columnName || "Assessment " + v.columnId, v.score, v.possible);
+    }
+  if (type === "brightspace")
+    for (const v of data)
+      add(v.GradeObjectName, v.PointsNumerator, v.PointsDenominator);
+  if (type === "moodle")
+    for (const user of data.usergrades)
+      for (const v of user.gradeitems) {
+        if (!v.hidden && !v.gradeislockedbycourse && !v.gradeishidden)
+          add(v.itemname || v.itemtype, v.graderaw, v.grademax);
+      }
+  return rows;
+}

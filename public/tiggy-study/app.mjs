@@ -1,3 +1,7 @@
+import {catalogue} from "./styles.mjs";
+import {drawWorld,world,setTheme} from "./world.mjs";
+import { loadStudy, saveStudy } from "./workspace.mjs";
+import { syncCourses } from "./sync.mjs";
 import { findUniversities } from "./universities.mjs";
 import { grade, degree, readiness, plan } from "./core.mjs";
 import { extract, recall, lessonCards, paperPractice } from "./import.mjs";
@@ -28,8 +32,10 @@ async function loadWorkspace(){
  }
 }
 const user=await loadWorkspace();
-if(user)startWorkspace(user);
-function startWorkspace(user){
+if(user)startWorkspace(user).catch(()=>{
+  $("main").textContent="Could not read your study workspace. Check browser storage and reload.";
+});
+async function startWorkspace(user){
 const key = "study.v1." + user.id,
   esc = (x) =>
     String(x)
@@ -161,15 +167,15 @@ function sample() {
   };
 }
 let data =
-    JSON.parse(localStorage.getItem(key) || "null") ||
+    await loadStudy(key) ||
     (preview ? sample() : blank()),
   page = "home",
   index = 0,
   timer;
 const current = () => data.modules[index];
-function save() {
+async function save() {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    await saveStudy(key, data);
   } catch {
     throw Error(
       "Browser storage full. Remove a source or use a smaller document.",
@@ -215,12 +221,13 @@ function form(title, body, submit, handler) {
 }
 const selected = () =>
   `<label>Module<select name="module">${data.modules.map((m, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>`;
-function finish() {
-  save();
+async function finish() {
+  await save();
   modal.close();
   render();
 }
 function summary() {
+  if(data.modules.some(m=>!m.credits))return '<div class="box">Add module credits in Edit marks to calculate your degree target.</div>';
   const g = degree(data.modules, data.target, data.previous, data.share);
   return `<div class="box"><div class="row">${icon("chart")}<strong>Degree target · ${pct(data.target)}</strong>${btn("target", "Edit", "", "right")}</div><div class="big">${needed(g)}</div><p class="muted">${g.need === null ? "Final weighted result " + pct(g.current) : "Average needed on remaining work"}</p>Weighted average so far <strong>${pct(g.current)}</strong></div>`;
 }
@@ -229,13 +236,24 @@ function table() {
     .map((m, i) => {
       const g = grade(m, data.target),
         r = readiness(m);
-      return `<tr><td>${btn("module:" + i, dot(i) + esc(m.name))}</td><td>${pct(g.current)}</td><td><span class="tag ${g.need > 100 ? "red" : g.need > data.target ? "amber" : "green"}">${needed(g)}</span></td><td><div class="row">${r === null ? "Untested" : `<div class="track"><div style="width:${r}%;background:${r < 60 ? "#e9ad68" : "#72ad95"}"></div></div>${pct(r)}`}</div></td><td>${btn("edit:" + i, "Edit")}</td></tr>`;
+      return `<tr><td>${btn("module:" + i, dot(i) + esc(m.name))}</td><td>${pct(g.current)}${m.portalGrades?.length ? "<small>"+m.portalGrades.length+" portal marks</small>" : ""}</td><td><span class="tag ${g.need > 100 ? "red" : g.need > data.target ? "amber" : "green"}">${needed(g)}</span></td><td><div class="row">${r === null ? "Untested" : `<div class="track"><div style="width:${r}%;background:${r < 60 ? "#e9ad68" : "#72ad95"}"></div></div>${pct(r)}`}</div></td><td>${btn("edit:" + i, "Edit")}</td></tr>`;
     })
     .join(
       "",
     )}</tbody></table></div><small>Practice readiness counts cards last marked correct across the whole deck. Unseen cards count towards the total. This is not a grade forecast.</small>`;
 }
+let stopMap;
+function atlas(ms){
+ const pins=ms.map((m,i)=>{
+ const k=m.cards.findIndex(c=>c.tries&&!c.correct);
+ return {i,k,label:k<0?m.name:m.cards[k].topic}
+ }).sort((a,b)=>Number(b.k>=0)-Number(a.k>=0)).slice(0,6);
+ return `<div class="atlas"><canvas tabindex="0" aria-label="3D brain. Drag or use arrow keys to rotate."></canvas><strong>My study world</strong><small></small>
+ ${pins.map(({i,k,label},n)=>`<button type="button" data-act="${k<0?'module:'+i:'retry:'+i+':'+k}" ${k<0?'':'data-weak="yes"'} title="${esc(ms[i].name)}" style="top:${[24,34,49,59,74,81][n]}%">${k<0?'':'↻ '}${esc(label)}</button>`).join("")}
+ <span>${!pins.length?"Add notes to shape your world":pins.some(p=>p.k>=0)?"↻ Revisit a missed question":"Open a module"}</span><em>↔ Drag to rotate</em></div>`;
+}
 function render() {
+ stopMap?.();
   const ms = data.modules,
     m = current(),
     all = ms.flatMap((m, i) => m.cards.map((c, k) => ({ ...c, i, k }))),
@@ -258,10 +276,12 @@ function render() {
     .join(
       "",
     )}<small>My modules</small>${ms.map((v, i) => btn("module:" + i, dot(i) + esc(v.name), "", page === "module" && index === i ? "active" : "")).join("")}${btn("add", "New module", "plus")}<div class="bottom">${btn("connect", "University portal", "link")}${btn("reset", data.demo ? "Start my workspace" : "Clear workspace", "close")}<hr><small>Saved in this browser</small></div>`;
+  const theme=world(ms,data.design);
+  setTheme(theme);
   const title = page === "home" ? "Study dashboard" : names[page];
   let html = `<header>${btn("menu", "", "menu", "menu")}<span class="crumb">IlluminatED &nbsp; /</span> <span class="page-name">${esc(names[page])}</span>${data.demo ? '<span class="tag amber">Sample data</span>' : ""}${preview?"":btn("ask","Ask Tiggy","star","right chat-link")}${btn("feed","Feed Tiggy","feed",preview?"right border":"border")}</header><article><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small><h1>${esc(title)}</h1>`;
   if (page === "home") {
-    html += `<div class="hero">${tiger(next?"read":"wave")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Choose a module and add your slides or a past paper. Tiggy will make practice cards from your notes."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div>`;
+    html += `<div class="design-row">${btn("design",esc(theme.name)+" · "+(theme.depth?"3D":"2D")+" ▾","star","border")}</div><div class="world-layout">`+atlas(ms)+`<div class="hero">${tiger(next?"read":"wave")}<div><h2>${next ? (weak.length ? "Let’s revisit " : "Up next · ") + esc(next.topic) : "Feed Tiggy your first lecture"}</h2><p>${next ? esc(ms[next.i].name) + " · " + (weak.length ? "You marked this as tricky. Try a fresh attempt." : "Work through your next study card.") : "Choose a module and add your slides or a past paper. Tiggy will make practice cards from your notes."}</p>${next ? btn("study:" + next.i, "Start studying", "play", "primary") : btn("feed", "Feed Tiggy", "plus", "primary")}</div></div></div>`;
   }
   if (page === "home" || page === "grades") {
     if (page === "grades")
@@ -282,12 +302,13 @@ function render() {
   }
   if (page === "module") {
     const g = grade(m, data.target);
-    html += `<p>${m.credits} credits · ${m.cards.length} study cards</p><div class="row wrap">${btn("study:" + index, "Study with Tiggy", "play", "primary")}${btn("edit:" + index, "Edit marks", "chart", "border")}${btn("delete", "Remove module")}</div><section class="box"><h2>${pct(g.current)} current mark</h2>${m.marks.map((a) => `<p>${esc(a.name)} · ${a.weight}% weight · ${pct(a.score)}</p>`).join("")}<strong>${needed(g)} ${g.need === null ? "" : "needed on remaining work for " + pct(data.target)}</strong></section><h2>Study cards</h2>${m.cards.map((c, i) => btn("retry:" + index + ":" + i, `<span class="tag">${!c.tries ? "New" : (c.lastScore != null ? c.lastScore + "/2 · " : "") + (c.correct ? "Recalled" : "Retry")}</span> ${esc(c.topic)}`)).join("")}`;
+    html += portalMarks(m) + `<p>${m.credits ?? "Unconfirmed"} credits · ${m.cards.length} study cards</p><div class="row wrap">${btn("study:" + index, "Study with Tiggy", "play", "primary")}${btn("edit:" + index, "Edit marks", "chart", "border")}${btn("delete", "Remove module")}</div><section class="box"><h2>${pct(g.current)} current mark</h2>${m.marks.map((a) => `<p>${esc(a.name)} · ${a.weight}% weight · ${pct(a.score)}</p>`).join("")}<strong>${needed(g)} ${g.need === null ? "" : "needed on remaining work for " + pct(data.target)}</strong></section><h2>Study cards</h2>${m.cards.map((c, i) => btn("retry:" + index + ":" + i, `<span class="tag">${!c.tries ? "New" : (c.lastScore != null ? c.lastScore + "/2 · " : "") + (c.correct ? "Recalled" : "Retry")}</span> ${esc(c.topic)}`)).join("")}`;
   }
   if (page === "library" || page === "module") {
     html += `<section><h2>Sources</h2><p class="muted">PDF, PowerPoint, Word or text. Use material you have permission to share.</p>${ms.map((v, i) => (page === "module" && i !== index ? "" : v.docs.map((d, j) => `<div class="row">${btn("doc:" + i + ":" + j, esc(d.name), "book")}${!v.cards.some(c=>c.id===d.id && c.exam) ? btn("practice:" + i + ":" + j, "Build practice", "play") : ""}${btn("remove:" + i + ":" + j, "Remove", "", "right")}</div>`).join(""))).join("")}${btn("feed", "Feed Tiggy", "feed", "border")}</section>`;
   }
   $("main").innerHTML = html + "</article>";
+  if(page==="home")stopMap=drawWorld($(".atlas"),theme);
 }
 function edit(i) {
   const m = data.modules[i] || {
@@ -302,7 +323,7 @@ function edit(i) {
   form(
     i < 0 ? "New module" : "Edit module",
     field("Module name", "name", m.name) +
-      number("Credits", "credits", m.credits, 600) +
+      number("Credits", "credits", m.credits ?? "", 600) +
       `<hr><p>Leave pending marks blank. Unallocated weight counts as remaining work.</p><div id="marks">${m.marks.map(line).join("")}</div>${btn("more", "Add assessment", "plus")}<hr>`,
     "Save module",
     (v, f) => {
@@ -325,7 +346,7 @@ function edit(i) {
       index = i < 0 ? data.modules.length : i;
       data.modules[index] = updated;
       page = "module";
-      finish();
+      return finish();
     },
   );
   $("[data-act=more]").onclick = () =>
@@ -380,13 +401,13 @@ function processing(f, message) {
     },
   };
 }
-function saveModule(i, m) {
+async function saveModule(i, m) {
   const previous = data.modules;
   const updated = previous.slice();
   updated[i] = m;
   data.modules = updated;
   try {
-    save();
+    await save();
   } catch (error) {
     data.modules = previous;
     throw error;
@@ -464,7 +485,7 @@ function feed(remote = []) {
             aiStatus = " AI lesson unavailable. Your local results are saved.";
           }
         }
-        saveModule(i, {
+        await saveModule(i, {
           ...m,
           docs: m.docs.concat(docs),
           cards: m.cards.concat(cards),
@@ -531,7 +552,7 @@ function source(i, j, ask = false, paperIndex = "") {
           return;
         }
         const cards = lessonCards(text, doc);
-        saveModule(i, { ...m, cards: [...cards, ...m.cards] });
+        await saveModule(i, { ...m, cards: [...cards, ...m.cards] });
         progress.done(
           "Lesson ready",
           cards.length +
@@ -631,6 +652,13 @@ document.addEventListener("click", async (e) => {
     i = Number(x),
     j = Number(y),
     ms = data.modules;
+  if(a==="design"){
+    const options=[false,true].map(depth=>`<optgroup label="${depth?'3D':'2D'}">${catalogue.filter(t=>t.depth===depth).sort((x,y)=>x.name.localeCompare(y.name)).map(t=>`<option value="${t.id}" ${data.design===t.id?'selected':''}>${esc(t.name)}</option>`).join("")}</optgroup>`).join("");
+    return form("Study world",`<label>Dashboard style<select name="design"><option value="">Automatic · ${esc(world(ms).name)}</option>${options}</select></label><p>Automatic uses your module names and notes on this device. Choose a style to keep it as your notes change.</p>`,"Apply style",async v=>{
+      const old=data.design;data.design=v.design;
+      try{await finish()}catch(e){data.design=old;throw e}
+    });
+  }
   if (a === "menu") {
     $("aside").classList.add("open");
     $("aside button").focus();
@@ -646,6 +674,15 @@ document.addEventListener("click", async (e) => {
     window.scrollTo(0, 0);
     $("main").focus({preventScroll:true});
     $("article").classList.add("arrive");
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      $(".page-flash")?.remove();
+      const title=document.createElement("div");
+      title.className="page-flash";
+      title.setAttribute("aria-hidden","true");
+      title.textContent=$("article h1").textContent;
+      document.body.append(title);
+      title.animate([{opacity:0,transform:"translateY(12%)"},{opacity:1,transform:"translateY(0)",offset:.18},{opacity:1,offset:.64},{opacity:0,transform:"translateY(-8%)"}],{duration:710,easing:"ease-out"}).finished.finally(()=>title.remove());
+    }
     return;
   }
   if (a === "add" || a === "edit") return edit(a === "add" ? -1 : i);
@@ -666,7 +703,7 @@ document.addEventListener("click", async (e) => {
         data.target = +v.target;
         data.previous = +v.previous;
         data.share = +v.share;
-        finish();
+        return finish();
       },
     );
   if (a === "feed") return feed();
@@ -675,7 +712,7 @@ document.addEventListener("click", async (e) => {
     const added = localPractice(doc, m);
     if (!added.length) return popup("No questions yet", "<p>Try complete sentences or add matching lecture notes for this past paper.</p>");
     try {
-      saveModule(i, {...m, cards:[...m.cards, ...added]});
+      await saveModule(i, {...m, cards:[...m.cards, ...added]});
       return study(added[0]);
     } catch(error) {
       return popup("Could not save", esc(error.message));
@@ -684,7 +721,7 @@ document.addEventListener("click", async (e) => {
   if (a === "lesson") return source(i, j, false, b.dataset.act.split(":")[3]);
   if (a === "doc") return source(i, j);
   if (a === "ask") {
-    if(!preview)return location.assign("/ask-tiggy");
+    if(!preview)return openChat();
     const m = ms.findIndex((m) => m.docs.length);
     if (!user.ai || m === -1)
       return popup(
@@ -719,7 +756,7 @@ document.addEventListener("click", async (e) => {
     card.lastScore = a === "accept" ? suggestion : a === "pass" ? 2 : 0;
     card.correct = card.lastScore === 2;
     card.due = Date.now() + (card.correct ? 86400000 : 600000);
-    finish();
+    try { await finish(); } catch(error) { notify(error.message); return; }
     const other = current().cards.find(c => c.id === card.id && !c.tries) || plan(current()).find(c => c !== card && !c.tries);
     popup(
       card.correct ? "Nice work" : "Saved for practice",
@@ -767,11 +804,131 @@ document.addEventListener("click", async (e) => {
         }
         index = 0;
         page = "home";
-        finish();
+        return finish();
       },
     );
 });
 render();
+function portalMarks(m){
+  if(!m.portalKey)return "";
+  const marks=(m.portalGrades||[]).map(g=>'<p>'+esc(g.name)+' · <strong>'+esc(g.score)+'</strong></p>').join("");
+  return '<section class="box"><h3>Portal marks</h3>'+(m.gradesStale?'<p>Could not refresh grades. Any marks below are from the last sync.</p>':"")+
+    (marks||'<p>No published marks available.</p>')+
+    '<small>To calculate your target, enter confirmed credits and assessment weights in Edit marks. Portal scores stay separate.</small></section>';
+}
+
+async function synchronise(provider,bridge){
+ const abort=new AbortController(),signal=abort.signal;
+ popup("Syncing university courses",'<p id="syncProgress" role="status">Looking for your modules…</p>'+btn("close","Stop sync"));
+ const status=$("#syncProgress");
+ const cancel=()=>abort.abort();
+ modal.addEventListener("close",cancel,{once:true});
+ const request=async params=>{
+   const q=new URLSearchParams({id:provider});
+   for(const [k,v] of Object.entries(params))if(v!=null)q.set(k,v);
+   const r=await fetch(portalAPI+"?"+q,{cache:"no-store",signal});
+   if(!r.ok)throw Error("University access expired or a permission is missing. Please reconnect.");
+   return r;
+ };
+ try{
+   const result=await syncCourses({
+    provider,modules:data.modules,signal,
+    list:bridge?.list|| (async params=>(await request(params)).json()),
+    grades:bridge?.grades|| (async course=>{
+      const rows=[];
+      for(let page=1;page<=100;page++){
+       const result=await (await request({course,page,grades:1})).json();
+       rows.push(...result.items);
+       if(!result.next)return rows;
+      }
+      throw Error("Grade list incomplete");
+    }),
+    read:async file=>{
+      const blob=bridge?await bridge.file(file):await (await request({file:file.id})).blob();
+      return extract(new File([blob],file.name));
+    },
+    progress:text=>{status.textContent=text},
+    save:async modules=>{
+      const previous=data.modules;
+      data.modules=modules;
+      try{await save()}catch(err){data.modules=previous;throw err}
+    }
+   });
+   if(!signal.aborted)popup("Sync results",'<p>'+[["Modules",result.courses],["Imported files",result.imported],["Unchanged",result.unchanged],["Published marks",result.marks]].map(([label,count])=>label+" · "+count).join("<br>")+"</p>"+
+     (result.failed||result.gradeErrors?'<p>'+result.failed+' file or folder errors. Grades unavailable for '+result.gradeErrors+' modules. Reconnect to retry.</p>':"")+
+     "<p>Open a module to check portal marks and start practice.</p>"+btn("home","Show modules","book","primary"));
+ }catch(error){
+   if(!signal.aborted)popup("Sync interrupted","<p>"+esc(error.message)+" Completed imports are saved.</p>"+btn("connect","Reconnect"));
+ }finally{
+   modal.removeEventListener("close",cancel);
+   bridge?.close();
+   render();
+ }
+}
+
+function openChat(){
+ const panel=document.createElement("dialog");
+ panel.className="chat-drawer";
+ panel.innerHTML='<button type="button" class="border" aria-label="Close tutor">Close chat</button><iframe title="Ask Tiggy" src="/ask-tiggy" allow="microphone \'self\'"></iframe>';
+ document.body.append(panel);
+ const frame=panel.querySelector("iframe");
+ const back=e=>{
+   if(e.origin===location.origin && e.source===frame.contentWindow && e.data==="tiggy:close")panel.close();
+ };
+ window.addEventListener("message",back);
+ panel.querySelector("button").onclick=()=>panel.close();
+ panel.onclose=()=>{window.removeEventListener("message",back);panel.remove()};
+ panel.showModal();
+}
+
+if(!preview)window.addEventListener("message",event=>{
+ if(event.source!==window || event.origin!==location.origin || event.data?.type!=="tiggy:import" || !event.ports[0])return;
+ const port=event.ports[0];
+ const {origin,platform}=event.data;
+ const close=()=>{port.postMessage({done:true});port.close()};
+ if(!["Canvas","Moodle"].includes(platform)||!/^https:\/\/[a-z0-9.-]+$/i.test(origin)||modal.open&&$("#syncProgress"))return close();
+ let n=0,stopped=false;
+ const pending=new Map();
+ port.onmessage=({data})=>{
+   if(!data.id&&data.error){
+     stopped=true;
+     for(const fn of pending.values())fn(data);
+   }else pending.get(data.id)?.(data);
+ };
+ const call=(op,args)=>new Promise((resolve,reject)=>{
+   if(stopped)return reject(Error("Portal tab disconnected."));
+   const id=++n;
+   const timer=setTimeout(()=>{stopped=true;pending.get(id)?.({error:"Portal response timed out."})},45000);
+   pending.set(id,data=>{
+      clearTimeout(timer);
+      pending.delete(id);
+      if(data.error)reject(Error(data.error));else resolve(data.result);
+   });
+   port.postMessage({id,op,args});
+ });
+ popup("Import from "+platform,"<p>Sync modules, supported files and published marks from <strong>"+esc(origin)+"</strong> into this account on this device?</p><p>Keep both tabs open until the sync finishes.</p>"+btn("import-all","Sync now","feed","primary")+btn("close","Cancel"));
+ modal.addEventListener("close",close,{once:true});
+ $('[data-act="import-all"]').onclick=()=>{
+   modal.removeEventListener("close",close);
+   synchronise("browser:"+origin,{
+    list:args=>call("list",args),grades:course=>call("grades",course),
+    file:async f=>{
+      const {data,name,type}=await call("file",f.key);
+      const allowed=/\.(pdf|docx|pptx|md|txt)$/i;
+      if(!allowed.test(f.name)){
+        if(allowed.test(name))f.name=name;
+        else {
+          const extension={"application/pdf":".pdf","application/vnd.openxmlformats-officedocument.presentationml.presentation":".pptx","application/vnd.openxmlformats-officedocument.wordprocessingml.document":".docx","text/plain":".txt"}[type];
+          if(!extension)throw Error("Unsupported file.");
+          f.name+=extension;
+        }
+      }
+      return new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],{type});
+    },close
+   });
+ };
+});
+
 const portalAPI=api+"/portal";
 async function connect(message="") {
   popup("University portal", `
@@ -781,6 +938,7 @@ async function connect(message="") {
     <p>Sign in on your university’s website. Opening it does not give Tiggy access to your account.</p>
     <label>UK university or abbreviation<input id="campus" type="search" placeholder="Search by name, e.g. UCL" autocomplete="off"></label>
     <div id="campuses"></div>
+    <hr><details><summary>Desktop helper for Canvas and Moodle</summary><p>Install the <a href="/tiggy-study/tiggy-import.zip" download>Chrome or Edge helper</a> using the included guide. Leave this dashboard open. Sign in to your course dashboard in another tab, then click Tiggy in the extensions menu. Use it only where permitted.</p></details>
     <hr><h3>Import course materials</h3>
     <p>For Moodle, Canvas, Blackboard, Brightspace or another system, download permitted files first. If your university isn’t listed, use your usual student portal.</p>
     <div class="row wrap">${btn("feed","Choose documents","feed","primary")}<label class="border folder">Select folder<input id="folder" type="file" multiple webkitdirectory hidden></label></div>
@@ -795,9 +953,9 @@ async function connect(message="") {
   if(!preview){
     fetch(portalAPI+"?list=1",{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(rows=>{
       if(!box.isConnected)return;
-      const links=rows.map(c=>`<a href="${portalAPI}?start=1&id=${encodeURIComponent(c.id)}">Sign in with ${esc(c.name)} · ${esc(c.type)}</a>`);
-      if(user.canvas)links.push('<a href="/api/tiggy-study/canvas?start=1">Sign in with Canvas</a>');
-      box.innerHTML=links.length?"<h3>Direct course import</h3>"+links.join("")+"<hr>":"<small>No university has enabled direct import here. Use the file options below.</small>";
+      const links=rows.map(c=>`<h4>${esc(c.name)} · ${esc(c.type)}</h4><a href="${portalAPI}?start=1&sync=1&id=${encodeURIComponent(c.id)}">Sign in &amp; sync all modules</a><a href="${portalAPI}?start=1&id=${encodeURIComponent(c.id)}">Choose files manually</a>`);
+      if(user.canvas && !rows.some(c=>c.type==="canvas"))links.push('<a href="/api/tiggy-study/canvas?start=1">Sign in with Canvas</a>');
+      box.innerHTML=links.length?"<h3>Direct course import</h3><p>Sync saves accessible modules, supported documents and published marks in this browser after sign-in. Choose files manually to skip grades.</p>"+links.join("")+"<hr>":"<small>No university has enabled direct import here. Use the file options below.</small>";
     }).catch(()=>{box.textContent="Direct import unavailable. You can still select files."});
   }
   $("#folder").onchange=e=>{
@@ -946,6 +1104,7 @@ if(portal) {
   history.replaceState(null,"",location.pathname);
   if(portal==="open")connect();
   else if(["failed","cancelled"].includes(portal))connect("Sign-in did not complete. Try again or import your files below.");
+  else if(portal.startsWith("sync-"))synchronise(portal.slice(5));
   else browsePortal(portal);
 }
 if (user.canvas && location.search === "?canvas=1") {

@@ -155,8 +155,9 @@ for (const type of ["canvas", "moodle", "brightspace", "blackboard"]) {
         },
       );
       let cookies = {};
-      async function get(search) {
+      async function get(search, native = false) {
         const req = new NextRequest(site + "/api/tiggy-study/portal?" + search);
+        if (native) req.headers.set("user-agent", "IlluminatED-iOS/3");
         for (const [k, v] of Object.entries(cookies)) req.cookies.set(k, v);
         const response = await exports.GET(req);
         for (const c of response.cookies.getAll()) cookies[c.name] = c.value;
@@ -181,6 +182,22 @@ for (const type of ["canvas", "moodle", "brightspace", "blackboard"]) {
         (await (await get("id=campus")).json()).items[0].name,
         "Law",
       );
+      const ios = await get("id=campus&start=1&sync=1", true);
+      const state = new URL(ios.headers.get("location")).searchParams.get(
+        "state",
+      );
+      assert.match(state, /^ios-/);
+      account = null;
+      const redirect = await get("state=" + state + "&code=abc");
+      assert.match(
+        redirect.headers.get("location"),
+        /^illumed-tutor:\/\/portal\/return/,
+      );
+      assert.equal(exchanges, 1);
+      account = { id: "alice" };
+      const resumed = await get("state=" + state + "&code=abc&resume=1", true);
+      assert.match(resumed.headers.get("location"), /portal=sync-campus/);
+      assert.equal(exchanges, 2);
       account = { id: "bob" };
       assert.equal((await get("id=campus")).status, 403);
     },
