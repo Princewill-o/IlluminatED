@@ -19,6 +19,7 @@ import { SiteStructuredData } from "@/components/seo/structured-data";
 import { DayHero, type DayMoment } from "@/components/site/day-hero";
 import { DistrictBoard } from "@/components/site/district-board";
 import { GradeTarget } from "@/components/site/grade-target";
+import { StudyFilm } from "@/components/site/study-film";
 import { StudyFlight } from "@/components/site/study-flight";
 import { TiggyIntro } from "@/components/site/tiggy-intro";
 import { Tiggy } from "@/components/tiggy";
@@ -168,6 +169,7 @@ export default function Home() {
           <Link href="#grades" className="site-btn">
             Calculate my target
           </Link>
+          <StudyFilm />
         </div>
         <p className="mt-6 text-[0.9375rem]">
           Try the sample lesson here. No account needed.
