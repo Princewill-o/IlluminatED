@@ -86,6 +86,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Only the isolated tutor worker compiles WebAssembly.
+      { source: "/tiggy-study/tutor-worker.mjs", headers: [{
+        key: "Content-Security-Policy",
+        value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+      }] },
+      { source: "/tiggy-study/engine/:path*", headers: [{ key: "Cache-Control", value: "private, max-age=604800" }] },
       // Public model files can be reused across visits without refetching every
       // building, vehicle and character. HTML and account data are not cached.
       { source: "/world3d/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }] },

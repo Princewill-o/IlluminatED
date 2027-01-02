@@ -79,6 +79,11 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Use the JavaScript binding rule for these native JS modules.
+    files: ["src/app/api/tiggy-study/portal/route.js", "src/lib/tiggy-portals.mjs"],
+    rules: { "@typescript-eslint/no-unused-vars": "off", "no-unused-vars": "error" },
+  },
 ];
 
 export default eslintConfig;

@@ -763,3 +763,9 @@ header .chat-link{font-weight:700;color:var(--accent);white-space:nowrap}
 .hero picture{padding:0;background:transparent}
 .hero img{height:auto}
 @media(max-width:520px){header:has(.chat-link) .page-name{display:none}header .chat-link{font-size:13px;padding-inline:4px}}
+#campuses{max-height:min(26vh,215px);overflow:auto;overscroll-behavior:contain}
+#campuses a,#integrations a{display:block;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;color:inherit}
+#campuses a:hover,#campuses a:focus-visible{box-shadow:inset 4px 0 var(--accent)}
+#campuses small{display:block;margin-top:3px}
+label.folder{margin:0;padding:10px;cursor:pointer}
+#folder[hidden]{display:none}

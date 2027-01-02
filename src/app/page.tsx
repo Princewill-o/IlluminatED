@@ -273,12 +273,12 @@ export default function Home() {
             Bring your course into Tiggy
           </h2>
           <p className="site-lead mt-5">
-            Choose files from Canvas where your university has enabled access.
-            For Moodle or Blackboard, download a course ZIP and select the
-            documents you want to study.
+            Find your UK university and sign in on its website. Import course
+            files directly where your university has enabled access, or select
+            downloaded documents and course ZIPs.
           </p>
-          <a href={workspace} className="site-link mt-6 inline-flex">
-            Open my study dashboard
+          <a href={workspace + "?portal=open"} className="site-link mt-6 inline-flex">
+            Find my university
           </a>
         </div>
       </section>

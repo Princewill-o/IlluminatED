@@ -61,6 +61,7 @@ export interface PromptInputProps {
   onSubmit: (value: string, mode: ChatMode) => void;
   onStop: () => void;
   onFile: (file: File) => void;
+  local?: boolean;
   attached: boolean;
   premium: boolean;
   busy: boolean;
@@ -78,6 +79,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
       onStop,
       onFile,
       attached,
+      local,
       premium,
       busy,
       disabled,
@@ -210,7 +212,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
           >
             <Paperclip size={19} />
           </button>
-          <div ref={menu} className="relative">
+          <div hidden={local} ref={menu} className="relative">
             <button
               type="button"
               disabled={busy}

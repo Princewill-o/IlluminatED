@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import Link from "next/link";
-
 import {
   ArrowLeft,
   MessageSquarePlus,
@@ -47,6 +45,8 @@ function recent(turns: Turn[]) {
   return history;
 }
 export default function Chat() {
+  const [cloud, setCloud] = useState(false);
+  const lastQuiz = useRef<Practice | null>(null);
   const [practice, setPractice] = useState<Practice[]>([]);
   const [position, setPosition] = useState(0);
   const activeCard = practice[position];
@@ -100,6 +100,7 @@ export default function Chat() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, pending]);
   function choose(doc?: Source, cards: Practice[] = []) {
+    lastQuiz.current = null;
     setPractice(cards);
     setPosition(0);
     if (log.current) log.current.scrollTop = 0;
@@ -134,7 +135,7 @@ export default function Chat() {
     }
   }
   async function send(question: string, mode: ChatMode, spoken = false) {
-    if (!account?.ai || controller.current || reading) return;
+    if (!account || controller.current || reading) return;
     voice.silence();
     const abort = new AbortController();
     controller.current = abort;
@@ -143,6 +144,23 @@ export default function Chat() {
     setPending({ question, answer: "" });
     let answer = "";
     try {
+      if (!cloud) {
+        const entry = "/tiggy-study/tutor.mjs";
+        const tutor = await import(/* webpackIgnore: true */ entry);
+        const result = await tutor.chat(
+          question,
+          source,
+          label,
+          lastQuiz.current,
+          abort.signal,
+        );
+        if (abort.signal.aborted) return;
+        lastQuiz.current = result.card ?? null;
+        answer = result.answer;
+        setTurns((t) => [...t, { question, answer }]);
+        if (spoken) voice.play(answer, true);
+        return;
+      }
       const r = await fetch(api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -255,6 +273,27 @@ export default function Chat() {
                   </p>
                   <small>{activeCard.source} · From the original upload</small>
                   <p className="my-3">{activeCard.q}</p>
+                  {!cloud && (
+                    <button
+                      type="button"
+                      className="mb-3 font-bold underline"
+                      disabled={busy}
+                      onClick={() => {
+                        lastQuiz.current = activeCard;
+                        setTurns((t) => [
+                          ...t,
+                          {
+                            question: "Quiz me",
+                            answer:
+                              activeCard.q +
+                              " Type your answer below for a practice mark.",
+                          },
+                        ]);
+                      }}
+                    >
+                      Answer for a mark
+                    </button>
+                  )}
                   <details>
                     <summary className="cursor-pointer font-bold">
                       Show answer
@@ -285,6 +324,7 @@ export default function Chat() {
                     <button
                       className="mt-4 font-bold underline"
                       onClick={() => {
+                        lastQuiz.current = null;
                         setPosition((position + 1) % practice.length);
                         if (log.current) log.current.scrollTop = 0;
                       }}
@@ -300,7 +340,9 @@ export default function Chat() {
                   {[
                     "Explain this topic in simple terms",
                     "Quiz me on my notes",
-                    "Help me plan my revision",
+                    cloud
+                      ? "Help me plan my revision"
+                      : "Teach me from my slides",
                   ].map((text, i) => (
                     <button
                       disabled={busy}
@@ -367,7 +409,10 @@ export default function Chat() {
                       disabled={busy}
                       maxLength={16000}
                       value={source}
-                      onChange={(e) => setSource(e.target.value)}
+                      onChange={(e) => {
+                        lastQuiz.current = null;
+                        setSource(e.target.value);
+                      }}
                     />
                     <small>
                       Review before sending · {source.length} / 16,000
@@ -378,28 +423,27 @@ export default function Chat() {
               </div>
             </div>
             {error && <p role="alert">{error}</p>}
-            {account && !account.ai && (
-              <div>
-                <label className="block font-bold">
-                  Upload for local practice
-                  <input
-                    className="block w-full"
-                    type="file"
-                    accept=".pdf,.pptx,.docx,.md,.txt"
-                    disabled={busy}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void attach(file);
-                    }}
-                  />
-                </label>
-                Chat is offline.{" "}
-                <Link className="underline" href="/tiggy">
-                  Open the study dashboard
-                </Link>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <strong>
+                {cloud ? "Hosted AI" : "On this device · No credits"}
+              </strong>
+              {account?.ai && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="underline"
+                  onClick={() => {
+                    lastQuiz.current = null;
+                    setTurns([]);
+                    setCloud(!cloud);
+                  }}
+                >
+                  {cloud
+                    ? "Use local tutor"
+                    : "Switch to hosted AI (uses credits)"}
+                </button>
+              )}
+            </div>
             <div className="voice-options">
               {voice.audio && (
                 <button
@@ -441,7 +485,8 @@ export default function Chat() {
               onFile={attach}
               onStop={() => controller.current?.abort()}
               busy={!!pending}
-              disabled={!account?.ai || reading}
+              local={!cloud}
+              disabled={!account || reading}
               premium={account?.premium === true}
             />
             <small>
@@ -453,8 +498,9 @@ export default function Chat() {
               {voice.available && !voice.audio
                 ? "Spoken replies aren’t available here. "
                 : ""}
-              Sending uses a Tiggy credit and shares the excerpt and recent
-              messages with the AI provider. Check answers against your notes.
+              {cloud
+                ? "Sending uses a credit and shares the excerpt and recent messages with the AI provider."
+                : "Attach notes or choose a saved source. The local tutor uses the excerpt and downloads about 34 MB on first use. Marks are practice estimates."}
             </small>
           </section>
         </div>
