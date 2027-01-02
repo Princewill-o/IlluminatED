@@ -59,11 +59,11 @@ export function StudyFilm() {
           preload="none"
           aria-label="Tiggy study walkthrough with sample data"
           className="aspect-video max-h-[65dvh] w-full bg-black"
-          src="/tiggy-study/walkthrough.mp4"
+          src="/tiggy-study/walkthrough.mp4?v=2"
         >
           <track
             kind="captions"
-            src="/tiggy-study/walkthrough.vtt"
+            src="/tiggy-study/walkthrough.vtt?v=2"
             srcLang="en"
             label="English"
           />
