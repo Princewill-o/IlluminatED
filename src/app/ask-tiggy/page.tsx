@@ -21,6 +21,15 @@ import { type ChatMode, type Turn } from "@/lib/tiggy-chat";
 import "./chat.css";
 
 type Source = { name: string; pages: string[] };
+type Practice = {
+  q: string;
+  a: string;
+  apply: string;
+  solution: string;
+  exam: string;
+  rubric: string;
+  source: string;
+};
 type Account = { id: string; premium: boolean; ai: boolean };
 const api = "/api/tiggy-study";
 function excerpt(pages: string[]) {
@@ -38,6 +47,9 @@ function recent(turns: Turn[]) {
   return history;
 }
 export default function Chat() {
+  const [practice, setPractice] = useState<Practice[]>([]);
+  const [position, setPosition] = useState(0);
+  const activeCard = practice[position];
   const [account, setAccount] = useState<Account | null>(null);
   const [sources, setSources] = useState<Source[]>([]);
   const [source, setSource] = useState(""),
@@ -87,7 +99,10 @@ export default function Chat() {
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, pending]);
-  function choose(doc?: Source) {
+  function choose(doc?: Source, cards: Practice[] = []) {
+    setPractice(cards);
+    setPosition(0);
+    if (log.current) log.current.scrollTop = 0;
     setSource(doc ? excerpt(doc.pages) : "");
     setLabel(doc?.name ?? "");
     setError("");
@@ -98,7 +113,7 @@ export default function Chat() {
     try {
       // Reuse the dashboard's browser-only readers and local PDF worker.
       const entry = "/tiggy-study/import.mjs";
-      const { extract } = await import(/* webpackIgnore: true */ entry);
+      const { extract, recall } = await import(/* webpackIgnore: true */ entry);
       if (/\.(docx|pptx)$/i.test(file.name)) {
         const zip = "/tiggy-study/vendor/zip.js";
         await import(/* webpackIgnore: true */ zip);
@@ -106,7 +121,12 @@ export default function Chat() {
       const pages: string[] = await extract(file);
       if (!pages.some((p) => p.trim()))
         throw Error("No readable text. Try a different file.");
-      choose({ name: file.name, pages });
+      const cards: Practice[] = recall(pages, file.name);
+      choose({ name: file.name, pages }, cards);
+      if (!cards.length)
+        setError(
+          "File attached. For instant practice, try notes with definitions or complete sentences.",
+        );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not read this file.");
     } finally {
@@ -228,7 +248,53 @@ export default function Chat() {
           </div>
           <section aria-label="Study conversation">
             <div ref={log} className="messages" role="log" aria-live="polite">
-              {!turns.length && !pending && (
+              {activeCard && (
+                <div className="turn" key={position + label}>
+                  <p className="font-bold">
+                    Instant practice · {position + 1} of {practice.length}
+                  </p>
+                  <small>{activeCard.source} · From the original upload</small>
+                  <p className="my-3">{activeCard.q}</p>
+                  <details>
+                    <summary className="cursor-pointer font-bold">
+                      Show answer
+                    </summary>
+                    <p>{activeCard.a}</p>
+                  </details>
+                  <details className="my-3">
+                    <summary className="cursor-pointer font-bold">
+                      Apply it
+                    </summary>
+                    <p>{activeCard.apply}</p>
+                    <details>
+                      <summary>Check your work</summary>
+                      {activeCard.solution}
+                    </details>
+                  </details>
+                  <details>
+                    <summary className="cursor-pointer font-bold">
+                      Exam practice
+                    </summary>
+                    <p>{activeCard.exam}</p>
+                    <details>
+                      <summary>Marking guide</summary>
+                      {activeCard.rubric}
+                    </details>
+                  </details>
+                  {practice.length > 1 && (
+                    <button
+                      className="mt-4 font-bold underline"
+                      onClick={() => {
+                        setPosition((position + 1) % practice.length);
+                        if (log.current) log.current.scrollTop = 0;
+                      }}
+                    >
+                      Next question
+                    </button>
+                  )}
+                </div>
+              )}
+              {!activeCard && !turns.length && !pending && (
                 <div className="welcome">
                   <h2>What are you working on?</h2>
                   {[
@@ -313,12 +379,26 @@ export default function Chat() {
             </div>
             {error && <p role="alert">{error}</p>}
             {account && !account.ai && (
-              <p role="status">
-                AI is offline.{" "}
+              <div>
+                <label className="block font-bold">
+                  Upload for local practice
+                  <input
+                    className="block w-full"
+                    type="file"
+                    accept=".pdf,.pptx,.docx,.md,.txt"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void attach(file);
+                    }}
+                  />
+                </label>
+                Chat is offline.{" "}
                 <Link className="underline" href="/tiggy">
-                  Practise with local cards
+                  Open the study dashboard
                 </Link>
-              </p>
+              </div>
             )}
             <div className="voice-options">
               {voice.audio && (

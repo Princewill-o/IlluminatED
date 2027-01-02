@@ -122,3 +122,37 @@ test("all Tiggy actions have three-second 50 fps loops and matching stills", () 
     assert.equal(still.readUInt32BE(20), 132, name);
   }
 });
+
+test("uploads produce complete, source-linked practice from short definitions", () => {
+  const cards = recall(["", "CPU: Central processing unit\nRAM is volatile memory.\nRAM is volatile memory."], "Lecture");
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].topic, "CPU");
+  assert.equal(cards[0].a, "Central processing unit");
+  for (const c of cards) {
+    assert.equal(c.source, "Lecture · 2");
+    for (const k of ["lesson","q","a","apply","solution","exam","rubric"]) assert.ok(c[k]);
+    assert.ok(c.lesson.includes(c.a));
+    assert.ok(!c.q.includes(c.a));
+  }
+});
+
+test("questions and headings are not presented as factual answers", () => {
+  assert.deepEqual(recall(["Week 1\nWhat is volatile memory?"], "Exam"), []);
+  assert.deepEqual(recall(["   "], "Blank"), []);
+});
+
+test("practice samples across the file before filling the limit", () => {
+  const cards = recall([Array.from({ length: 120 }, (_, i) => "Term " + i + ": Example number " + i).join("\n"), "Cache stores recently used data."], "Slides");
+  assert.equal(cards.length, 100);
+  assert.ok(cards.some(c => c.source === "Slides · 2"));
+});
+
+import { paperPractice } from "../public/tiggy-study/import.mjs";
+test("past papers use matching lecture evidence and retain both source IDs", () => {
+  const lecture = recall(["Cache stores recently used data."], "Slides");
+  const cards = paperPractice({id:"p", name:"Exam",pages:["What is cache used for?\nDescribe network protocols."]}, [{...lecture[0],id:"l",topic:"Cache"}]);
+  assert.equal(cards.length,1);
+  assert.equal(cards[0].lectureId,"l");
+  assert.equal(cards[0].exam,"What is cache used for?");
+  assert.equal(cards[0].id,"p");
+});

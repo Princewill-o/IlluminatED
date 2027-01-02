@@ -1,5 +1,5 @@
 import { grade, degree, readiness, plan } from "./core.mjs";
-import { extract, recall, lessonCards } from "./import.mjs";
+import { extract, recall, lessonCards, paperPractice } from "./import.mjs";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   api = "/api/tiggy-study";
@@ -283,7 +283,7 @@ function render() {
     html += `<p>${m.credits} credits · ${m.cards.length} study cards</p><div class="row wrap">${btn("study:" + index, "Study with Tiggy", "play", "primary")}${btn("edit:" + index, "Edit marks", "chart", "border")}${btn("delete", "Remove module")}</div><section class="box"><h2>${pct(g.current)} current mark</h2>${m.marks.map((a) => `<p>${esc(a.name)} · ${a.weight}% weight · ${pct(a.score)}</p>`).join("")}<strong>${needed(g)} ${g.need === null ? "" : "needed on remaining work for " + pct(data.target)}</strong></section><h2>Study cards</h2>${m.cards.map((c, i) => btn("retry:" + index + ":" + i, `<span class="tag">${!c.tries ? "New" : c.correct ? "Recalled" : "Retry"}</span> ${esc(c.topic)}`)).join("")}`;
   }
   if (page === "library" || page === "module") {
-    html += `<section><h2>Sources</h2><p class="muted">PDF, PowerPoint, Word or text. Use material you have permission to share.</p>${ms.map((v, i) => (page === "module" && i !== index ? "" : v.docs.map((d, j) => `<div class="row">${btn("doc:" + i + ":" + j, esc(d.name), "book")}${btn("remove:" + i + ":" + j, "Remove", "", "right")}</div>`).join(""))).join("")}${btn("feed", "Feed Tiggy", "feed", "border")}</section>`;
+    html += `<section><h2>Sources</h2><p class="muted">PDF, PowerPoint, Word or text. Use material you have permission to share.</p>${ms.map((v, i) => (page === "module" && i !== index ? "" : v.docs.map((d, j) => `<div class="row">${btn("doc:" + i + ":" + j, esc(d.name), "book")}${!v.cards.some(c=>c.id===d.id && c.exam) ? btn("practice:" + i + ":" + j, "Build practice", "play") : ""}${btn("remove:" + i + ":" + j, "Remove", "", "right")}</div>`).join(""))).join("")}${btn("feed", "Feed Tiggy", "feed", "border")}</section>`;
   }
   $("main").innerHTML = html + "</article>";
 }
@@ -393,6 +393,13 @@ function saveModule(i, m) {
   page = "module";
   render();
 }
+function localPractice(doc, m) {
+  if (doc.kind === "Past paper") {
+    const ids = new Set(m.docs.filter(d => d.kind === "Lecture").map(d => d.id));
+    return paperPractice(doc, m.cards.filter(c => c.exam && ids.has(c.id)));
+  }
+  return recall(doc.pages, doc.name).map(c => ({ ...c, id: doc.id }));
+}
 function feed(remote = []) {
   const setup = data.modules.length
     ? selected()
@@ -407,11 +414,8 @@ function feed(remote = []) {
       (remote.length
         ? esc(remote.map((f) => f.name).join(", "))
         : '<label>PDF, PPTX, DOCX, TXT or Markdown · up to 12 MB each<input type="file" name="files" multiple accept=".pdf,.pptx,.docx,.txt,.md"></label><textarea name="notes" placeholder="Or paste your notes here"></textarea>') +
-      "<p>Local recall cards stay in this browser. " +
-      (user.ai
-        ? "Review the text before creating an AI lesson."
-        : "AI lessons are currently unavailable.") +
-      "</p>",
+      "<p>Tiggy builds four-stage practice from readable notes in this browser. For past papers, add the lecture first.</p>" +
+      (user.ai ? '<label><input type="checkbox" name="enhance"> Also generate an AI lesson from the first file (up to 12,000 characters)</label>' + consent : ""),
     "Feed Tiggy",
     async (v, f) => {
       const files = remote.length
@@ -440,7 +444,23 @@ function feed(remote = []) {
             throw Error(file.name + ": no readable text. Try pasting notes.");
           const id = crypto.randomUUID();
           docs.push({ id, pages, name: file.name, kind: v.kind });
-          cards.push(...recall(pages, file.name).map((c) => ({ ...c, id })));
+          cards.push(...localPractice(docs.at(-1), m));
+        }
+        let aiStatus = "";
+        if (user.ai && v.enhance) {
+          const doc = docs[0];
+          const excerpt = doc.pages.map((p,k)=> "Page " + (k+1) + ": " + p).join("\n").slice(0,12000);
+          modal.querySelector("[role=status]").textContent = "Tiggy is writing your AI lesson…";
+          try {
+            const answer = await ai(excerpt, "", AbortSignal.any([progress.signal, AbortSignal.timeout(60000)]));
+            if (!progress.active()) return;
+            const extra = lessonCards(answer, doc);
+            cards.unshift(...extra);
+            aiStatus = " Includes " + extra.length + (extra.length === 1 ? " AI-generated card." : " AI-generated cards.");
+          } catch {
+            if (!progress.active()) return;
+            aiStatus = " AI lesson unavailable. Your local results are saved.";
+          }
         }
         saveModule(i, {
           ...m,
@@ -452,37 +472,13 @@ function feed(remote = []) {
         const paired = v.kind === "Past paper" && lecture >= 0;
         progress.done(
           "Saved to " + m.name,
-          docs.length +
-            " " +
-            (docs.length === 1 ? "source" : "sources") +
-            " saved. " +
-            (cards.length
-              ? cards.length +
-                " recall " +
-                (cards.length === 1 ? "card is" : "cards are") +
-                " ready."
-              : "Try longer sentences for recall practice."),
-          (user.ai
-            ? btn(
-                "lesson:" +
-                  i +
-                  ":" +
-                  (paired ? lecture : first) +
-                  ":" +
-                  (paired ? first : ""),
-                "Create AI lesson",
-                "star",
-                "primary",
-              )
-            : "") +
-            (cards.length
-              ? btn(
-                  "retry:" + i + ":" + m.cards.length,
-                  "Practise now",
-                  "play",
-                  user.ai ? "border" : "primary",
-                )
-              : "") +
+          docs.length + (docs.length === 1 ? " source saved. " : " sources saved. ") +
+            (cards.length ? cards.length + (cards.length === 1 ? " lesson ready. " : " lessons ready. ") +
+              "Each has recall, application and a timed exam question."
+              : v.kind === "Past paper" ? "No matching lecture found. Add related lecture notes, then select Build practice beside the paper."
+              : "No usable statements found. Try pasting definitions or complete sentences.") + aiStatus,
+          (cards.length ? btn("retry:" + i + ":" + m.cards.length, "Practise now", "play", "primary") : "") +
+            (user.ai && !v.enhance ? btn("lesson:" + i + ":" + (paired ? lecture : first) + ":" + (paired ? first : ""), "Create AI lesson", "star", "border") : "") +
             btn("close", "View module"),
         );
       } finally {
@@ -502,7 +498,7 @@ function source(i, j, ask = false, paperIndex = "") {
   if (!user.ai)
     return popup(
       esc(d.name),
-      `<p>AI requires a configured IlluminatED account. Local recall is available in the module.</p><div class="copy">${esc(d.pages.join("\n\n"))}</div>`,
+      `<p>AI requires a configured IlluminatED account. Local practice is available in the module.</p><div class="copy">${esc(d.pages.join("\n\n"))}</div>`,
     );
   form(
     ask ? "Ask Tiggy" : "Make a lesson",
@@ -572,7 +568,7 @@ function study(c, s = 0) {
   const question = [c.lesson, c.q, c.apply, c.exam][s],
     answer = [null, c.a, c.solution, c.rubric][s];
   popup(
-    esc(c.topic),
+    s === 1 ? "Recall" : esc(c.topic),
     `<div class="row wrap">${tiger(["read", "think", "search", "time"][s])}${steps.map((name, k) => `<span class="tag ${k === s ? "amber" : ""}">${name}</span>`).join("")}</div><p><small>${esc(c.source)}</small></p><h3 class="copy">${esc(question)}</h3>${s ? `<div id="time"></div><textarea placeholder="Write your answer before checking"></textarea>${btn("reveal", "Check answer", "", "primary")}<div hidden id="solution"><p class="copy">${esc(answer)}</p>${s === steps.length - 1 ? `<p>Self-mark this attempt</p><div class="row">${btn("miss", "Needs practice", "", "border")}${btn("pass", "Got it", "", "primary")}</div>` : btn("next", "Continue", "", "primary")}</div>` : btn("next", "Try recall", "play", "primary")}`,
   );
   if (s === 3) {
@@ -651,6 +647,17 @@ document.addEventListener("click", (e) => {
       },
     );
   if (a === "feed") return feed();
+  if (a === "practice") {
+    const m = ms[i], doc = m.docs[j];
+    const added = localPractice(doc, m);
+    if (!added.length) return popup("No questions yet", "<p>Try complete sentences or add matching lecture notes for this past paper.</p>");
+    try {
+      saveModule(i, {...m, cards:[...m.cards, ...added]});
+      return study(added[0]);
+    } catch(error) {
+      return popup("Could not save", esc(error.message));
+    }
+  }
   if (a === "lesson") return source(i, j, false, b.dataset.act.split(":")[3]);
   if (a === "doc") return source(i, j);
   if (a === "ask") {
@@ -674,7 +681,7 @@ document.addEventListener("click", (e) => {
     card.correct = a === "pass";
     card.due = Date.now() + (card.correct ? 86400000 : 600000);
     finish();
-    const other = plan(current()).find((c) => c !== card);
+    const other = current().cards.find(c => c.id === card.id && !c.tries) || plan(current()).find(c => c !== card && !c.tries);
     popup(
       card.correct ? "Nice work" : "Saved for practice",
       `${tiger(card.correct ? "celebrate" : "think")}<p>${esc(card.topic)} · ${card.correct ? "Review tomorrow" : "Revisit in 10 minutes"}</p>${other ? btn("retry:" + index + ":" + current().cards.indexOf(other), "Next card", "play", "primary") : btn("close", "Done")}`,
@@ -717,7 +724,7 @@ document.addEventListener("click", (e) => {
         if (a === "delete") ms.splice(index, 1);
         if (a === "remove") {
           const [doc] = ms[i].docs.splice(j, 1);
-          ms[i].cards = ms[i].cards.filter((c) => c.id !== doc.id);
+          ms[i].cards = ms[i].cards.filter((c) => c.id !== doc.id && c.lectureId !== doc.id);
         }
         index = 0;
         page = "home";

@@ -40,7 +40,7 @@ const steps = [
     colour: "#5141b5",
     blurb: "Start with your lecture notes.",
     detail:
-      "Feed Tiggy a lecture and open the source to generate a lesson. Check the explanation against the original slide.",
+      "Upload your lecture and Tiggy builds practice questions automatically. Check the explanation against the original slide.",
     message:
       "Imagine you invest £100 at 10% a year. What happens to the interest if you leave it in the account?",
     source: "Week 2 · Compound interest",
@@ -334,8 +334,8 @@ export default function Home() {
               </h2>
               <p className="site-lead mt-4">
                 {i
-                  ? "Pair a lecture with a past paper to generate exam-style questions when AI is enabled."
-                  : "Paste your notes for local recall cards. Your study materials stay in this browser until you choose to send an excerpt to AI."}
+                  ? "Add lecture notes first. Tiggy matches past paper questions to related points in those notes."
+                  : "Upload or paste notes to get four-stage practice automatically. Your materials stay in this browser unless you choose to send an excerpt to AI."}
               </p>
             </div>
           ))}
