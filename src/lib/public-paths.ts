@@ -6,6 +6,7 @@ import { productForPath } from "./learning/products";
  * footer and sitemap.
  */
 const PUBLIC_PATHS = new Set([
+  "/tiggy-study/walkthrough.vtt",
   "/",
   "/sign-in",
   "/auth/callback",

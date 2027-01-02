@@ -36,3 +36,8 @@ test("header and footer links are public unless they are about your own account"
   assert.ok(links.length > 40);
   for (const link of new Set(links)) assert.ok(isPublicPath(link) || needsAccount.has(link), link);
 });
+
+test("visitors can read walkthrough captions while study data stays private", () => {
+  assert.ok(isPublicPath("/tiggy-study/walkthrough.vtt"));
+  assert.ok(!isPublicPath("/tiggy-study/index.html"));
+});
